@@ -1,23 +1,218 @@
 package dev.pschkllr.secure_scramble_keypad
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
+import android.app.Activity
+import android.os.Build
+import android.view.WindowManager
+import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.MethodChannel.MethodCallHandler
+import io.flutter.plugin.common.MethodChannel.Result
+import java.util.function.Consumer
 
-/*
- * This demonstrates a simple unit test of the Kotlin portion of this plugin's implementation.
+/**
+ * Android implementation of `secure_scramble_keypad`.
  *
- * Once you have built the plugin's example app, you can run these tests from the command
- * line by running `./gradlew testDebugUnitTest` in the `example/android/` directory, or
- * you can run them directly from IDEs that support JUnit such as Android Studio.
+ * Manages reference-counted `FLAG_SECURE` window protection (preserving any
+ * pre-existing flag set by the host app) and Android 15+ screen-recording
+ * callbacks.
  */
+class SecureScrambleKeypadPlugin :
+    FlutterPlugin,
+    MethodCallHandler,
+    ActivityAware,
+    EventChannel.StreamHandler {
 
-internal class SecureScrambleKeypadPluginTest {
-    @Test
-    fun getPlatformVersion_returnsExpectedValue() {
-        val plugin = SecureScrambleKeypadPlugin()
+    companion object {
+        private const val METHOD_CHANNEL_NAME = "secure_scramble_keypad/methods"
+        private const val EVENT_CHANNEL_NAME = "secure_scramble_keypad/events"
+    }
 
-        val result = plugin.getPlatformVersion()
+    private var methodChannel: MethodChannel? = null
+    private var eventChannel: EventChannel? = null
+    private var eventSink: EventChannel.EventSink? = null
+    private var activity: Activity? = null
 
-        assertEquals("Android " + android.os.Build.VERSION.RELEASE, result)
+    private var activeProtectionCount = 0
+    private var wasSecureBeforePlugin = false
+    private var isScreenRecorded = false
+    private var screenRecordingCallback: Consumer<Int>? = null
+
+    override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        methodChannel = MethodChannel(binding.binaryMessenger, METHOD_CHANNEL_NAME).also {
+            it.setMethodCallHandler(this)
+        }
+        eventChannel = EventChannel(binding.binaryMessenger, EVENT_CHANNEL_NAME).also {
+            it.setStreamHandler(this)
+        }
+    }
+
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        methodChannel?.setMethodCallHandler(null)
+        methodChannel = null
+        eventChannel?.setStreamHandler(null)
+        eventChannel = null
+        eventSink = null
+    }
+
+    override fun onMethodCall(call: MethodCall, result: Result) {
+        when (call.method) {
+            "enableScreenProtection" -> handleEnableScreenProtection(result)
+            "disableScreenProtection" -> handleDisableScreenProtection(result)
+            "isScreenCaptured" -> result.success(isScreenRecorded)
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun handleEnableScreenProtection(result: Result) {
+        val currentActivity = activity
+        val wasZero = activeProtectionCount == 0
+        activeProtectionCount += 1
+
+        if (currentActivity == null) {
+            result.success(null)
+            return
+        }
+
+        currentActivity.runOnUiThread {
+            val window = currentActivity.window
+            if (wasZero) {
+                val flags = window.attributes.flags
+                wasSecureBeforePlugin = (flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+            }
+            if (!wasSecureBeforePlugin) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+            result.success(null)
+        }
+    }
+
+    private fun handleDisableScreenProtection(result: Result) {
+        if (activeProtectionCount == 0) {
+            result.success(null)
+            return
+        }
+
+        activeProtectionCount -= 1
+        val shouldClear = activeProtectionCount == 0 && !wasSecureBeforePlugin
+        val currentActivity = activity
+
+        if (activeProtectionCount == 0) {
+            wasSecureBeforePlugin = false
+        }
+
+        if (!shouldClear || currentActivity == null) {
+            result.success(null)
+            return
+        }
+
+        currentActivity.runOnUiThread {
+            currentActivity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            result.success(null)
+        }
+    }
+
+    // --- EventChannel.StreamHandler ---
+
+    override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+        eventSink = events
+        events?.success(isScreenRecorded)
+    }
+
+    override fun onCancel(arguments: Any?) {
+        eventSink = null
+    }
+
+    // --- ActivityAware ---
+
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        attachActivity(binding.activity)
+    }
+
+    override fun onDetachedFromActivityForConfigChanges() {
+        val currentActivity = activity
+        if (currentActivity != null) {
+            unregisterScreenRecordingCallback(currentActivity)
+        }
+        activity = null
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
+        attachActivity(binding.activity)
+    }
+
+    override fun onDetachedFromActivity() {
+        val currentActivity = activity
+        if (currentActivity != null) {
+            unregisterScreenRecordingCallback(currentActivity)
+            if (activeProtectionCount > 0 && !wasSecureBeforePlugin) {
+                currentActivity.runOnUiThread {
+                    currentActivity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+        }
+        activeProtectionCount = 0
+        wasSecureBeforePlugin = false
+        isScreenRecorded = false
+        activity = null
+    }
+
+    private fun attachActivity(newActivity: Activity) {
+        activity = newActivity
+        registerScreenRecordingCallback(newActivity)
+
+        if (activeProtectionCount > 0 && !wasSecureBeforePlugin) {
+            newActivity.runOnUiThread {
+                newActivity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+
+    private fun registerScreenRecordingCallback(targetActivity: Activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            isScreenRecorded = false
+            return
+        }
+        if (screenRecordingCallback != null) return
+
+        val callback = Consumer<Int> { state ->
+            val captured = state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
+            if (captured != isScreenRecorded) {
+                isScreenRecorded = captured
+                eventSink?.success(captured)
+            }
+        }
+
+        try {
+            val initialState = targetActivity.windowManager.addScreenRecordingCallback(
+                targetActivity.mainExecutor,
+                callback,
+            )
+            screenRecordingCallback = callback
+            val initialCaptured = initialState == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
+            if (initialCaptured != isScreenRecorded) {
+                isScreenRecorded = initialCaptured
+                eventSink?.success(initialCaptured)
+            }
+        } catch (_: SecurityException) {
+            // Host app stripped DETECT_SCREEN_RECORDING; FLAG_SECURE still protects pixels.
+            isScreenRecorded = false
+            screenRecordingCallback = null
+        }
+    }
+
+    private fun unregisterScreenRecordingCallback(targetActivity: Activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        val callback = screenRecordingCallback ?: return
+        try {
+            targetActivity.windowManager.removeScreenRecordingCallback(callback)
+        } catch (_: IllegalArgumentException) {
+            // Already removed.
+        } finally {
+            screenRecordingCallback = null
+        }
     }
 }
