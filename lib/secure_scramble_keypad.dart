@@ -1,8 +1,5 @@
+/// A secure, randomized PIN keypad plugin for Flutter with native
+/// screen-privacy protection.
+library;
 
-import 'secure_scramble_keypad_platform_interface.dart';
-
-class SecureScrambleKeypad {
-  Future<String?> getPlatformVersion() {
-    return SecureScrambleKeypadPlatform.instance.getPlatformVersion();
-  }
-}
+export 'src/platform/platform_interface.dart';
