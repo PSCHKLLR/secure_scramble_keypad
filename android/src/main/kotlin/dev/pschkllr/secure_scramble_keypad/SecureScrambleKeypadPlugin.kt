@@ -4,6 +4,7 @@ import android.util.Log
 import android.app.Activity
 import android.os.Build
 import android.view.WindowManager
+import android.view.Window
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -87,8 +88,7 @@ class SecureScrambleKeypadPlugin :
         currentActivity.runOnUiThread {
             val window = currentActivity.window
             if (wasZero) {
-                val flags = window.attributes.flags
-                wasSecureBeforePlugin = (flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+                wasSecureBeforePlugin = isWindowSecure(window)
             }
             if (!wasSecureBeforePlugin) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -145,6 +145,7 @@ class SecureScrambleKeypadPlugin :
             unregisterScreenRecordingCallback(currentActivity)
         }
         activity = null
+        wasSecureBeforePlugin = false
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
@@ -167,13 +168,23 @@ class SecureScrambleKeypadPlugin :
         activity = null
     }
 
+    private fun isWindowSecure(window: Window): Boolean {
+        val flags =. window.attributes.flags
+
+        return (flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
+    }
+
     private fun attachActivity(newActivity: Activity) {
         activity = newActivity
         registerScreenRecordingCallback(newActivity)
 
-        if (activeProtectionCount > 0 && !wasSecureBeforePlugin) {
+        if (activeProtectionCount > 0) {
             newActivity.runOnUiThread {
-                newActivity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                val window = newActivity.window
+                wasSecureBeforePlugin = isWindowSecure(window)
+                if (!wasSecureBeforePlugin) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
             }
         }
     }
