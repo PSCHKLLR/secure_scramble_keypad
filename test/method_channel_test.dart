@@ -1,4 +1,4 @@
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
@@ -31,7 +31,8 @@ void main() {
       );
     });
 
-    test('invokes enableScreenProtection and disableScreenProtection', () async {
+    test('invokes enableScreenProtection and disableScreenProtection',
+        () async {
       messenger.setMockMethodCallHandler(
         platform.methodChannel,
         (MethodCall call) async {
@@ -103,20 +104,13 @@ void main() {
       );
     });
 
-    test('swallows MissingPluginException on onScreenCaptureChanged', () async {
-      // No mock stream handler registered -> listen triggers MissingPluginException.
-      final errors = <Object>[];
-      final events = <bool>[];
-      final sub = platform.onScreenCaptureChanged.listen(
-        events.add,
-        onError: errors.add,
-      );
+    test('return empty stream on unsupported platform', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() {
+        debugDefaultTargetPlatformOverride = null;
+      });
 
-      await Future<void>.delayed(Duration.zero);
-      await sub.cancel();
-
-      expect(events, isEmpty);
-      expect(errors, isEmpty);
+      await expectLater(platform.onScreenCaptureChanged, emitsDone);
     });
   });
 }

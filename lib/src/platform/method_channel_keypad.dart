@@ -22,6 +22,12 @@ class MethodChannelSecureScrambleKeypad extends SecureScrambleKeypadPlatform {
 
   Stream<bool>? _onScreenCaptureChanged;
 
+  bool get _isSupportedPlatform {
+    if (kIsWeb) return false;
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+  }
+
   @override
   Future<void> enableScreenProtection() async {
     try {
@@ -52,6 +58,7 @@ class MethodChannelSecureScrambleKeypad extends SecureScrambleKeypadPlatform {
 
   @override
   Stream<bool> get onScreenCaptureChanged {
+    if (!_isSupportedPlatform) return const Stream<bool>.empty();
     return _onScreenCaptureChanged ??= eventChannel
         .receiveBroadcastStream()
         .where((dynamic event) => event is bool)
