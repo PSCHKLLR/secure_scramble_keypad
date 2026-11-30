@@ -1,5 +1,6 @@
 package dev.pschkllr.secure_scramble_keypad
 
+import android.util.Log
 import android.app.Activity
 import android.os.Build
 import android.view.WindowManager
@@ -29,6 +30,7 @@ class SecureScrambleKeypadPlugin :
     companion object {
         private const val METHOD_CHANNEL_NAME = "secure_scramble_keypad/methods"
         private const val EVENT_CHANNEL_NAME = "secure_scramble_keypad/events"
+        private const val TAG = "SecureScrambleKeypad"
     }
 
     private var methodChannel: MethodChannel? = null
@@ -42,15 +44,19 @@ class SecureScrambleKeypadPlugin :
     private var screenRecordingCallback: Consumer<Int>? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        Log.d(TAG, "Attached to Flutter Engine")
         methodChannel = MethodChannel(binding.binaryMessenger, METHOD_CHANNEL_NAME).also {
             it.setMethodCallHandler(this)
         }
+        Log.d(TAG, "MethodChannel registered")
         eventChannel = EventChannel(binding.binaryMessenger, EVENT_CHANNEL_NAME).also {
             it.setStreamHandler(this)
         }
+        Log.d(TAG, "EventChannel registered")
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        Log.d(TAG, "Detached from Flutter Engine")
         methodChannel?.setMethodCallHandler(null)
         methodChannel = null
         eventChannel?.setStreamHandler(null)
@@ -59,6 +65,7 @@ class SecureScrambleKeypadPlugin :
     }
 
     override fun onMethodCall(call: MethodCall, result: Result) {
+        Log.d(TAG, "Received method: ${call.method}")
         when (call.method) {
             "enableScreenProtection" -> handleEnableScreenProtection(result)
             "disableScreenProtection" -> handleDisableScreenProtection(result)
