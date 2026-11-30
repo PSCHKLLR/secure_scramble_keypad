@@ -169,14 +169,13 @@ class SecureScrambleKeypadPlugin :
     }
 
     private fun isWindowSecure(window: Window): Boolean {
-        val flags =. window.attributes.flags
+        val flags = window.attributes.flags
 
         return (flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
     }
 
     private fun attachActivity(newActivity: Activity) {
-        activity = newActivity
-        registerScreenRecordingCallback(newActivity)
+        
 
         if (activeProtectionCount > 0) {
             newActivity.runOnUiThread {
@@ -187,6 +186,8 @@ class SecureScrambleKeypadPlugin :
                 }
             }
         }
+        activity = newActivity
+        registerScreenRecordingCallback(newActivity)
     }
 
     private fun registerScreenRecordingCallback(targetActivity: Activity) {

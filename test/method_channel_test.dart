@@ -86,6 +86,13 @@ void main() {
 
     test('emits boolean values on onScreenCaptureChanged and ignores non-bools',
         () async {
+      final previousPlatform = debugDefaultTargetPlatformOverride;
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+
+      addTearDown(() {
+        debugDefaultTargetPlatformOverride = previousPlatform;
+      });
       messenger.setMockStreamHandler(
         platform.eventChannel,
         MockStreamHandler.inline(
