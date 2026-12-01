@@ -76,25 +76,15 @@ class SecureScrambleKeypadPlugin :
     }
 
     private fun handleEnableScreenProtection(result: Result) {
-        val currentActivity = activity
-        val wasZero = activeProtectionCount == 0
         activeProtectionCount += 1
 
-        if (currentActivity == null) {
-            result.success(null)
-            return
+        if (activeProtectionCount == 1) {
+            activity?.window?.let { window ->
+                applyWindowProtection(window)
+            }
         }
 
-        currentActivity.runOnUiThread {
-            val window = currentActivity.window
-            if (wasZero) {
-                wasSecureBeforePlugin = isWindowSecure(window)
-            }
-            if (!wasSecureBeforePlugin) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            }
-            result.success(null)
-        }
+        result.success(null)
     }
 
     private fun handleDisableScreenProtection(result: Result) {
@@ -102,24 +92,17 @@ class SecureScrambleKeypadPlugin :
             result.success(null)
             return
         }
-
         activeProtectionCount -= 1
-        val shouldClear = activeProtectionCount == 0 && !wasSecureBeforePlugin
-        val currentActivity = activity
-
         if (activeProtectionCount == 0) {
-            wasSecureBeforePlugin = false
+            val window = activity?.window
+            if (window != null) {
+                releaseWindowProtection(window)
+            } else {
+                wasSecureBeforePlugin = false
+            }
         }
 
-        if (!shouldClear || currentActivity == null) {
-            result.success(null)
-            return
-        }
-
-        currentActivity.runOnUiThread {
-            currentActivity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            result.success(null)
-        }
+        result.success(null)
     }
 
     // --- EventChannel.StreamHandler ---
@@ -174,17 +157,26 @@ class SecureScrambleKeypadPlugin :
         return (flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
     }
 
+    private fun applyWindowProtection(window: Window) {
+        wasSecureBeforePlugin = isWindowSecure(window)
+
+        if (!wasSecureBeforePlugin) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    private fun releaseWindowProtection(window: Window) {
+        if (!wasSecureBeforePlugin) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        wasSecureBeforePlugin = false
+    }
+
     private fun attachActivity(newActivity: Activity) {
         
 
         if (activeProtectionCount > 0) {
-            newActivity.runOnUiThread {
-                val window = newActivity.window
-                wasSecureBeforePlugin = isWindowSecure(window)
-                if (!wasSecureBeforePlugin) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-            }
+            applyWindowProtection(newActivity.window)
         }
         activity = newActivity
         registerScreenRecordingCallback(newActivity)
