@@ -58,11 +58,14 @@ class SecureScrambleKeypadPlugin :
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         Log.d(TAG, "Detached from Flutter Engine")
+        eventSink = null
+        detachActivity(releaseProtection = true)
+        activeProtectionCount = 0
+        isScreenRecorded = false
         methodChannel?.setMethodCallHandler(null)
         methodChannel = null
         eventChannel?.setStreamHandler(null)
         eventChannel = null
-        eventSink = null
     }
 
     override fun onMethodCall(call: MethodCall, result: Result) {
@@ -123,12 +126,7 @@ class SecureScrambleKeypadPlugin :
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
-        val currentActivity = activity
-        if (currentActivity != null) {
-            unregisterScreenRecordingCallback(currentActivity)
-        }
-        activity = null
-        wasSecureBeforePlugin = false
+        detachActivity(releaseProtection = false)
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
@@ -136,19 +134,7 @@ class SecureScrambleKeypadPlugin :
     }
 
     override fun onDetachedFromActivity() {
-        val currentActivity = activity
-        if (currentActivity != null) {
-            unregisterScreenRecordingCallback(currentActivity)
-            if (activeProtectionCount > 0 && !wasSecureBeforePlugin) {
-                currentActivity.runOnUiThread {
-                    currentActivity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-            }
-        }
-        activeProtectionCount = 0
-        wasSecureBeforePlugin = false
-        isScreenRecorded = false
-        activity = null
+       detachActivity(releaseProtection = true)
     }
 
     private fun isWindowSecure(window: Window): Boolean {
@@ -182,6 +168,16 @@ class SecureScrambleKeypadPlugin :
         registerScreenRecordingCallback(newActivity)
     }
 
+    private fun detachActivity(releaseProtection: Boolean) {
+        if (currentActivity != null) {
+            unregisterScreenRecordingCallback(currentActivity)
+            if (releaseProtection && activeProtectionCount > 0) {
+                releaseWindowProtection(currentActivity.window)
+            }
+        }
+        wasSecureBeforePlugin = false
+    }
+
     private fun registerScreenRecordingCallback(targetActivity: Activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             isScreenRecorded = false
@@ -190,6 +186,9 @@ class SecureScrambleKeypadPlugin :
         if (screenRecordingCallback != null) return
 
         val callback = Consumer<Int> { state ->
+            if (activity !== targetActivity) {
+                return@Consumer
+            }
             val captured = state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
             if (captured != isScreenRecorded) {
                 isScreenRecorded = captured
