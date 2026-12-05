@@ -159,16 +159,17 @@ class SecureScrambleKeypadPlugin :
     }
 
     private fun attachActivity(newActivity: Activity) {
-        
+        activity = newActivity
 
         if (activeProtectionCount > 0) {
             applyWindowProtection(newActivity.window)
         }
-        activity = newActivity
         registerScreenRecordingCallback(newActivity)
     }
 
     private fun detachActivity(releaseProtection: Boolean) {
+        val currentActivity = activity
+        activity = null
         if (currentActivity != null) {
             unregisterScreenRecordingCallback(currentActivity)
             if (releaseProtection && activeProtectionCount > 0) {
@@ -185,23 +186,24 @@ class SecureScrambleKeypadPlugin :
         }
         if (screenRecordingCallback != null) return
 
-        val callback = Consumer<Int> { state ->
-            if (activity !== targetActivity) {
-                return@Consumer
-            }
-            val captured = state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
-            if (captured != isScreenRecorded) {
-                isScreenRecorded = captured
-                eventSink?.success(captured)
+        val callback = object : Consumer<Int> {
+            override fun accept(state: Int) {
+                if (activity !== targetActivity || screenRecordingCallback !== this) return
+
+                val captured = state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
+                if (captured != isScreenRecorded) {
+                    isScreenRecorded = captured
+                    eventSink?.success(captured)
+                }
             }
         }
 
         try {
+            screenRecordingCallback = callback
             val initialState = targetActivity.windowManager.addScreenRecordingCallback(
                 targetActivity.mainExecutor,
                 callback,
             )
-            screenRecordingCallback = callback
             val initialCaptured = initialState == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
             if (initialCaptured != isScreenRecorded) {
                 isScreenRecorded = initialCaptured
@@ -218,11 +220,10 @@ class SecureScrambleKeypadPlugin :
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
         val callback = screenRecordingCallback ?: return
         try {
+            screenRecordingCallback = null
             targetActivity.windowManager.removeScreenRecordingCallback(callback)
         } catch (_: IllegalArgumentException) {
             // Already removed.
-        } finally {
-            screenRecordingCallback = null
         }
     }
 }

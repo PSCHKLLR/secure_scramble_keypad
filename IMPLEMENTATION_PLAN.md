@@ -1,0 +1,281 @@
+# `secure_scramble_keypad` — Technical Specification & Implementation Plan (v1.0 Final)
+
+## Current progress
+
+Reviewed 4 December 2026 against `main` at `22fc85d` and the uncommitted Android lifecycle edit. The checklists farther down retain the original acceptance criteria.
+
+| Phase | Status |
+|---|---|
+| 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with two unused imports in the example. |
+| 2. Native security | In progress. The working tree addresses Android Lesson 7 Activity attachment and cleanup. Lesson 8 recording observer lifecycle is open. iOS blur and capture queries exist, with observer lifecycle and deployment-target alignment pending. Native builds and physical device checks remain unverified. |
+| 3. Dart controller and security logic | Pending. |
+| 4. Headless keypad UI | Pending. |
+| 5. Example, CI, and release | Pending. |
+
+Android Lesson 8 callback ownership is implemented in the working tree and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Native build and runtime verification remain open.
+
+Next component: make the Android recording observer follow stream subscription, cancellation, and Activity reattachment while preserving one-shot capture queries without a Dart listener.
+
+---
+
+* **Package Name:** `secure_scramble_keypad`
+* **Organization / Namespace:** `dev.pschkllr` (`dev.pschkllr.secure_scramble_keypad`)
+* **Target Platforms:** Android & iOS (graceful no-op fallback on Web/Desktop)
+* **SDK Floor:** Dart `>=3.6.0 <4.0.0` | Flutter `>=3.27.0`
+
+---
+
+## 1. Overview & Threat Model
+
+`secure_scramble_keypad` is a lightweight, enterprise-ready Flutter plugin designed for fintech, digital banking, and high-security applications. It mitigates shoulder surfing, smudge attacks, accessibility-tree scraping, and unauthorized screen capture by combining a cryptographically randomized keypad layout with native OS screen-privacy controls.
+
+### Platform Security Guarantees (v1.0 Threat Model)
+To remain transparent for fintech security audits, `README.md` will explicitly document platform-level boundaries:
+* **Android:** Blocks screenshots, screen recordings, and recents-switcher previews at the OS compositor level via `WindowManager.LayoutParams.FLAG_SECURE`, plus real-time screen-recording detection on Android 15+ (API 35+).
+* **iOS:** Protects the app switcher with a native `UIVisualEffectView` blur overlay and detects active screen recording or AirPlay mirroring via native capture APIs, immediately clearing the PIN buffer and replacing the keypad with a privacy shield in Dart. *(Dynamic `UITextField` root-window reparenting is deliberately omitted in v1.0 to avoid touch-routing and keyboard-focus regressions across iOS releases.)*
+
+---
+
+## 2. Compatibility & Architectural Decisions
+
+To maximize real-world adoption across Malaysian and global fintech engineering teams (which typically trail bleeding-edge SDK releases by 6–12 months), v1.0 prioritizes stability, clean audits, and zero UI-library lock-in:
+
+* **Broad SDK Floor:** Targets `sdk: ">=3.6.0 <4.0.0"` and `flutter: ">=3.27.0"` instead of locking to Flutter 3.50+.
+* **Zero `material.dart` / `cupertino.dart` Imports:** Built strictly on `package:flutter/widgets.dart`, `package:flutter/foundation.dart`, and `package:flutter/services.dart`. This eliminates `material.dart` deprecation warnings and theme conflicts in Flutter 3.50+ (`material_ui`) apps while staying 100% compatible with older SDKs.
+* **Single-Package Platform Interface:** Houses `SecureScrambleKeypadPlatform` (extending `PlatformInterface` from `plugin_platform_interface`) inside `lib/src/platform/` and re-exports it from `lib/secure_scramble_keypad.dart` so consumers can mock it in widget tests. This keeps v1.0 simple while allowing a drop-in swap to a federated package or Direct Native Interop (`JNIgen`/`FFIgen`) in v2.0 without breaking the public API.
+* **Dual Channel Transport (`MethodChannel` + `EventChannel`):** Uses `MethodChannel` for lifecycle protection toggles and one-shot capture queries, paired with an `EventChannel` broadcast stream for real-time screen-capture notifications. Unsupported platforms catch `MissingPluginException` and safely degrade to no-ops.
+* **Swift Package Manager (SwiftPM) First:** Ships full SwiftPM support from day one, with `ios/secure_scramble_keypad.podspec` pointing directly to the SwiftPM source directory so there is only one copy of Swift code to maintain.
+
+---
+
+## 3. System Architecture
+
+The package is structured into four decoupled layers:
+
+### A. Platform Interface & Channel Contract (`lib/src/platform/`)
+Re-exported publicly for mocking and extensibility:
+* **Method Channel:** `'secure_scramble_keypad/methods'`
+  * `Future<void> enableScreenProtection()`
+  * `Future<void> disableScreenProtection()`
+  * `Future<bool> isScreenCaptured()` *(one-shot check on mount to catch recordings already in progress)*
+* **Event Channel:** `'secure_scramble_keypad/events'`
+  * `Stream<bool> get onScreenCaptureChanged` *(shared broadcast stream emitting `true` when recording/mirroring starts and `false` when it stops)*
+* **Fallback Behavior:** On Web/Desktop (or when unimplemented), `MissingPluginException` is caught so protection toggles resolve cleanly, `isScreenCaptured()` returns `false`, and `onScreenCaptureChanged` returns `const Stream<bool>.empty()`.
+
+### B. Native Security Layer (Android & iOS)
+
+#### Android (Kotlin — `dev.pschkllr.secure_scramble_keypad`)
+* Implements `FlutterPlugin`, `ActivityAware`, `MethodCallHandler`, and `EventChannel.StreamHandler`.
+* **Reference-Counted `FLAG_SECURE` Preservation:**
+  * Tracks `activeProtectionCount` (int) and `wasSecureBeforePlugin` (boolean).
+  * On `0 -> 1` (`enableScreenProtection`): inspects `(window.attributes.flags and FLAG_SECURE) != 0`, stores the result in `wasSecureBeforePlugin`, and applies `window.addFlags(FLAG_SECURE)` on the UI thread if not already set.
+  * On `1 -> 0` (`disableScreenProtection`): clears `FLAG_SECURE` **only** if `!wasSecureBeforePlugin`, guaranteeing the plugin never weakens app-wide protection during route transitions or disposal.
+* **Configuration Changes:** On `onReattachedToActivityForConfigChanges`, re-applies `FLAG_SECURE` if `activeProtectionCount > 0`.
+* **Screen Recording Detection:** On API 35+ (Android 15+), registers `WindowManager.addScreenRecordingCallback` and forwards state changes to the `EventChannel` (unregistered cleanly on `onCancel` and `onDetachedFromActivity`). On API < 35, `isScreenCaptured()` returns `false`.
+* Supports modern toolchains (AGP 9.1.0+, Target SDK 36).
+
+#### iOS (Swift — SwiftPM + CocoaPods)
+* Implements `FlutterPlugin` and `FlutterStreamHandler`, using the same `activeProtectionCount` counter.
+* **App-Switcher Blur Protection:** While `activeProtectionCount > 0`, observes `UIApplication.willResignActiveNotification` and `UIApplication.didBecomeActiveNotification` to attach/remove a full-window `UIVisualEffectView` blur on the active key window resolved via `UIApplication.shared.connectedScenes` (avoiding deprecated `keyWindow` APIs).
+* **Capture Detection (Zero Deprecation Warnings):**
+  * On iOS 17+, queries and observes `UIWindowScene.traitCollection.sceneCaptureState`.
+  * On iOS 13–16, queries `windowScene.screen.isCaptured` and observes `UIScreen.capturedDidChangeNotification`.
+  * Emits the current capture state immediately upon `EventChannel` subscription (`onListen`).
+* **Clean Teardown:** Removes all `NotificationCenter` observers and blur views when `activeProtectionCount` reaches `0` or on plugin detach.
+
+### C. State & Security Controller Layer (Pure Dart)
+Zero external state-management dependencies (`ValueNotifier` + `ListenableBuilder` only):
+* **`KeypadController`:** Extends `ValueNotifier<KeypadState>` and exposes `lock()`, `unlock()`, `clear()`, `setError(String? message)`, and `reshuffle()`.
+* **Cryptographic Shuffle (`SecureShuffler`):** Uses `Random.secure()` (Fisher–Yates via `List.shuffle(Random.secure())`) on initialization and optionally after every digit entry (`scrambleAfterEveryTap: true`).
+* **Memory Hygiene:** Stores in-progress digits in a mutable `List<int>` rather than concatenating immutable Dart `String` instances on every tap. Overwrites every buffer slot with `0` immediately on `clear()`, backgrounding, capture detection, or `dispose()`.
+* **Race-Condition Guards:** Automatically ignores rapid taps once `enteredLength == pinLength` or while `isLocked == true` to prevent double-submission before async handlers run.
+* **Lifecycle Clearing Policy (`KeypadLifecycleClearPolicy`):**
+  * `none`: Never clears automatically on lifecycle transitions.
+  * `onBackground` *(default)*: Clears on `hidden`, `paused`, or `detached` — safe when Face ID / Touch ID system sheets trigger `inactive`.
+  * `onInactive`: Also clears on `inactive` (Control Center, notification shade, incoming call banner, or biometric prompts).
+
+### D. Headless Presentation Layer (`widgets.dart` Only)
+* Renders a customizable 4x3 keypad grid built exclusively with `package:flutter/widgets.dart`.
+* **Standalone Styling (No Yellow Underlines):** Default keys explicitly specify `TextStyle(decoration: TextDecoration.none, color: Color(0xFF111827), fontSize: 22, fontWeight: FontWeight.w500)` so the widget renders cleanly even inside a bare `WidgetsApp` without `Material`.
+* **Anti-Shoulder-Surfing Defaults:**
+  * `enableVisualTapFeedback: false` by default (suppresses tap flash highlights so bystanders cannot read pressed keys; opt-in via parameter or custom `keyBuilder`).
+  * `enableHaptics: true` by default (`HapticFeedback.lightImpact()`).
+* **Accessibility Protection:** `maskSemantics: true` by default — wraps default digit buttons in `Semantics(button: true, label: 'Keypad key', excludeSemantics: true)` so digit values (`0`–`9`) are never exposed to OS accessibility scrapers, while allowing WCAG-strict apps to pass `maskSemantics: false`.
+* **Screen-Capture Privacy Shield:** When `isScreenCaptured` becomes `true`, immediately clears the buffer, locks input, and displays a default privacy message or custom `screenCapturedBuilder`.
+* **Full Customization Hooks:** Exposes `keyBuilder`, `backspaceBuilder`, `leftActionBuilder`, `screenCapturedBuilder`, `spacing`, and `childAspectRatio`.
+
+---
+
+## 4. Public API Preview
+
+```dart
+enum KeypadLifecycleClearPolicy {
+  /// Never automatically clears the PIN on lifecycle transitions.
+  none,
+
+  /// Clears on hidden, paused, or detached (default — safe for Face ID / Touch ID).
+  onBackground,
+
+  /// Also clears on inactive (Control Center, call banners, biometric prompts).
+  onInactive,
+}
+
+class TransactionApprovalSheet extends StatefulWidget {
+  const TransactionApprovalSheet({super.key});
+
+  @override
+  State<TransactionApprovalSheet> createState() => _TransactionApprovalSheetState();
+}
+
+class _TransactionApprovalSheetState extends State<TransactionApprovalSheet> {
+  final _controller = KeypadController(pinLength: 6);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleCompleted(String pin) async {
+    _controller.lock();
+    try {
+      final isValid = await AuthorizationService.verifyPin(pin);
+      if (!mounted) return;
+      if (isValid) {
+        Navigator.of(context).pop(true);
+      } else {
+        _controller.setError('Invalid PIN');
+        _controller.clear();
+      }
+    } finally {
+      if (mounted) _controller.unlock();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SecureScrambleKeypad(
+      controller: _controller,
+      scrambleAfterEveryTap: true,
+      enablePlatformSecurity: true,
+      enableVisualTapFeedback: false,
+      enableHaptics: true,
+      maskSemantics: true,
+      lifecycleClearPolicy: KeypadLifecycleClearPolicy.onBackground,
+      onCompleted: _handleCompleted,
+      screenCapturedBuilder: (context) => const Center(
+        child: Text(
+          'Screen recording detected. Keypad hidden for your security.',
+          style: TextStyle(decoration: TextDecoration.none),
+        ),
+      ),
+      keyBuilder: (context, digit, onTap, isLocked) {
+        return CustomBankKey(
+          label: '$digit',
+          onTap: isLocked ? null : onTap,
+        );
+      },
+    );
+  }
+}
+```
+
+---
+
+## 5. Folder Structure
+
+```text
+secure_scramble_keypad/
+├── android/
+│   ├── build.gradle
+│   └── src/main/kotlin/dev/pschkllr/secure_scramble_keypad/
+│       └── SecureScrambleKeypadPlugin.kt
+├── ios/
+│   ├── secure_scramble_keypad/
+│   │   ├── Package.swift                  # SwiftPM manifest
+│   │   └── Sources/secure_scramble_keypad/
+│   │       └── SecureScrambleKeypadPlugin.swift
+│   └── secure_scramble_keypad.podspec     # Points to SwiftPM Sources/ (single source of truth)
+├── lib/
+│   ├── secure_scramble_keypad.dart        # Public barrel export (includes platform interface)
+│   └── src/
+│       ├── platform/
+│       │   ├── platform_interface.dart
+│       │   └── method_channel_keypad.dart
+│       ├── controller/
+│       │   ├── keypad_controller.dart
+│       │   ├── keypad_state.dart
+│       │   ├── keypad_lifecycle_clear_policy.dart
+│       │   └── secure_shuffler.dart
+│       └── widgets/
+│           ├── secure_scramble_keypad.dart
+│           └── default_key_button.dart
+├── test/
+│   ├── method_channel_test.dart
+│   ├── shuffler_test.dart
+│   ├── controller_test.dart
+│   └── widget_test.dart
+├── example/                               # Banking approval sheet + full-screen PIN demo
+├── .github/workflows/ci.yml               # Format, analyze, test, dry-run publish
+├── analysis_options.yaml
+├── pubspec.yaml
+├── CHANGELOG.md
+├── LICENSE
+└── README.md
+```
+
+---
+
+## 6. Phased Implementation Plan
+
+### Phase 1: Project Scaffold & Platform Interface (Days 1–2)
+- [ ] Initialize plugin template:
+  ```bash
+  flutter create --template=plugin --platforms=android,ios --org dev.pschkllr secure_scramble_keypad
+  ```
+- [ ] Configure `pubspec.yaml` with `sdk: ">=3.6.0 <4.0.0"`, `flutter: ">=3.27.0"`, and `plugin_platform_interface`.
+- [ ] Set up SwiftPM (`ios/secure_scramble_keypad/Package.swift`) and update `ios/secure_scramble_keypad.podspec` to reference `secure_scramble_keypad/Sources/secure_scramble_keypad/**/*`.
+- [ ] Implement `SecureScrambleKeypadPlatform` and `MethodChannelSecureScrambleKeypad` covering `MethodChannel('secure_scramble_keypad/methods')`, `EventChannel('secure_scramble_keypad/events')`, and graceful `MissingPluginException` fallbacks.
+- [ ] Re-export `SecureScrambleKeypadPlatform` from `lib/secure_scramble_keypad.dart`.
+- [ ] Write `test/method_channel_test.dart` using `TestDefaultBinaryMessengerBinding`.
+- **Exit Gate:** Channel tests pass; `flutter analyze` is clean; zero `material.dart` / `cupertino.dart` imports exist in `lib/`.
+
+### Phase 2: Native Security Implementations (Days 3–5)
+- [ ] **Android (`SecureScrambleKeypadPlugin.kt`):**
+  - [ ] Implement `FlutterPlugin`, `ActivityAware`, `MethodCallHandler`, and `EventChannel.StreamHandler`.
+  - [ ] Implement reference-counted `enableScreenProtection` / `disableScreenProtection` with `wasSecureBeforePlugin` preservation on the UI thread.
+  - [ ] Handle `onReattachedToActivityForConfigChanges` and clean teardown on `onDetachedFromActivity`.
+  - [ ] Wire Android 15+ (API 35+) `WindowManager.addScreenRecordingCallback` into the `EventChannel`.
+- [ ] **iOS (`SecureScrambleKeypadPlugin.swift`):**
+  - [ ] Implement reference-counted `UIVisualEffectView` blur overlay hooked into `willResignActive` / `didBecomeActive` via `connectedScenes`.
+  - [ ] Implement `isScreenCaptured` and `EventChannel` streaming using `sceneCaptureState` (iOS 17+) with `UIScreen.capturedDidChangeNotification` fallback (iOS 13–16).
+  - [ ] Verify clean builds under both SwiftPM and CocoaPods.
+- **Exit Gate:** Verified on physical Android & iOS devices (screenshots blocked on Android; app-switcher blurred and recording events stream reliably on iOS; host `FLAG_SECURE` preserved).
+
+### Phase 3: Core Dart Controller & Security Logic (Days 6–7)
+- [ ] Implement `SecureShuffler` using `Random.secure()` with distribution sanity tests.
+- [ ] Implement `KeypadLifecycleClearPolicy` enum and immutable `KeypadState` (`layout`, `enteredLength`, `isLocked`, `errorMessage`, `isScreenCaptured`).
+- [ ] Implement `KeypadController` extending `ValueNotifier<KeypadState>`:
+  - [ ] Mutable `List<int>` PIN buffer with explicit zero-fill on `clear()` and `dispose()`.
+  - [ ] Strict lock and length guards preventing double-submission and post-dispose mutations.
+- [ ] Write `test/shuffler_test.dart` and `test/controller_test.dart`.
+- **Exit Gate:** 100% unit test coverage on controller state transitions, buffer zeroing, locking, and shuffle integrity.
+
+### Phase 4: Headless UI Layer (`widgets.dart` Only) (Days 8–10)
+- [ ] Build `DefaultKeyButton` with explicit `TextDecoration.none` typography, configurable `enableVisualTapFeedback` (default `false`), and `maskSemantics` (default `true`).
+- [ ] Build `SecureScrambleKeypad` stateful widget:
+  - [ ] Hook `WidgetsBindingObserver` respecting `KeypadLifecycleClearPolicy`.
+  - [ ] On `initState`, call `enableScreenProtection()`, query `isScreenCaptured()`, and subscribe to `onScreenCaptureChanged` (when `enablePlatformSecurity: true`).
+  - [ ] On capture detection (`true`), wipe PIN buffer, lock input, and render default shield or `screenCapturedBuilder`.
+  - [ ] On `dispose`, unsubscribe stream and call `disableScreenProtection()`.
+  - [ ] Expose `keyBuilder`, `backspaceBuilder`, `leftActionBuilder`, `spacing`, `childAspectRatio`, and `enableHaptics`.
+- [ ] Write `test/widget_test.dart` mounted inside a bare `WidgetsApp` (no `MaterialApp`) covering rendering, scrambling after tap, locked state, lifecycle policies (`onBackground` vs. `onInactive`), screen-capture shield toggling, and custom builders.
+- **Exit Gate:** All widget tests pass inside bare `WidgetsApp`; static check confirms zero Material/Cupertino imports in `lib/`.
+
+### Phase 5: Example App, CI/CD & `pub.dev` Polish (Days 11–14)
+- [ ] Build `example/` demonstrating a banking transaction approval modal sheet and a full-screen PIN login screen.
+- [ ] Document the Android vs. iOS threat model clearly in `README.md` alongside high-FPS GIFs/recordings.
+- [ ] Configure `.github/workflows/ci.yml` (`dart format --set-exit-if-changed`, `flutter analyze`, `flutter test --coverage`, `dart pub publish --dry-run`).
+- [ ] Complete Dartdoc comments on all public APIs, strict `analysis_options.yaml`, `LICENSE`, and `CHANGELOG.md` targeting a 160/160 `pana` score.
+- [ ] Verify zero warnings across both Flutter 3.27+ and Flutter 3.50+ (`material_ui`).
+- **Exit Gate:** CI green, `dart pub publish --dry-run` passes with zero warnings, ready for v1.0.0 release.
