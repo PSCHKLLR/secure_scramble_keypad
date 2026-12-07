@@ -14,7 +14,7 @@ Reviewed 5 December 2026 against local `main` at `60b381e`. The checklists farth
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Native build and runtime verification remain open.
 
-Next component: make the Android recording observer follow stream subscription, cancellation, and Activity reattachment while preserving one-shot capture queries without a Dart listener.
+Android Lesson 9 subscription wiring is in `fde5693`. Source review found a compile blocker in initial-state registration, an unwired one-shot query, and a state mismatch when a new listener subscribes without an Activity. Correct these before the native build and runtime checks.
 
 ---
 

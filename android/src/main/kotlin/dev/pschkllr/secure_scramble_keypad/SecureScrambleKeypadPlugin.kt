@@ -73,7 +73,7 @@ class SecureScrambleKeypadPlugin :
         when (call.method) {
             "enableScreenProtection" -> handleEnableScreenProtection(result)
             "disableScreenProtection" -> handleDisableScreenProtection(result)
-            "isScreenCaptured" -> result.success(isScreenRecorded)
+            "isScreenCaptured" -> result.success(isScreenCaptured())
             else -> result.notImplemented()
         }
     }
@@ -130,6 +130,8 @@ class SecureScrambleKeypadPlugin :
 
         if (currentActivity != null) {
             registerScreenRecordingCallback(currentActivity)
+        } else {
+            isScreenRecorded = false
         }
         events?.success(currentActivity != null && isScreenRecorded)
     }
@@ -232,11 +234,7 @@ class SecureScrambleKeypadPlugin :
                 targetActivity.mainExecutor,
                 callback,
             )
-            val isScreenRecorded = initialState == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
-            if (initialCaptured != isScreenRecorded) {
-                isScreenRecorded = initialCaptured
-                eventSink?.success(initialCaptured)
-            }
+            isScreenRecorded = initialState == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
         } catch (_: SecurityException) {
             // Host app stripped DETECT_SCREEN_RECORDING; FLAG_SECURE still protects pixels.
             isScreenRecorded = false
