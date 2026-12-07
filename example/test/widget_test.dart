@@ -11,17 +11,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:secure_scramble_keypad_example/main.dart';
 
 void main() {
-  testWidgets('Verify Platform version', (WidgetTester tester) async {
+  testWidgets('Shows the three controls and an empty log on launch',
+      (WidgetTester tester) async {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const MyApp());
 
-    // Verify that platform version is retrieved.
+    // Verify that the three controls are on screen.
     expect(
-      find.byWidgetPredicate(
-        (Widget widget) =>
-            widget is Text && widget.data!.startsWith('Running on:'),
-      ),
-      findsOneWidget,
-    );
+        find.widgetWithText(ElevatedButton, 'Start listening'), findsOneWidget);
+    expect(
+        find.widgetWithText(ElevatedButton, 'Query capture'), findsOneWidget);
+    expect(
+        find.widgetWithText(ElevatedButton, 'Stop listening'), findsOneWidget);
+
+    // Verify that the log starts empty.
+    expect(find.text('No log entries yet'), findsOneWidget);
   });
 }

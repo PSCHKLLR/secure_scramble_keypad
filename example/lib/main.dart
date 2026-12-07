@@ -19,11 +19,39 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   String _platformVersion = 'Unknown';
   // final _secureScrambleKeypadPlugin = SecureScrambleKeypad();
-
+  final SecureScrambleKeypadPlatform _platform =
+      SecureScrambleKeypadPlatform.instance;
+  bool isScreenCaptured = false;
+  StreamSubscription<bool>? _subscription;
   @override
   void initState() {
     super.initState();
     initPlatformState();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _startListening() async {
+    if (_subscription != null) return;
+    _subscription = _platform.onScreenCaptureChanged.listen((data) {
+      isScreenCaptured = data;
+    });
+  }
+
+  Future<void> _queryCapture() async {
+    final result = await _platform.isScreenCaptured();
+    setState(() {
+      isScreenCaptured = result;
+    });
+  }
+
+  Future<void> _stopListening() async {
+    await _subscription?.cancel();
+    _subscription = null;
   }
 
   // Platform messages are asynchronous, so we initialize in an async method.
@@ -54,7 +82,11 @@ class _MyAppState extends State<MyApp> {
     return MaterialApp(
       home: Scaffold(
         appBar: AppBar(title: const Text('Plugin example app')),
-        body: Center(child: Text('Running on: $_platformVersion\n')),
+        body: Center(child: Column(
+          children: [
+            FilledButton(onPressed: _startListening, child: Text('Start'))
+          ],
+        )),
       ),
     );
   }

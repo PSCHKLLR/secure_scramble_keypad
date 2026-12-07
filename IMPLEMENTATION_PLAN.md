@@ -2,19 +2,21 @@
 
 ## Current progress
 
-Reviewed 5 December 2026 against local `main` at `60b381e`. The checklists farther down retain the original acceptance criteria.
+Reviewed 7 December 2026 against local `main` at `26e7eea`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with two unused imports in the example. |
-| 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur and capture queries exist, with observer lifecycle and deployment-target alignment pending. Native builds and physical device checks remain unverified. |
+| 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur and capture queries exist, with observer lifecycle and deployment-target alignment pending. Android debug Kotlin compilation passed. iOS builds and physical device checks remain unverified. |
 | 3. Dart controller and security logic | Pending. |
 | 4. Headless keypad UI | Pending. |
 | 5. Example, CI, and release | Pending. |
 
-Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Native build and runtime verification remain open.
+Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
-Android Lesson 9 subscription wiring is in `fde5693`. Source review found a compile blocker in initial-state registration, an unwired one-shot query, and a state mismatch when a new listener subscribes without an Activity. Correct these before the native build and runtime checks.
+Android Lesson 9 subscription wiring is in `fde5693`. Source review confirmed that `26e7eea` corrected the initial-state assignment, routed the MethodChannel query through the one-shot helper, and synchronized the cached state when a listener subscribes without an Activity.
+
+Next component: add an example-only Android recording diagnostics screen and verify the one-shot query, initial stream event, change events, and cancellation on Android 15 or later.
 
 ---
 
