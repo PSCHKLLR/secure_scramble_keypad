@@ -108,15 +108,35 @@ class SecureScrambleKeypadPlugin :
         result.success(null)
     }
 
+    private fun isScreenCaptured(): Boolean {
+        val currentActivity = activity ?: return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
+        if (screenRecordingCallback != null) return isScreenRecorded
+
+        return try {
+            registerScreenRecordingCallback(currentActivity)
+            isScreenRecorded
+        } finally {
+            unregisterScreenRecordingCallback(currentActivity)
+        }
+    }
+
     // --- EventChannel.StreamHandler ---
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
         eventSink = events
-        events?.success(isScreenRecorded)
+        val currentActivity = activity
+        if (events == null) return
+
+        if (currentActivity != null) {
+            registerScreenRecordingCallback(currentActivity)
+        }
+        events?.success(currentActivity != null && isScreenRecorded)
     }
 
     override fun onCancel(arguments: Any?) {
         eventSink = null
+        activity?.let{ unregisterScreenRecordingCallback(it) }
     }
 
     // --- ActivityAware ---
@@ -164,7 +184,15 @@ class SecureScrambleKeypadPlugin :
         if (activeProtectionCount > 0) {
             applyWindowProtection(newActivity.window)
         }
+
+        val sink = eventSink ?: return
+
+        val previousIsScreenRecorded = isScreenRecorded
         registerScreenRecordingCallback(newActivity)
+
+        if (isScreenRecorded != previousIsScreenRecorded) {
+            sink.success(isScreenRecorded)
+        }
     }
 
     private fun detachActivity(releaseProtection: Boolean) {
@@ -204,7 +232,7 @@ class SecureScrambleKeypadPlugin :
                 targetActivity.mainExecutor,
                 callback,
             )
-            val initialCaptured = initialState == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
+            val isScreenRecorded = initialState == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
             if (initialCaptured != isScreenRecorded) {
                 isScreenRecorded = initialCaptured
                 eventSink?.success(initialCaptured)
