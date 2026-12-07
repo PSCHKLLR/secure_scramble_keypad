@@ -1,8 +1,7 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 
 void main() {
@@ -17,17 +16,10 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  String _platformVersion = 'Unknown';
-  // final _secureScrambleKeypadPlugin = SecureScrambleKeypad();
-  final SecureScrambleKeypadPlatform _platform =
-      SecureScrambleKeypadPlatform.instance;
-  bool isScreenCaptured = false;
+  final _platform = SecureScrambleKeypadPlatform.instance;
+  final List<String> _logs = [];
   StreamSubscription<bool>? _subscription;
-  @override
-  void initState() {
-    super.initState();
-    initPlatformState();
-  }
+  bool isScreenCaptured = false;
 
   @override
   void dispose() {
@@ -35,46 +27,41 @@ class _MyAppState extends State<MyApp> {
     super.dispose();
   }
 
-  Future<void> _startListening() async {
-    if (_subscription != null) return;
-    _subscription = _platform.onScreenCaptureChanged.listen((data) {
-      isScreenCaptured = data;
+  void _addLog(String message, {bool? captured}) {
+    if (!mounted) return;
+    setState(() {
+      isScreenCaptured = captured ?? isScreenCaptured;
+      _logs.insert(0, '${DateTime.now().toIso8601String()}  $message');
     });
+  }
+
+  void _startListening() {
+    if (_subscription != null) return;
+
+    _addLog('Started listening');
+    _subscription = _platform.onScreenCaptureChanged.listen(
+      (captured) => _addLog('Stream: $captured', captured: captured),
+      onError: (Object error) => _addLog('Stream error: $error'),
+    );
   }
 
   Future<void> _queryCapture() async {
-    final result = await _platform.isScreenCaptured();
-    setState(() {
-      isScreenCaptured = result;
-    });
+    try {
+      final captured = await _platform.isScreenCaptured();
+      _addLog('Query: $captured', captured: captured);
+    } on PlatformException catch (error) {
+      _addLog('Query failed: ${error.message ?? error.code}');
+    }
   }
 
   Future<void> _stopListening() async {
-    await _subscription?.cancel();
+    final subscription = _subscription;
+    if (subscription == null) return;
+
+    await subscription.cancel();
+    if (!identical(_subscription, subscription)) return;
     _subscription = null;
-  }
-
-  // Platform messages are asynchronous, so we initialize in an async method.
-  Future<void> initPlatformState() async {
-    String platformVersion;
-    // Platform messages may fail, so we use a try/catch PlatformException.
-    // We also handle the message potentially returning null.
-    try {
-      platformVersion =
-          // await _secureScrambleKeypadPlugin.getPlatformVersion() ??
-          'Unknown platform version';
-    } on PlatformException {
-      platformVersion = 'Failed to get platform version.';
-    }
-
-    // If the widget was removed from the tree while the asynchronous platform
-    // message was in flight, we want to discard the reply rather than calling
-    // setState to update our non-existent appearance.
-    if (!mounted) return;
-
-    setState(() {
-      _platformVersion = platformVersion;
-    });
+    _addLog('Stopped listening');
   }
 
   @override
@@ -82,11 +69,47 @@ class _MyAppState extends State<MyApp> {
     return MaterialApp(
       home: Scaffold(
         appBar: AppBar(title: const Text('Plugin example app')),
-        body: Center(child: Column(
-          children: [
-            FilledButton(onPressed: _startListening, child: Text('Start'))
-          ],
-        )),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  ElevatedButton(
+                    onPressed: _startListening,
+                    child: const Text('Start listening'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _queryCapture,
+                    child: const Text('Query capture'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _stopListening,
+                    child: const Text('Stop listening'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text('Currently captured: $isScreenCaptured'),
+              const Divider(),
+              Expanded(
+                child: _logs.isEmpty
+                    ? const Center(child: Text('No log entries yet'))
+                    : ListView.builder(
+                        itemCount: _logs.length,
+                        itemBuilder: (context, index) => ListTile(
+                          dense: true,
+                          title: Text(_logs[index]),
+                        ),
+                      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

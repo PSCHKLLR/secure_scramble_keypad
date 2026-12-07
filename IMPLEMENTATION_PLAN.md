@@ -16,7 +16,9 @@ Android Lesson 8 callback ownership is committed in `60b381e` and checked by sou
 
 Android Lesson 9 subscription wiring is in `fde5693`. Source review confirmed that `26e7eea` corrected the initial-state assignment, routed the MethodChannel query through the one-shot helper, and synchronized the cached state when a listener subscribes without an Activity.
 
-Next component: add an example-only Android recording diagnostics screen and verify the one-shot query, initial stream event, change events, and cancellation on Android 15 or later.
+The example-only Android recording diagnostics screen is implemented. Its widget test passes and checks the three controls and empty log on launch.
+
+Next component: verify the one-shot query, initial stream event, change events, and cancellation on Android 15 or later.
 
 ---
 
