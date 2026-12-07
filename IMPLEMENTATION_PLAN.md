@@ -18,7 +18,9 @@ Android Lesson 9 subscription wiring is in `fde5693`. Source review confirmed th
 
 The example-only Android recording diagnostics screen is implemented. Its widget test passes and checks the three controls and empty log on launch.
 
-Next component: verify the one-shot query, initial stream event, change events, and cancellation on Android 15 or later.
+Deferred Android device check: verify the one-shot query, initial stream event, change events, and cancellation when an Android 15+ device or emulator is available. This check remains open for the Phase 2 exit gate.
+
+Next component: review iOS capture observation and implement the iOS 17+ scene capture state observer.
 
 ---
 
