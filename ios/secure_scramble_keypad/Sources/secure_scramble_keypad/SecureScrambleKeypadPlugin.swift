@@ -10,6 +10,8 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
   private var eventSink: FlutterEventSink?
   private var lastEmittedCaptureState: Bool?
   private var observersRegistered = false
+  private weak var observedCapture: UIWindowScene?
+  private var captureRegistration: Any
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = SecureScrambleKeypadPlugin()
@@ -93,6 +95,31 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
   }
 
   // MARK: - Notification Observers
+
+  private func unregisterCaptureObserver() {
+    if #available(iOS 17.0, *),
+      let registration = captureRegistration
+        as? any UITraitChangeRegistration
+    {
+      observedCaptureScene?.unregisterForTraitChanges(registration)
+    }
+  }
+
+  private func registerCaptureObserver() {
+    guard #available(iOS 17.0, *),
+      let scene = activeKeyWindow()
+    else { return }
+
+    guard observedCaptureScene !== scene || captureRegistration == nil else { return }
+
+    unregisterCaptureObserver()
+    observedCaptureScene = scene
+
+    captureRegistration = scene.registerForTraitChanges(scene[UITraitSceneCaptureState.self]) {
+      [weak self] (_: UIWindowScene, _) in
+      self?.emitCaptureStateIfChanged()
+    }
+  }
 
   private func registerObservers() {
     guard !observersRegistered else { return }
