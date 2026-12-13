@@ -2,10 +2,10 @@
 
 - **Last updated:** December 13, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 2 — Native Security Implementations
-- **Current lesson:** Lesson 11 — iOS scene capture observation
-- **Current sub-lesson:** Idle diagnostic flow verified. Physical-device sub-lesson skipped at the maintainer's request.
+- **Current lesson:** Lesson 12 — iOS engine-detach cleanup
+- **Current sub-lesson:** 12.1 — Publish the iOS plugin instance and verify it in RunnerTests. Pending implementation.
 
-Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 is the maintainer's last known checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
+Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
 ## Completed lessons and milestones
 
@@ -21,7 +21,8 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | --- | --- |
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
-| Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are still uncommitted. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
+| Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
+| Lesson 12 — iOS engine-detach cleanup | 12.1 pending. First verify that Flutter can find the plugin instance in the engine registry. Follow up with teardown and blur removal when the engine is released. |
 | Phase 3 — Core Dart controller and security logic | Pending. The planned secure shuffle, keypad state, PIN buffer, controller, and their tests are absent. |
 | Phase 4 — Headless keypad UI | Pending. The planned keypad widgets, lifecycle wiring, capture shield, and widget tests are absent. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
@@ -41,4 +42,4 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Review the iOS engine-detach cleanup path and identify what can be verified with an iOS Simulator or automated tests.
+Complete Lesson 12.1 by publishing the plugin instance and running the native registration test on an iOS Simulator. Then verify the actual detach callback and overlay removal with a disposable engine.

@@ -2,10 +2,10 @@ import Flutter
 import Testing
 import UIKit
 
+@testable import secure_scramble_keypad
+
 // If your plugin has been explicitly set to "type: .dynamic" in the Package.swift,
 // you will need to add your plugin as a dependency of RunnerTests within Xcode.
-
-@testable import secure_scramble_keypad
 
 // This demonstrates a simple unit test of the Swift portion of this plugin's implementation.
 //
@@ -14,11 +14,13 @@ import UIKit
 
 struct RunnerTests {
 
-  @Test func getPlatformVersionSucceeds() throws {
-    let plugin = SecureScrambleKeypadPlugin()
-
-    let result = try plugin.getPlatformVersion()
-    #expect(result == "iOS " + UIDevice.current.systemVersion)
+  @MainActor
+  @Test func publishesPluginForEngineDetach() throws {
+    let engine = FlutterEngine(name: "plugin-publication-test")
+    try #require(engine.run())
+    let key = "SecureScrambleKeypadPlugin"
+    let registrar = try #require(engine.registrar(forPlugin: key))
+    SecureScrambleKeypadPlugin.register(with: registrar)
+    #expect(engine.valuePublished(byPlugin: key) is SecureScrambleKeypadPlugin)
   }
-
 }
