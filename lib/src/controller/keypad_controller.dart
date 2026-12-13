@@ -46,6 +46,15 @@ final class KeypadController extends ValueNotifier<KeypadState> {
         value.copyWith(errorMessage: message, clearError: message == null);
   }
 
+  void reshuffle() {
+    if (_isDisposed) return;
+    if (value.isLocked || value.isScreenCaptured) return;
+
+    final layout = SecureShuffler().shuffleDigits();
+
+    super.value = value.copyWith(layout: layout);
+  }
+
   void addDigit(int digit) {
     if (_isDisposed) return;
     if (value.isLocked || value.isScreenCaptured) return;

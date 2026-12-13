@@ -237,4 +237,67 @@ void main() {
 
     expect(notifications, 1);
   });
+
+  test('reshuffle generates a valid digit layout', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    final previousLayout = controller.value.layout;
+
+    controller.reshuffle();
+
+    expect(controller.value.layout, isNot(same(previousLayout)));
+    expect(
+      controller.value.layout,
+      unorderedEquals(List.generate(10, (index) => index)),
+    );
+  });
+
+  test('reshuffle preserves entered length and error', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(4);
+    controller.addDigit(8);
+    controller.setError('Invalid PIN');
+
+    controller.reshuffle();
+
+    expect(controller.value.enteredLength, 2);
+    expect(controller.value.errorMessage, 'Invalid PIN');
+  });
+
+  test('ignores reshuffle while locked', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.lock();
+    final previousState = controller.value;
+
+    controller.reshuffle();
+
+    expect(controller.value, same(previousState));
+  });
+
+  test('ignores reshuffle after disposal', () {
+    final controller = KeypadController(pinLength: 4);
+    final previousState = controller.value;
+
+    controller.dispose();
+    controller.reshuffle();
+
+    expect(controller.value, same(previousState));
+  });
+
+  test('reshuffle notifies listeners once', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    controller.reshuffle();
+
+    expect(notifications, 1);
+  });
 }
