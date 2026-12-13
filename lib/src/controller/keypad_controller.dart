@@ -9,6 +9,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
 
   bool _isDisposed = false;
   bool _isManuallyLocked = false;
+  ValueChanged<String>? _completionCallback;
 
   KeypadController({required this.pinLength})
       : _pinBuffer = _createBuffer(pinLength),
@@ -105,6 +106,11 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     }
 
     final index = value.enteredLength;
+
+    if (index == 0) {
+      _completionCallback = onCompleted;
+    }
+
     _pinBuffer[index] = digit;
 
     final nextState = value.copyWith(
@@ -115,11 +121,12 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = nextState;
 
     if (nextState.enteredLength != pinLength) return;
-    if (onCompleted == null) return;
-
     if (_isDisposed || !identical(value, nextState)) return;
 
-    onCompleted(_pinBuffer.join());
+    final callback = _completionCallback;
+    if (callback == null) return;
+
+    callback(_pinBuffer.join());
   }
 
   void backspace() {
@@ -129,6 +136,10 @@ final class KeypadController extends ValueNotifier<KeypadState> {
 
     final index = value.enteredLength - 1;
     _pinBuffer[index] = 0;
+
+    if (index == 0) {
+      _completionCallback = null;
+    }
 
     assert(_pinBuffer[index] == 0, 'Removed PIN digit must be overwritten.');
 
@@ -156,6 +167,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
 
   void _wipeBuffer() {
     _pinBuffer.fillRange(0, _pinBuffer.length, 0);
+    _completionCallback = null;
   }
 
   @override

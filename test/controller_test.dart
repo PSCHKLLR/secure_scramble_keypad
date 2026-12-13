@@ -602,4 +602,76 @@ void main() {
     expect(submissions, 0);
     expect(controller.value.enteredLength, 0);
   });
+
+  test('preserves original completion callback', () {
+    final controller = KeypadController(pinLength: 2);
+    addTearDown(controller.dispose);
+
+    var originalCalls = 0;
+    var replacementCalls = 0;
+
+    controller.addDigit(1, onCompleted: (_) => originalCalls++);
+    controller.addDigit(2, onCompleted: (_) => replacementCalls++);
+
+    expect(originalCalls, 1);
+    expect(replacementCalls, 0);
+  });
+
+  test('rejects callback attached halfway through entry', () {
+    final controller = KeypadController(pinLength: 2);
+    addTearDown(controller.dispose);
+
+    var submissions = 0;
+
+    controller.addDigit(1);
+    controller.addDigit(2, onCompleted: (_) => submissions++);
+
+    expect(submissions, 0);
+  });
+
+  test('allows new callback after clear', () {
+    final controller = KeypadController(pinLength: 2);
+    addTearDown(controller.dispose);
+
+    var submissions = 0;
+
+    controller.addDigit(1, onCompleted: (_) => fail('Old callback'));
+    controller.clear();
+
+    controller.addDigit(3, onCompleted: (_) => submissions++);
+    controller.addDigit(4);
+
+    expect(submissions, 1);
+  });
+
+  test('resets callback after backspacing to empty', () {
+    final controller = KeypadController(pinLength: 2);
+    addTearDown(controller.dispose);
+
+    var submissions = 0;
+
+    controller.addDigit(1, onCompleted: (_) => fail('Old callback'));
+    controller.backspace();
+
+    controller.addDigit(3, onCompleted: (_) => submissions++);
+    controller.addDigit(4);
+
+    expect(submissions, 1);
+  });
+
+  test('preserves callback after partial backspace', () {
+    final controller = KeypadController(pinLength: 3);
+    addTearDown(controller.dispose);
+
+    var submissions = 0;
+
+    controller.addDigit(1, onCompleted: (_) => submissions++);
+    controller.addDigit(2);
+    controller.backspace();
+
+    controller.addDigit(3);
+    controller.addDigit(4);
+
+    expect(submissions, 1);
+  });
 }
