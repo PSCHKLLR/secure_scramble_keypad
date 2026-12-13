@@ -84,4 +84,62 @@ void main() {
     expect(controller.value.enteredLength, 0);
     expect(controller.value.isLocked, isFalse);
   });
+
+  test('backspace removes the last digit', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(4);
+    controller.addDigit(8);
+    controller.addDigit(2);
+
+    controller.backspace();
+
+    expect(controller.value.enteredLength, 2);
+  });
+
+  test('ignores backspace when empty', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.backspace();
+
+    expect(controller.value.enteredLength, 0);
+  });
+
+  test('ignores backspace while locked', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(7);
+    controller.lock();
+    controller.backspace();
+
+    expect(controller.value.enteredLength, 1);
+  });
+
+  test('clears entered digits while preserving lock', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(4);
+    controller.addDigit(8);
+    controller.lock();
+    controller.clear();
+
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isLocked, isTrue);
+  });
+
+  test('ignores backspace and clear after disposal', () {
+    final controller = KeypadController(pinLength: 4);
+
+    controller.addDigit(7);
+    controller.dispose();
+
+    controller.backspace();
+    controller.clear();
+
+    expect(controller.value.enteredLength, 1);
+  });
 }

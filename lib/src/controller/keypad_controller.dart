@@ -53,9 +53,34 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(enteredLength: index + 1, clearError: true);
   }
 
+  void backspace() {
+    if (_isDisposed) return;
+    if (value.isLocked || value.isScreenCaptured) return;
+    if (value.enteredLength == 0) return;
+
+    final index = value.enteredLength - 1;
+    _pinBuffer[index] = 0;
+
+    super.value = value.copyWith(enteredLength: index);
+  }
+
+  void clear() {
+    if (_isDisposed) return;
+
+    _wipeBuffer();
+
+    if (value.enteredLength == 0) return;
+
+    super.value = value.copyWith(enteredLength: 0);
+  }
+
   @override
   set value(KeypadState newValue) {
     throw UnsupportedError('Use KeypadController methods to update state.');
+  }
+
+  void _wipeBuffer() {
+    _pinBuffer.fillRange(0, _pinBuffer.length, 0);
   }
 
   @override
@@ -63,7 +88,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     if (_isDisposed) return;
 
     _isDisposed = true;
-    _pinBuffer.fillRange(0, _pinBuffer.length, 0);
+    _wipeBuffer();
     super.dispose();
   }
 }
