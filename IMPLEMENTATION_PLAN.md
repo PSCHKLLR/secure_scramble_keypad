@@ -42,7 +42,9 @@ Lesson 15.1: `fa9f1b2` implements `SecureShuffler` using `Random.secure()`. The 
 
 Lesson 15.2: both shuffler tests and all 10 package tests passed at `36b31df`. The distribution sanity test covers every digit-position pair.
 
-Next component: define and export the lifecycle clearing policy. The Phase 2 physical-device release gate remains unmet.
+Lesson 16.1: `6ab4e6f` defines and exports the lifecycle policy. Library analysis was clean and all 10 package tests passed.
+
+Next component: implement immutable keypad state and verify layout immutability. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
