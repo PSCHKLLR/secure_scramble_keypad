@@ -3,7 +3,7 @@
 - **Last updated:** December 13, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 2 — Native Security Implementations
 - **Current lesson:** Lesson 13 — iOS packaging
-- **Current sub-lesson:** 13.1 — Bundle the privacy manifest with CocoaPods and verify it in a Simulator build. Pending implementation.
+- **Current sub-lesson:** 13.2 — Add the privacy manifest to the SwiftPM target resources. Verified in a temporary copy. Repository edit pending.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -24,7 +24,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Lesson 13 — iOS packaging | 13.1 pending. CocoaPods currently treats `PrivacyInfo.xcprivacy` as a source file and raises a build warning. SwiftPM verification remains open. |
+| Lesson 13 — iOS packaging | 13.1 verified at `c00bea6`. The CocoaPods debug Simulator build passed, and the plugin framework contains a valid manifest matching the source file. A separate SwiftPM-only Simulator host built with the checked-out plugin but lacked the plugin manifest. Enabling the resource declaration in a temporary copy produced a valid, matching manifest in the host app. |
 | Phase 3 — Core Dart controller and security logic | Pending. The planned secure shuffle, keypad state, PIN buffer, controller, and their tests are absent. |
 | Phase 4 — Headless keypad UI | Pending. The planned keypad widgets, lifecycle wiring, capture shield, and widget tests are absent. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
@@ -43,4 +43,4 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Complete Lesson 13.1 by separating the Swift source pattern from the CocoaPods privacy resource bundle. Verify the plugin bundle in the built Simulator app.
+Complete Lesson 13.2 by enabling `.process("PrivacyInfo.xcprivacy")` in the SwiftPM target and checking the built app. The older weak-reference cleanup block also remains in `detachFromEngine(for:)` at `c00bea6`.

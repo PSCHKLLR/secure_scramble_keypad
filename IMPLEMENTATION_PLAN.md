@@ -32,7 +32,9 @@ Lesson 12.1 (13 December 2026): `e0f278a` publishes the iOS plugin instance. The
 
 Lesson 12.2 (13 December 2026): both RunnerTests passed on the iOS 26.5 Simulator at `8131325`. The regression test confirmed engine release and removal of the attached blur. The build reported that CocoaPods treated `PrivacyInfo.xcprivacy` as a source file.
 
-Next component: bundle the privacy manifest as a CocoaPods resource and verify the Simulator build.
+Lesson 13.1 (13 December 2026): at `c00bea6`, the CocoaPods debug Simulator build passed and the plugin framework contains the privacy manifest. The SwiftPM-only host also built, but its app lacked the plugin manifest. A temporary copy with the resource declaration enabled produced the expected SwiftPM bundle.
+
+Next component: apply the SwiftPM resource declaration in the repository and verify the built host app.
 
 ---
 
