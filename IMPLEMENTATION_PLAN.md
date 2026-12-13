@@ -8,7 +8,7 @@ Reviewed 7 December 2026 against local `main` at `26e7eea`. The checklists farth
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
-| 3. Dart controller and security logic | Lesson 18.6 passed at `3013dff`. Phase 3 coverage remains open. |
+| 3. Dart controller and security logic | Lesson 18.7 passed at `9e05be3`. Phase 3 coverage remains open. |
 | 4. Headless keypad UI | Pending. |
 | 5. Example, CI, and release | Pending. |
 
@@ -62,7 +62,9 @@ Lesson 18.5 completed at `93d43f6`. Library analysis, 25 controller tests and al
 
 Lesson 18.6 completed at `3013dff`. Library analysis, 33 controller tests and all 46 package tests passed. Simulated capture events covered PIN cleanup, blocked input and independent application locks. Native event delivery and shield rendering remain separate checks.
 
-Lesson 18.7 is in progress. Two lifecycle tests failed because the inactive check accepts either condition alone. Correct the condition and rerun both suites before marking the lesson complete. The Phase 2 physical-device release gate remains unmet.
+Lesson 18.7 completed at `9e05be3`. The corrected inactivity condition resolved both failures. Library analysis, 45 controller tests and 58 package tests passed. Widget lifecycle integration remains open.
+
+Next component: deliver completed PINs to the planned `onCompleted` callback and verify duplicate submission guards. The Phase 2 physical-device release gate remains unmet.
 
 ---
 

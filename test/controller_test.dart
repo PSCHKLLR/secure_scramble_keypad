@@ -522,4 +522,84 @@ void main() {
       expect(controller.value.enteredLength, 0);
     });
   }
+
+  test('does not submit an incomplete PIN', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    var submissions = 0;
+
+    for (final digit in [1, 2, 3]) {
+      controller.addDigit(digit, onCompleted: (_) => submissions++);
+    }
+
+    expect(submissions, 0);
+  });
+
+  test('submits completed PIN with leading zeros', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    String? submittedPin;
+
+    for (final digit in [0, 4, 8, 2]) {
+      controller.addDigit(digit, onCompleted: (pin) => submittedPin = pin);
+    }
+
+    expect(submittedPin, '0482');
+  });
+
+  test('extra digits do not trigger duplicate submission', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    var submissions = 0;
+
+    for (final digit in [1, 2, 3, 4, 5, 6]) {
+      controller.addDigit(digit, onCompleted: (_) => submissions++);
+    }
+
+    expect(submissions, 1);
+    expect(controller.value.enteredLength, 4);
+  });
+
+  test('does not submit while locked', () {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    var submissions = 0;
+
+    controller.lock();
+    controller.addDigit(5, onCompleted: (_) => submissions++);
+
+    expect(submissions, 0);
+  });
+
+  test('does not submit during screen capture', () {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    var submissions = 0;
+
+    controller.handleScreenCaptureChanged(true);
+    controller.addDigit(5, onCompleted: (_) => submissions++);
+
+    expect(submissions, 0);
+  });
+
+  test('cancels submission when listener clears PIN', () {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    var submissions = 0;
+
+    controller.addListener(() {
+      if (controller.value.enteredLength == 1) controller.clear();
+    });
+
+    controller.addDigit(5, onCompleted: (_) => submissions++);
+
+    expect(submissions, 0);
+    expect(controller.value.enteredLength, 0);
+  });
 }

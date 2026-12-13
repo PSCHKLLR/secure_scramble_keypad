@@ -95,7 +95,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(layout: layout);
   }
 
-  void addDigit(int digit) {
+  void addDigit(int digit, {ValueChanged<String>? onCompleted}) {
     if (_isDisposed) return;
     if (value.isLocked || value.isScreenCaptured) return;
     if (value.enteredLength >= pinLength) return;
@@ -107,7 +107,19 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     final index = value.enteredLength;
     _pinBuffer[index] = digit;
 
-    super.value = value.copyWith(enteredLength: index + 1, clearError: true);
+    final nextState = value.copyWith(
+      enteredLength: index + 1,
+      clearError: true,
+    );
+
+    super.value = nextState;
+
+    if (nextState.enteredLength != pinLength) return;
+    if (onCompleted == null) return;
+
+    if (_isDisposed || !identical(value, nextState)) return;
+
+    onCompleted(_pinBuffer.join());
   }
 
   void backspace() {
