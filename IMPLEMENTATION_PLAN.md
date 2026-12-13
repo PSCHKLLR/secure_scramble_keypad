@@ -46,7 +46,9 @@ Lesson 16.1: `6ab4e6f` defines and exports the lifecycle policy. Library analysi
 
 Lesson 17.1: `f6b09b6` exports the immutable keypad state. The layout snapshot test, library analysis, and all 11 package tests passed.
 
-Next component: add immutable state updates with explicit error clearing. The Phase 2 physical-device release gate remains unmet.
+Lesson 17.2: `0ffbb03` adds immutable state updates and explicit error clearing. Library analysis, all three focused state tests, and all 13 package tests passed.
+
+Next component: initialize the keypad controller and its private PIN buffer, then overwrite the buffer on disposal. The Phase 2 physical-device release gate remains unmet.
 
 ---
 

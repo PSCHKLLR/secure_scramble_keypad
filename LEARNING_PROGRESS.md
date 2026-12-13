@@ -2,8 +2,8 @@
 
 - **Last updated:** December 13, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 3 — Core Dart Controller & Security Logic
-- **Current lesson:** Lesson 17 — Immutable keypad state
-- **Current sub-lesson:** 17.2 — Add copyWith() and test preserving, replacing, and clearing an error. Pending implementation.
+- **Current lesson:** Lesson 18 — Keypad controller and PIN buffer
+- **Current sub-lesson:** 18.1 — Initialize the controller, validate the PIN length, and overwrite its private buffer on disposal. Pending implementation.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -19,6 +19,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 14.1 — iOS deployment target alignment | The locked CocoaPods install and Simulator build passed at `5830312`. The built app declares iOS 15.0 and the plan now lists the legacy fallback for iOS 15–16. |
 | Lesson 15 — Secure digit shuffling | `fa9f1b2` added the secure shuffle. At `36b31df`, both shuffler tests and all 10 package tests passed. The distribution test checked all 100 digit-position pairs over 10,000 layouts. |
 | Lesson 16.1 — PIN lifecycle clearing policy | `6ab4e6f` defines and exports all three policies. Library analysis found no issues and all 10 package tests passed. Widget lifecycle handling is pending. |
+| Lesson 17 — Immutable keypad state | `f6b09b6` protects layout snapshots. At `0ffbb03`, library analysis was clean, all three state tests passed, and all 13 package tests passed. |
 
 ## Current and pending lessons
 
@@ -27,7 +28,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Lesson 17 — Immutable keypad state | 17.1 verified at `f6b09b6`. The public state passed both layout mutation checks. Library analysis was clean and all 11 package tests passed. 17.2 is pending. |
+| Lesson 18 — Keypad controller and PIN buffer | 18.1 pending. Initialize and dispose of the buffer before implementing digit entry, lock guards, and clearing. |
 | Phase 4 — Headless keypad UI | Pending. The planned keypad widgets, lifecycle wiring, capture shield, and widget tests are absent. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
 
@@ -45,4 +46,4 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Complete Lesson 17.2 by adding `KeypadState.copyWith()` and testing its nullable error handling. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
+Complete Lesson 18.1 with controller initialization, length validation, and disposal. Verify zeroing of a populated buffer once digit entry exists. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
