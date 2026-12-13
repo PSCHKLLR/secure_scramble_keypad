@@ -15,6 +15,7 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = SecureScrambleKeypadPlugin()
+    registrar.publish(instance)
 
     let methodChannel = FlutterMethodChannel(
       name: methodChannelName,
