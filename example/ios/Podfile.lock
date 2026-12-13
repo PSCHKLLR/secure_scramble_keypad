@@ -21,7 +21,7 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
-  secure_scramble_keypad: aacf2057a1b1c133c421e7d9e4c3f39febc0aee8
+  secure_scramble_keypad: 9cf056c06ef079e22567b0756521832597a3bed9
 
 PODFILE CHECKSUM: 3ba3a73b1b12adcf321a227a745625fe0888cc82
 

@@ -30,7 +30,9 @@ Physical-device testing decision (13 December 2026): the maintainer chose to ski
 
 Lesson 12.1 (13 December 2026): `e0f278a` publishes the iOS plugin instance. The native registry test passed on the iOS 26.5 Simulator. Actual blur removal on engine release remains pending.
 
-Next component: verify iOS engine-detach blur removal with a disposable Flutter engine in RunnerTests.
+Lesson 12.2 (13 December 2026): both RunnerTests passed on the iOS 26.5 Simulator at `8131325`. The regression test confirmed engine release and removal of the attached blur. The build reported that CocoaPods treated `PrivacyInfo.xcprivacy` as a source file.
+
+Next component: bundle the privacy manifest as a CocoaPods resource and verify the Simulator build.
 
 ---
 

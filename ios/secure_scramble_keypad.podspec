@@ -13,7 +13,12 @@ A secure, randomized PIN keypad plugin for Flutter with native screen-privacy pr
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'Your Company' => 'email@example.com' }
   s.source           = { :path => '.' }
-  s.source_files = 'secure_scramble_keypad/Sources/secure_scramble_keypad/**/*'
+  s.source_files = 'secure_scramble_keypad/Sources/secure_scramble_keypad/**/*.swift'
+  s.resource_bundles = {
+    'secure_scramble_keypad_privacy' => [
+      'secure_scramble_keypad/Sources/secure_scramble_keypad/PrivacyInfo.xcprivacy'
+    ]
+  }
   s.dependency 'Flutter'
   s.platform = :ios, '15.0'
 
