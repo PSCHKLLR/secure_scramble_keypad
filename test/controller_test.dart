@@ -144,26 +144,97 @@ void main() {
   });
 
   test('clears a fully populated PIN buffer', () {
-  final controller = KeypadController(pinLength: 4);
-  addTearDown(controller.dispose);
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
 
-  for (final digit in [1, 2, 3, 4]) {
-    controller.addDigit(digit);
-  }
+    for (final digit in [1, 2, 3, 4]) {
+      controller.addDigit(digit);
+    }
 
-  expect(controller.value.enteredLength, 4);
-  controller.clear();
-  expect(controller.value.enteredLength, 0);
-});
+    expect(controller.value.enteredLength, 4);
+    controller.clear();
+    expect(controller.value.enteredLength, 0);
+  });
 
-test('disposes a fully populated PIN buffer', () {
-  final controller = KeypadController(pinLength: 4);
+  test('disposes a fully populated PIN buffer', () {
+    final controller = KeypadController(pinLength: 4);
 
-  for (final digit in [1, 2, 3, 4]) {
-    controller.addDigit(digit);
-  }
+    for (final digit in [1, 2, 3, 4]) {
+      controller.addDigit(digit);
+    }
 
-  expect(controller.value.enteredLength, 4);
-  expect(controller.dispose, returnsNormally);
-});
+    expect(controller.value.enteredLength, 4);
+    expect(controller.dispose, returnsNormally);
+  });
+
+  test('sets and replaces validation errors', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.setError('Invalid PIN');
+    expect(controller.value.errorMessage, 'Invalid PIN');
+
+    controller.setError('Try again');
+    expect(controller.value.errorMessage, 'Try again');
+  });
+
+  test('clears validation error with null', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.setError('Invalid PIN');
+    controller.setError(null);
+
+    expect(controller.value.errorMessage, isNull);
+  });
+
+  test('preserves error when clearing a locked PIN', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(5);
+    controller.lock();
+    controller.setError('Invalid PIN');
+    controller.clear();
+
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isLocked, isTrue);
+    expect(controller.value.errorMessage, 'Invalid PIN');
+  });
+
+  test('clears error only when digit is accepted', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.setError('Invalid PIN');
+    controller.lock();
+    controller.addDigit(5);
+    expect(controller.value.errorMessage, 'Invalid PIN');
+
+    controller.unlock();
+    controller.addDigit(5);
+    expect(controller.value.errorMessage, isNull);
+  });
+
+  test('ignores error updates after disposal', () {
+    final controller = KeypadController(pinLength: 4);
+    controller.dispose();
+
+    controller.setError('Invalid PIN');
+
+    expect(controller.value.errorMessage, isNull);
+  });
+
+  test('avoids repeated error notifications', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    controller.setError('Invalid PIN');
+    controller.setError('Invalid PIN');
+
+    expect(notifications, 1);
+  });
 }

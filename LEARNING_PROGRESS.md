@@ -3,7 +3,7 @@
 - **Last updated:** December 13, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 3 — Core Dart Controller & Security Logic
 - **Current lesson:** Lesson 18 — Keypad controller and PIN buffer
-- **Current sub-lesson:** 18.3 verification — Check private buffer zeroing during controller tests.
+- **Current sub-lesson:** 18.4 — Validation error updates are in progress. The maintainer reported 16/20 controller tests and 29/33 package tests passing.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -28,7 +28,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Lesson 18 — Keypad controller and PIN buffer | 18.1 implemented at `fb85e9f`. Library analysis, both controller tests, and all 15 package tests passed. 18.2 reviewed at `58d30c4`. Library analysis, 7 controller tests and all 20 package tests passed. 18.3 implemented at `80edd63`. Library analysis, 12 controller tests and all 25 package tests passed. Source review confirmed the overwrite calls. Tests do not yet check the private slots. |
+| Lesson 18 — Keypad controller and PIN buffer | 18.1 implemented at `fb85e9f`. Library analysis, both controller tests, and all 15 package tests passed. 18.2 reviewed at `58d30c4`. Library analysis, 7 controller tests and all 20 package tests passed. 18.3 implemented at `80edd63`. Library analysis, 12 controller tests and all 25 package tests passed. 18.3.1 reviewed at `c360b70`. Library analysis, 14 controller tests and all 27 package tests passed with debug assertions for backspace, clear and disposal. Full Phase 3 coverage remains unverified. |
 | Phase 4 — Headless keypad UI | Pending. The planned keypad widgets, lifecycle wiring, capture shield, and widget tests are absent. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
 
@@ -38,7 +38,7 @@ The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Ma
 
 On December 13, 2026, the maintainer chose to skip all physical-device testing on Android and iOS. The implementation plan's physical-device release gate remains unmet.
 
-- **Phase 1 analysis gate.** At `80edd63`, `flutter analyze --no-pub` reported one unused import in `example/integration_test/plugin_integration_test.dart:12`. The placeholder test has no active assertions.
+- **Phase 1 analysis gate.** At `c360b70`, `flutter analyze --no-pub` reported one unused import in `example/integration_test/plugin_integration_test.dart:12`. The placeholder test has no active assertions.
 - **Android physical-device checks — skipped.** Screenshot blocking, host `FLAG_SECURE` preservation, Activity detach and reattach, and Android 15+ recording queries, stream events, and cancellation remain unverified on physical hardware. The plan records a passing debug Kotlin compilation.
 - **iOS physical-device checks — skipped.** App-switcher blur, capture queries and stream events, cancellation, and resubscription remain unverified on physical hardware, including the legacy notification and scene trait paths.
 - **iOS CocoaPods Profile configuration.** The debug Simulator build passed, but CocoaPods still warns that the Runner Profile configuration does not include its generated Profile settings.
@@ -46,4 +46,4 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Finish Lesson 18.3 with private assertions and full-buffer tests for backspace, clear and disposal. Then implement `setError` in Lesson 18.4. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
+Finish Lesson 18.4 by correcting the comparison in `setError` to assign the updated state. Rerun the controller and package tests before reshuffling. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.

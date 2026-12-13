@@ -38,6 +38,14 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(isLocked: false);
   }
 
+  void setError(String? message) {
+    if (_isDisposed) return;
+    if (value.errorMessage == message) return;
+
+    super.value =
+        value.copyWith(errorMessage: message, clearError: message == null);
+  }
+
   void addDigit(int digit) {
     if (_isDisposed) return;
     if (value.isLocked || value.isScreenCaptured) return;
