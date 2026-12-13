@@ -38,7 +38,9 @@ Lesson 13.2 (13 December 2026): a SwiftPM-only Simulator host built against `453
 
 Lesson 14.1 (13 December 2026): `5830312` declares iOS 15.0 in the example Podfile. The locked CocoaPods install and debug Simulator build passed, and the built app declares a minimum of iOS 15.0. The automatic platform warning is gone. The separate CocoaPods Profile configuration warning remains.
 
-Next component: start Phase 3 implementation with the secure Dart digit shuffler. The Phase 2 physical-device release gate remains unmet.
+Lesson 15.1: `fa9f1b2` implements `SecureShuffler` using `Random.secure()`. The focused permutation and list independence test passed.
+
+Next component: add the distribution sanity test for digit positions. The Phase 2 physical-device release gate remains unmet.
 
 ---
 

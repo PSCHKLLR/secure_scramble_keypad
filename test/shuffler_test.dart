@@ -13,4 +13,33 @@ void main() {
     expect(second, unorderedEquals(expected));
     expect(second, isNot(same(first)));
   });
+
+  test('distributes digits across all positions', () {
+    final shuffler = SecureShuffler();
+    const iterations = 10000;
+
+    final counts = List.generate(
+      10,
+      (_) => List<int>.filled(10, 0),
+    );
+
+    for (var i = 0; i < iterations; i++) {
+      final digits = shuffler.shuffleDigits();
+
+      for (var position = 0; position < digits.length; position++) {
+        final digit = digits[position];
+        counts[digit][position]++;
+      }
+    }
+
+    for (var digit = 0; digit < 10; digit++) {
+      for (var position = 0; position < 10; position++) {
+        expect(
+          counts[digit][position],
+          inInclusiveRange(750, 1250),
+          reason: 'Unexpected frequency for $digit at $position',
+        );
+      }
+    }
+  });
 }
