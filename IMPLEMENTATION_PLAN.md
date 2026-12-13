@@ -36,7 +36,9 @@ Lesson 13.1 (13 December 2026): at `c00bea6`, the CocoaPods debug Simulator buil
 
 Lesson 13.2 (13 December 2026): a SwiftPM-only Simulator host built against `4537fe2`. Its plugin bundle contains a valid privacy manifest matching the source, and the built host declares a minimum of iOS 15.0.
 
-Next component: align the example Podfile and documented fallback range with the configured iOS 15.0 deployment target.
+Lesson 14.1 (13 December 2026): `5830312` declares iOS 15.0 in the example Podfile. The locked CocoaPods install and debug Simulator build passed, and the built app declares a minimum of iOS 15.0. The automatic platform warning is gone. The separate CocoaPods Profile configuration warning remains.
+
+Next component: start Phase 3 implementation with the secure Dart digit shuffler. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
@@ -101,7 +103,7 @@ Re-exported publicly for mocking and extensibility:
 * **App-Switcher Blur Protection:** While `activeProtectionCount > 0`, observes `UIApplication.willResignActiveNotification` and `UIApplication.didBecomeActiveNotification` to attach/remove a full-window `UIVisualEffectView` blur on the active key window resolved via `UIApplication.shared.connectedScenes` (avoiding deprecated `keyWindow` APIs).
 * **Capture Detection (Zero Deprecation Warnings):**
   * On iOS 17+, queries and observes `UIWindowScene.traitCollection.sceneCaptureState`.
-  * On iOS 13–16, queries `windowScene.screen.isCaptured` and observes `UIScreen.capturedDidChangeNotification`.
+  * On iOS 15–16, queries `windowScene.screen.isCaptured` and observes `UIScreen.capturedDidChangeNotification`.
   * Emits the current capture state immediately upon `EventChannel` subscription (`onListen`).
 * **Clean Teardown:** Removes all `NotificationCenter` observers and blur views when `activeProtectionCount` reaches `0` or on plugin detach.
 
@@ -270,7 +272,7 @@ secure_scramble_keypad/
   - [ ] Wire Android 15+ (API 35+) `WindowManager.addScreenRecordingCallback` into the `EventChannel`.
 - [ ] **iOS (`SecureScrambleKeypadPlugin.swift`):**
   - [ ] Implement reference-counted `UIVisualEffectView` blur overlay hooked into `willResignActive` / `didBecomeActive` via `connectedScenes`.
-  - [ ] Implement `isScreenCaptured` and `EventChannel` streaming using `sceneCaptureState` (iOS 17+) with `UIScreen.capturedDidChangeNotification` fallback (iOS 13–16).
+  - [ ] Implement `isScreenCaptured` and `EventChannel` streaming using `sceneCaptureState` (iOS 17+) with `UIScreen.capturedDidChangeNotification` fallback (iOS 15–16).
   - [ ] Verify clean builds under both SwiftPM and CocoaPods.
 - **Exit Gate:** Verified on physical Android & iOS devices (screenshots blocked on Android; app-switcher blurred and recording events stream reliably on iOS; host `FLAG_SECURE` preserved).
 
