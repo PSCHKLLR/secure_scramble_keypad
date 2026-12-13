@@ -8,7 +8,7 @@ Reviewed 7 December 2026 against local `main` at `26e7eea`. The checklists farth
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
-| 3. Dart controller and security logic | Lesson 18.4 passed at `c2aef40`. Phase 3 coverage remains open. |
+| 3. Dart controller and security logic | Lesson 18.5 passed at `93d43f6`. Phase 3 coverage remains open. |
 | 4. Headless keypad UI | Pending. |
 | 5. Example, CI, and release | Pending. |
 
@@ -58,7 +58,9 @@ Lesson 18.3.1 passed at `c360b70`. Library analysis was clean. All 14 controller
 
 Lesson 18.4 completed at `c2aef40`. The corrected `setError` assignment resolved all four failures. Library analysis, 20 controller tests and all 33 package tests passed.
 
-Next component: implement manual `reshuffle()` while preserving PIN state. The Phase 2 physical-device release gate remains unmet.
+Lesson 18.5 completed at `93d43f6`. Library analysis, 25 controller tests and all 38 package tests passed. Source review confirmed that reshuffling leaves the PIN buffer untouched.
+
+Next component: handle capture transitions in the controller and test PIN cleanup, input blocking and overlapping locks. The Phase 2 physical-device release gate remains unmet.
 
 ---
 

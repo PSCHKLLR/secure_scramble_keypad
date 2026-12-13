@@ -7,6 +7,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
   final List<int> _pinBuffer;
 
   bool _isDisposed = false;
+  bool _isManuallyLocked = false;
 
   KeypadController({required this.pinLength})
       : _pinBuffer = _createBuffer(pinLength),
@@ -26,16 +27,37 @@ final class KeypadController extends ValueNotifier<KeypadState> {
   }
 
   void lock() {
-    if (_isDisposed || value.isLocked) return;
+    if (_isDisposed || _isManuallyLocked) return;
+
+    _isManuallyLocked = true;
+
+    if (value.isLocked) return;
 
     super.value = value.copyWith(isLocked: true);
   }
 
   void unlock() {
-    if (_isDisposed || !value.isLocked) return;
+    if (_isDisposed || !_isManuallyLocked) return;
+
+    _isManuallyLocked = false;
+
     if (value.isScreenCaptured) return;
 
     super.value = value.copyWith(isLocked: false);
+  }
+
+  void handleScreenCaptureChanged(bool captured) {
+    if (_isDisposed || value.isScreenCaptured == captured) return;
+
+    if (captured) {
+      _wipeBuffer();
+      assert(_pinBuffer.every((digit) => digit == 0));
+    }
+
+    super.value = value.copyWith(
+        isScreenCaptured: captured,
+        isLocked: _isManuallyLocked || captured,
+        enteredLength: captured ? 0 : value.enteredLength);
   }
 
   void setError(String? message) {

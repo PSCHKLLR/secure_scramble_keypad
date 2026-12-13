@@ -300,4 +300,108 @@ void main() {
 
     expect(notifications, 1);
   });
+
+  test('capture clears PIN and locks input', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(4);
+    controller.addDigit(8);
+
+    controller.handleScreenCaptureChanged(true);
+
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isScreenCaptured, isTrue);
+    expect(controller.value.isLocked, isTrue);
+  });
+
+  test('blocks keypad interaction during capture', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.handleScreenCaptureChanged(true);
+    final previousState = controller.value;
+
+    controller.addDigit(5);
+    controller.backspace();
+    controller.reshuffle();
+    controller.unlock();
+
+    expect(controller.value, same(previousState));
+  });
+
+  test('resumes input when capture stops', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.handleScreenCaptureChanged(true);
+    controller.handleScreenCaptureChanged(false);
+
+    expect(controller.value.isScreenCaptured, isFalse);
+    expect(controller.value.isLocked, isFalse);
+
+    controller.addDigit(5);
+    expect(controller.value.enteredLength, 1);
+  });
+
+  test('preserves manual lock after capture stops', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.lock();
+    controller.handleScreenCaptureChanged(true);
+    controller.handleScreenCaptureChanged(false);
+
+    expect(controller.value.isLocked, isTrue);
+    expect(controller.value.isScreenCaptured, isFalse);
+  });
+
+  test('remembers manual lock requested during capture', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.handleScreenCaptureChanged(true);
+    controller.lock();
+    controller.handleScreenCaptureChanged(false);
+
+    expect(controller.value.isLocked, isTrue);
+  });
+
+  test('keeps capture protection after manual unlock', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.lock();
+    controller.handleScreenCaptureChanged(true);
+    controller.unlock();
+
+    expect(controller.value.isLocked, isTrue);
+
+    controller.handleScreenCaptureChanged(false);
+    expect(controller.value.isLocked, isFalse);
+  });
+
+  test('publishes capture transition exactly once', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(5);
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    controller.handleScreenCaptureChanged(true);
+    controller.handleScreenCaptureChanged(true);
+
+    expect(notifications, 1);
+  });
+
+  test('ignores capture events after disposal', () {
+    final controller = KeypadController(pinLength: 4);
+    final previousState = controller.value;
+
+    controller.dispose();
+    controller.handleScreenCaptureChanged(true);
+
+    expect(controller.value, same(previousState));
+  });
 }
