@@ -29,4 +29,59 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('accepts digits up to the PIN length', () {
+    final controller = KeypadController(pinLength: 2);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(0);
+    controller.addDigit(9);
+    controller.addDigit(5);
+
+    expect(controller.value.enteredLength, 2);
+  });
+
+  test('rejects invalid digits', () {
+    final controller = KeypadController(pinLength: 6);
+    addTearDown(controller.dispose);
+
+    expect(() => controller.addDigit(-1), throwsRangeError);
+    expect(() => controller.addDigit(10), throwsRangeError);
+
+    expect(controller.value.enteredLength, 0);
+  });
+
+  test('ignores digit entry while locked', () {
+    final controller = KeypadController(pinLength: 6);
+    addTearDown(controller.dispose);
+
+    controller.lock();
+    controller.addDigit(5);
+    expect(controller.value.enteredLength, 0);
+
+    controller.unlock();
+    controller.addDigit(5);
+    expect(controller.value.enteredLength, 1);
+  });
+
+  test('prevents external state replacement', () {
+    final controller = KeypadController(pinLength: 6);
+    addTearDown(controller.dispose);
+
+    expect(
+      () => controller.value = controller.value.copyWith(enteredLength: 100),
+      throwsUnsupportedError,
+    );
+  });
+
+  test('ignores input after disposal', () {
+    final controller = KeypadController(pinLength: 6);
+    controller.dispose();
+
+    controller.addDigit(5);
+    controller.lock();
+
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isLocked, isFalse);
+  });
 }

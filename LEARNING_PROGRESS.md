@@ -3,7 +3,7 @@
 - **Last updated:** December 13, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 3 — Core Dart Controller & Security Logic
 - **Current lesson:** Lesson 18 — Keypad controller and PIN buffer
-- **Current sub-lesson:** 18.1 — Initialize the controller, validate the PIN length, and overwrite its private buffer on disposal. Pending implementation.
+- **Current sub-lesson:** 18.2 — Guard digit entry and keep the controller in charge of state updates. Pending implementation.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -28,7 +28,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Lesson 18 — Keypad controller and PIN buffer | 18.1 pending. Initialize and dispose of the buffer before implementing digit entry, lock guards, and clearing. |
+| Lesson 18 — Keypad controller and PIN buffer | 18.1 implemented at `fb85e9f`. Library analysis, both controller tests, and all 15 package tests passed. Disposal zeroing was reviewed in source. Verification with a populated buffer remains pending. |
 | Phase 4 — Headless keypad UI | Pending. The planned keypad widgets, lifecycle wiring, capture shield, and widget tests are absent. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
 
@@ -46,4 +46,4 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Complete Lesson 18.1 with controller initialization, length validation, and disposal. Verify zeroing of a populated buffer once digit entry exists. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
+Complete Lesson 18.2 by protecting state writes and testing digit, length, lock, and disposal guards. Verify zeroing of a populated buffer once digit entry exists. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.

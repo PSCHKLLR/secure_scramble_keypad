@@ -48,7 +48,9 @@ Lesson 17.1: `f6b09b6` exports the immutable keypad state. The layout snapshot t
 
 Lesson 17.2: `0ffbb03` adds immutable state updates and explicit error clearing. Library analysis, all three focused state tests, and all 13 package tests passed.
 
-Next component: initialize the keypad controller and its private PIN buffer, then overwrite the buffer on disposal. The Phase 2 physical-device release gate remains unmet.
+Lesson 18.1: `fb85e9f` initializes the controller and fixed-length buffer. Library analysis and all 15 package tests passed. The disposal path overwrites the buffer in source. Testing populated-buffer cleanup remains open.
+
+Next component: implement guarded digit entry and protect controller state from external writes. The Phase 2 physical-device release gate remains unmet.
 
 ---
 

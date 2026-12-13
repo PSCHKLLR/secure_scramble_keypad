@@ -25,6 +25,39 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     return List<int>.filled(length, 0, growable: false);
   }
 
+  void lock() {
+    if (_isDisposed || value.isLocked) return;
+
+    super.value = value.copyWith(isLocked: true);
+  }
+
+  void unlock() {
+    if (_isDisposed || !value.isLocked) return;
+    if (value.isScreenCaptured) return;
+
+    super.value = value.copyWith(isLocked: false);
+  }
+
+  void addDigit(int digit) {
+    if (_isDisposed) return;
+    if (value.isLocked || value.isScreenCaptured) return;
+    if (value.enteredLength >= pinLength) return;
+
+    if (digit < 0 || digit > 9) {
+      throw RangeError.range(digit, 0, 9, 'digit');
+    }
+
+    final index = value.enteredLength;
+    _pinBuffer[index] = digit;
+
+    super.value = value.copyWith(enteredLength: index + 1, clearError: true);
+  }
+
+  @override
+  set value(KeypadState newValue) {
+    throw UnsupportedError('Use KeypadController methods to update state.');
+  }
+
   @override
   void dispose() {
     if (_isDisposed) return;
