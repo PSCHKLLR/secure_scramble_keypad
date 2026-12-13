@@ -10,8 +10,8 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
   private var eventSink: FlutterEventSink?
   private var lastEmittedCaptureState: Bool?
   private var observersRegistered = false
-  private weak var observedCapture: UIWindowScene?
-  private var captureRegistration: Any
+  private weak var observedCaptureScene: UIWindowScene?
+  private var captureRegistration: Any? = nil
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = SecureScrambleKeypadPlugin()
@@ -83,8 +83,11 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
     self.eventSink = events
     self.lastEmittedCaptureState = nil
 
-    registerCaptureObserver()
-    emitCaptureStateIfChanged()
+    // The event channel uses Flutter's default main-thread task queue.
+    MainActor.assumeIsolated {
+      registerCaptureObserver()
+      emitCaptureStateIfChanged()
+    }
 
     return nil
   }
@@ -101,17 +104,32 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
   // MARK: - Notification Observers
 
   private func unregisterCaptureObserver() {
-    if #available(iOS 17.0, *),
-      let registration = captureRegistration
-        as? any UITraitChangeRegistration
-    {
-      observedCaptureScene?.unregisterForTraitChanges(registration)
+    let scene = observedCaptureScene
+    let registration = captureRegistration
+    observedCaptureScene = nil
+    captureRegistration = nil
+
+    guard #available(iOS 17.0, *),
+      let scene,
+      let registration = registration as? any UITraitChangeRegistration
+    else { return }
+
+    if Thread.isMainThread {
+      MainActor.assumeIsolated {
+        scene.unregisterForTraitChanges(registration)
+      }
+    } else {
+      // Deinitialization can run off the main thread.
+      DispatchQueue.main.async {
+        scene.unregisterForTraitChanges(registration)
+      }
     }
   }
 
+  @MainActor
   private func registerCaptureObserver() {
     guard #available(iOS 17.0, *),
-      let scene = activeKeyWindow()
+      let scene = activeWindowScene()
     else { return }
 
     guard observedCaptureScene !== scene || captureRegistration == nil else { return }
@@ -119,7 +137,7 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
     unregisterCaptureObserver()
     observedCaptureScene = scene
 
-    captureRegistration = scene.registerForTraitChanges(scene[UITraitSceneCaptureState.self]) {
+    captureRegistration = scene.registerForTraitChanges([UITraitSceneCaptureState.self]) {
       [weak self] (_: UIWindowScene, _) in
       self?.emitCaptureStateIfChanged()
     }

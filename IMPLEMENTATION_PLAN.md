@@ -7,7 +7,7 @@ Reviewed 7 December 2026 against local `main` at `26e7eea`. The checklists farth
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with two unused imports in the example. |
-| 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur and capture queries exist, with observer lifecycle and deployment-target alignment pending. Android debug Kotlin compilation passed. iOS builds and physical device checks remain unverified. |
+| 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | Pending. |
 | 4. Headless keypad UI | Pending. |
 | 5. Example, CI, and release | Pending. |
@@ -18,9 +18,17 @@ Android Lesson 9 subscription wiring is in `fde5693`. Source review confirmed th
 
 The example-only Android recording diagnostics screen is implemented. Its widget test passes and checks the three controls and empty log on launch.
 
-Deferred Android device check: verify the one-shot query, initial stream event, change events, and cancellation when an Android 15+ device or emulator is available. This check remains open for the Phase 2 exit gate.
+Android 15+ physical-device recording checks were skipped. The one-shot query, initial stream event, change events, and cancellation remain unverified on physical hardware.
 
-Next component: review iOS capture observation and implement the iOS 17+ scene capture state observer.
+The iOS observer registers on the active window scene and clears its registration on cancellation so a later subscription can register again.
+
+iOS verification (13 December 2026): the example's debug simulator build and all eight package tests passed. The diagnostic clip confirms the idle query and initial stream value, cancellation in the example UI, and a fresh idle stream value after resubscription.
+
+Lesson 11 source review (13 December 2026): the working-tree Swift observer changes passed arm64 iOS device-target type-checking. Physical capture, cancellation, and resubscription were skipped and remain unverified. Engine teardown also needs follow-up because Flutter requires publishing the plugin instance to deliver the detach callback.
+
+Physical-device testing decision (13 December 2026): the maintainer chose to skip all Android and iOS physical-device tests. The physical-device acceptance criteria remain an unmet release gate.
+
+Next component: review iOS engine-detach cleanup and identify simulator or automated verification.
 
 ---
 
