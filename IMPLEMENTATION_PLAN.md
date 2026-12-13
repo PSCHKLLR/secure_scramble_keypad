@@ -28,7 +28,9 @@ Lesson 11 source review (13 December 2026): the working-tree Swift observer chan
 
 Physical-device testing decision (13 December 2026): the maintainer chose to skip all Android and iOS physical-device tests. The physical-device acceptance criteria remain an unmet release gate.
 
-Next component: review iOS engine-detach cleanup and identify simulator or automated verification.
+Lesson 12.1 (13 December 2026): `e0f278a` publishes the iOS plugin instance. The native registry test passed on the iOS 26.5 Simulator. Actual blur removal on engine release remains pending.
+
+Next component: verify iOS engine-detach blur removal with a disposable Flutter engine in RunnerTests.
 
 ---
 

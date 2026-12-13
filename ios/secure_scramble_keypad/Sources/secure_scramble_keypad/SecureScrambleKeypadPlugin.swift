@@ -46,6 +46,12 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
     activeProtectionCount = 0
     eventSink = nil
     lastEmittedCaptureState = nil
+
+    guard let overlay = blurView else { return }
+    blurView = nil
+    DispatchQueue.main.async {
+      overlay.removeFromSuperview()
+    }
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

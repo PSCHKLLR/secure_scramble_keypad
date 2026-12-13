@@ -3,7 +3,7 @@
 - **Last updated:** December 13, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 2 — Native Security Implementations
 - **Current lesson:** Lesson 12 — iOS engine-detach cleanup
-- **Current sub-lesson:** 12.1 — The RunnerTests coverage is committed in `1aeaa60`. Publishing the plugin instance and running the simulator test are pending.
+- **Current sub-lesson:** 12.2 — Verify that releasing a Flutter engine removes an attached privacy blur. Pending implementation.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -22,7 +22,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Lesson 12 — iOS engine-detach cleanup | 12.1 in progress. Commit `1aeaa60` adds a registry assertion. The production registration still needs to publish the instance, and the simulator result is pending. Follow up with teardown and blur removal when the engine is released. |
+| Lesson 12 — iOS engine-detach cleanup | 12.1 verified. Commit `1aeaa60` adds a registry assertion and `e0f278a` publishes the plugin instance. `publishesPluginForEngineDetach()` passed on the iPhone 17 Pro Max iOS 26.5 Simulator. 12.2 is pending. |
 | Phase 3 — Core Dart controller and security logic | Pending. The planned secure shuffle, keypad state, PIN buffer, controller, and their tests are absent. |
 | Phase 4 — Headless keypad UI | Pending. The planned keypad widgets, lifecycle wiring, capture shield, and widget tests are absent. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
@@ -36,10 +36,10 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 - **Phase 1 analysis gate.** Rerun `flutter analyze` to confirm the current checkout is clean. The earlier plan summary mentions unused example imports, and the current diagnostics source references symbols from those imports.
 - **Android physical-device checks — skipped.** Screenshot blocking, host `FLAG_SECURE` preservation, Activity detach and reattach, and Android 15+ recording queries, stream events, and cancellation remain unverified on physical hardware. The plan records a passing debug Kotlin compilation.
 - **iOS physical-device checks — skipped.** App-switcher blur, capture queries and stream events, cancellation, and resubscription remain unverified on physical hardware, including the legacy notification and scene trait paths.
-- **iOS engine teardown.** Source review found that `register(with:)` does not publish the plugin instance, which Flutter requires to deliver `detachFromEngine(for:)`. Resolve and verify engine teardown separately from event stream cancellation.
+- **iOS engine teardown.** Plugin publication is verified. The detach path schedules blur removal through a weak reference to the plugin. Verify actual engine release and overlay removal in a Simulator regression test.
 - **iOS packaging and deployment target.** Verify clean builds under both SwiftPM and CocoaPods. The plugin manifests and example Xcode project target iOS 15.0. The plan describes a fallback for iOS 13–16, so resolve the scope of iOS 13–14 support before signing off on deployment-target alignment.
 - **Later release gates.** Complete the controller and widget verification, example flows, CI, supported Flutter version checks, and zero-warning publishing dry run specified in the plan. The December 18, 2026 target remains subject to these gates.
 
 ## Next recommended lesson
 
-Complete Lesson 12.1 by publishing the plugin instance and running the native registration test on an iOS Simulator. Then verify the actual detach callback and overlay removal with a disposable engine.
+Complete Lesson 12.2 with a Simulator test that attaches the blur, releases a disposable Flutter engine, and checks that the blur leaves the window.
