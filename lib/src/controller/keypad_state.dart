@@ -12,4 +12,21 @@ final class KeypadState {
       this.errorMessage,
       this.isScreenCaptured = false})
       : layout = List<int>.unmodifiable(layout);
+
+  KeypadState copyWith({
+    List<int>? layout,
+    int? enteredLength,
+    bool? isLocked,
+    String? errorMessage,
+    bool? isScreenCaptured,
+    bool clearError = false,
+  }) {
+    return KeypadState(
+      layout: layout ?? this.layout,
+      enteredLength: enteredLength ?? this.enteredLength,
+      isLocked: isLocked ?? this.isLocked,
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+      isScreenCaptured: isScreenCaptured ?? this.isScreenCaptured,
+    );
+  }
 }

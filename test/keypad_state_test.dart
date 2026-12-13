@@ -11,4 +11,34 @@ void main() {
     expect(state.layout.first, 0);
     expect(() => state.layout[0] = 5, throwsUnsupportedError);
   });
+
+  test('copyWith preserves unchanged properties', () {
+    final state = KeypadState(
+      layout: List<int>.generate(10, (index) => index),
+      enteredLength: 3,
+      errorMessage: 'Invalid PIN',
+    );
+
+    final updated = state.copyWith(isLocked: true);
+
+    expect(updated.isLocked, isTrue);
+    expect(updated.enteredLength, 3);
+    expect(updated.errorMessage, 'Invalid PIN');
+    expect(updated.layout, state.layout);
+    expect(state.isLocked, isFalse);
+  });
+
+  test('copyWith can replace and clear errors', () {
+    final state = KeypadState(
+      layout: List<int>.generate(10, (index) => index),
+      errorMessage: 'Invalid PIN',
+    );
+
+    final updated = state.copyWith(errorMessage: 'Expired');
+    final cleared = updated.copyWith(clearError: true);
+
+    expect(updated.errorMessage, 'Expired');
+    expect(cleared.errorMessage, isNull);
+    expect(state.errorMessage, 'Invalid PIN');
+  });
 }

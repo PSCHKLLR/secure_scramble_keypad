@@ -44,7 +44,9 @@ Lesson 15.2: both shuffler tests and all 10 package tests passed at `36b31df`. T
 
 Lesson 16.1: `6ab4e6f` defines and exports the lifecycle policy. Library analysis was clean and all 10 package tests passed.
 
-Next component: implement immutable keypad state and verify layout immutability. The Phase 2 physical-device release gate remains unmet.
+Lesson 17.1: `f6b09b6` exports the immutable keypad state. The layout snapshot test, library analysis, and all 11 package tests passed.
+
+Next component: add immutable state updates with explicit error clearing. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
@@ -284,7 +286,7 @@ secure_scramble_keypad/
 
 ### Phase 3: Core Dart Controller & Security Logic (Days 6–7)
 - [x] Implement `SecureShuffler` using `Random.secure()` with distribution sanity tests.
-- [ ] Implement `KeypadLifecycleClearPolicy` enum and immutable `KeypadState` (`layout`, `enteredLength`, `isLocked`, `errorMessage`, `isScreenCaptured`).
+- [x] Implement `KeypadLifecycleClearPolicy` enum and immutable `KeypadState` (`layout`, `enteredLength`, `isLocked`, `errorMessage`, `isScreenCaptured`).
 - [ ] Implement `KeypadController` extending `ValueNotifier<KeypadState>`:
   - [ ] Mutable `List<int>` PIN buffer with explicit zero-fill on `clear()` and `dispose()`.
   - [ ] Strict lock and length guards preventing double-submission and post-dispose mutations.
