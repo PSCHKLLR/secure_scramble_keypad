@@ -33,10 +33,12 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
 
   deinit {
     unregisterObservers()
+    unregisterCaptureObserver()
   }
 
   public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
     unregisterObservers()
+    unregisterCaptureObserver()
     DispatchQueue.main.async { [weak self] in
       self?.removeBlurOverlay()
     }
@@ -79,18 +81,20 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
     eventSink events: @escaping FlutterEventSink
   ) -> FlutterError? {
     self.eventSink = events
-    DispatchQueue.main.async { [weak self] in
-      guard let self = self else { return }
-      let captured = self.isCurrentlyCaptured()
-      self.lastEmittedCaptureState = captured
-      events(captured)
-    }
+    self.lastEmittedCaptureState = nil
+
+    registerCaptureObserver()
+    emitCaptureStateIfChanged()
+
     return nil
   }
 
   public func onCancel(withArguments arguments: Any?) -> FlutterError? {
     self.eventSink = nil
     self.lastEmittedCaptureState = nil
+
+    unregisterCaptureObserver()
+
     return nil
   }
 
@@ -163,6 +167,11 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
     DispatchQueue.main.async { [weak self] in
       guard let self = self else { return }
       self.removeBlurOverlay()
+
+      if self.eventSink != nil {
+        self.registerCaptureObserver()
+      }
+
       self.emitCaptureStateIfChanged()
     }
   }
