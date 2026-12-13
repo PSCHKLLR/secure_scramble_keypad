@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
+import 'dart:ui' show AppLifecycleState;
 
 void main() {
   test('initializes with an empty PIN and shuffled layout', () {
@@ -404,4 +405,121 @@ void main() {
 
     expect(controller.value, same(previousState));
   });
+
+  for (final state in [
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.detached,
+  ]) {
+    test('default policy clears PIN on $state', () {
+      final controller = KeypadController(pinLength: 4);
+      addTearDown(controller.dispose);
+
+      controller.addDigit(5);
+      controller.handleAppLifecycleChanged(state);
+
+      expect(controller.value.enteredLength, 0);
+    });
+  }
+
+  test('default policy preserves PIN when inactive', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(5);
+    controller.handleAppLifecycleChanged(
+      AppLifecycleState.inactive,
+    );
+
+    expect(controller.value.enteredLength, 1);
+  });
+
+  test('onInactive clears PIN when inactive', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(5);
+    controller.handleAppLifecycleChanged(
+      AppLifecycleState.inactive,
+      policy: KeypadLifecycleClearPolicy.onInactive,
+    );
+
+    expect(controller.value.enteredLength, 0);
+  });
+
+  test('none preserves PIN across lifecycle changes', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(5);
+
+    for (final state in AppLifecycleState.values) {
+      controller.handleAppLifecycleChanged(
+        state,
+        policy: KeypadLifecycleClearPolicy.none,
+      );
+      expect(controller.value.enteredLength, 1);
+    }
+  });
+
+  test('background clearing preserves manual lock', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(5);
+    controller.lock();
+    controller.handleAppLifecycleChanged(
+      AppLifecycleState.paused,
+    );
+
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isLocked, isTrue);
+  });
+
+  test('resumed preserves PIN under every policy', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.addDigit(5);
+
+    for (final policy in KeypadLifecycleClearPolicy.values) {
+      controller.handleAppLifecycleChanged(
+        AppLifecycleState.resumed,
+        policy: policy,
+      );
+      expect(controller.value.enteredLength, 1);
+    }
+  });
+
+  test('ignores lifecycle changes after disposal', () {
+    final controller = KeypadController(pinLength: 4);
+    controller.addDigit(5);
+
+    final previousState = controller.value;
+    controller.dispose();
+
+    controller.handleAppLifecycleChanged(
+      AppLifecycleState.paused,
+    );
+
+    expect(controller.value, same(previousState));
+  });
+
+  for (final state in [
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.detached,
+  ]) {
+    test('onInactive also clears PIN on $state', () {
+      final controller = KeypadController(pinLength: 4);
+      addTearDown(controller.dispose);
+
+      controller.addDigit(5);
+      controller.handleAppLifecycleChanged(
+        state,
+        policy: KeypadLifecycleClearPolicy.onInactive,
+      );
+      expect(controller.value.enteredLength, 0);
+    });
+  }
 }

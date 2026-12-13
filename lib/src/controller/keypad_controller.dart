@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'package:secure_scramble_keypad/src/controller/secure_shuffler.dart';
+import 'dart:ui' show AppLifecycleState;
 
 final class KeypadController extends ValueNotifier<KeypadState> {
   final int pinLength;
@@ -58,6 +59,23 @@ final class KeypadController extends ValueNotifier<KeypadState> {
         isScreenCaptured: captured,
         isLocked: _isManuallyLocked || captured,
         enteredLength: captured ? 0 : value.enteredLength);
+  }
+
+  void handleAppLifecycleChanged(AppLifecycleState state,
+      {KeypadLifecycleClearPolicy policy =
+          KeypadLifecycleClearPolicy.onBackground}) {
+    if (_isDisposed) return;
+    if (policy == KeypadLifecycleClearPolicy.none) return;
+
+    final isBackground = state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached;
+
+    final shouldClearOnInactive =
+        policy == KeypadLifecycleClearPolicy.onInactive &&
+            state == AppLifecycleState.inactive;
+
+    if (isBackground || shouldClearOnInactive) clear();
   }
 
   void setError(String? message) {
