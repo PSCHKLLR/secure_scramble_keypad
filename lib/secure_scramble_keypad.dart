@@ -3,3 +3,4 @@
 library;
 
 export 'src/platform/platform_interface.dart';
+export 'src/controller/keypad_lifecycle_clear_policy.dart';

@@ -40,7 +40,9 @@ Lesson 14.1 (13 December 2026): `5830312` declares iOS 15.0 in the example Podfi
 
 Lesson 15.1: `fa9f1b2` implements `SecureShuffler` using `Random.secure()`. The focused permutation and list independence test passed.
 
-Next component: add the distribution sanity test for digit positions. The Phase 2 physical-device release gate remains unmet.
+Lesson 15.2: both shuffler tests and all 10 package tests passed at `36b31df`. The distribution sanity test covers every digit-position pair.
+
+Next component: define and export the lifecycle clearing policy. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
@@ -279,7 +281,7 @@ secure_scramble_keypad/
 - **Exit Gate:** Verified on physical Android & iOS devices (screenshots blocked on Android; app-switcher blurred and recording events stream reliably on iOS; host `FLAG_SECURE` preserved).
 
 ### Phase 3: Core Dart Controller & Security Logic (Days 6–7)
-- [ ] Implement `SecureShuffler` using `Random.secure()` with distribution sanity tests.
+- [x] Implement `SecureShuffler` using `Random.secure()` with distribution sanity tests.
 - [ ] Implement `KeypadLifecycleClearPolicy` enum and immutable `KeypadState` (`layout`, `enteredLength`, `isLocked`, `errorMessage`, `isScreenCaptured`).
 - [ ] Implement `KeypadController` extending `ValueNotifier<KeypadState>`:
   - [ ] Mutable `List<int>` PIN buffer with explicit zero-fill on `clear()` and `dispose()`.
