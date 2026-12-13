@@ -8,7 +8,7 @@ Reviewed 7 December 2026 against local `main` at `26e7eea`. The checklists farth
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with two unused imports in the example. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
-| 3. Dart controller and security logic | In progress through Lesson 18.2. |
+| 3. Dart controller and security logic | Lesson 18.3 implemented, buffer verification pending. |
 | 4. Headless keypad UI | Pending. |
 | 5. Example, CI, and release | Pending. |
 
@@ -52,7 +52,9 @@ Lesson 18.1: `fb85e9f` initializes the controller and fixed-length buffer. Libra
 
 Lesson 18.2 completed in `58d30c4` with guarded digit entry, locking and external state replacement protection. Library analysis, 7 controller tests and all 20 package tests passed. Capture guards were reviewed in source only.
 
-Next component: implement backspace and clear, then verify buffer zeroing on deletion, clearing and disposal. The Phase 2 physical-device release gate remains unmet.
+Lesson 18.3 implemented in `80edd63`. Library analysis, 12 controller tests and all 25 package tests passed. Project analysis reported one unused import in `example/integration_test/plugin_integration_test.dart:12`.
+
+Next component: verify private buffer overwrites on backspace, clear and disposal before implementing error updates. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
@@ -294,7 +296,7 @@ secure_scramble_keypad/
 - [x] Implement `SecureShuffler` using `Random.secure()` with distribution sanity tests.
 - [x] Implement `KeypadLifecycleClearPolicy` enum and immutable `KeypadState` (`layout`, `enteredLength`, `isLocked`, `errorMessage`, `isScreenCaptured`).
 - [ ] Implement `KeypadController` extending `ValueNotifier<KeypadState>`:
-  - [ ] Mutable `List<int>` PIN buffer with explicit zero-fill on `clear()` and `dispose()`.
+  - [x] Mutable `List<int>` PIN buffer with explicit zero-fill on `clear()` and `dispose()`.
   - [ ] Strict lock and length guards preventing double-submission and post-dispose mutations.
 - [ ] Write `test/shuffler_test.dart` and `test/controller_test.dart`.
 - **Exit Gate:** 100% unit test coverage on controller state transitions, buffer zeroing, locking, and shuffle integrity.

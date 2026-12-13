@@ -142,4 +142,28 @@ void main() {
 
     expect(controller.value.enteredLength, 1);
   });
+
+  test('clears a fully populated PIN buffer', () {
+  final controller = KeypadController(pinLength: 4);
+  addTearDown(controller.dispose);
+
+  for (final digit in [1, 2, 3, 4]) {
+    controller.addDigit(digit);
+  }
+
+  expect(controller.value.enteredLength, 4);
+  controller.clear();
+  expect(controller.value.enteredLength, 0);
+});
+
+test('disposes a fully populated PIN buffer', () {
+  final controller = KeypadController(pinLength: 4);
+
+  for (final digit in [1, 2, 3, 4]) {
+    controller.addDigit(digit);
+  }
+
+  expect(controller.value.enteredLength, 4);
+  expect(controller.dispose, returnsNormally);
+});
 }

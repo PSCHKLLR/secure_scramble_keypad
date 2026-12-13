@@ -61,6 +61,8 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     final index = value.enteredLength - 1;
     _pinBuffer[index] = 0;
 
+    assert(_pinBuffer[index] == 0, 'Removed PIN digit must be overwritten.');
+
     super.value = value.copyWith(enteredLength: index);
   }
 
@@ -68,6 +70,10 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     if (_isDisposed) return;
 
     _wipeBuffer();
+    assert(
+      _pinBuffer.every((digit) => digit == 0),
+      'PIN buffer must be zeroed after clearing.',
+    );
 
     if (value.enteredLength == 0) return;
 
@@ -89,6 +95,10 @@ final class KeypadController extends ValueNotifier<KeypadState> {
 
     _isDisposed = true;
     _wipeBuffer();
+    assert(
+      _pinBuffer.every((digit) => digit == 0),
+      'PIN buffer must be zeroed before disposal.',
+    );
     super.dispose();
   }
 }
