@@ -879,4 +879,20 @@ void main() {
 
     expect(controller.dispose, returnsNormally);
   });
+
+  test('stale callback cannot clear a newer entry', () async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    void original(String pin) {}
+    void replacement(String pin) {}
+
+    await controller.addDigit(1, onCompleted: original);
+    controller.clear();
+    await controller.addDigit(2, onCompleted: replacement);
+
+    controller.clearIfOwnedBy(original);
+
+    expect(controller.value.enteredLength, 1);
+  });
 }

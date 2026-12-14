@@ -172,6 +172,13 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(enteredLength: index);
   }
 
+  void clearIfOwnedBy(FutureOr<void> Function(String) callback) {
+    if (_isDisposed) return;
+    if (!identical(_completionCallback, callback)) return;
+
+    clear();
+  }
+
   void clear() {
     if (_isDisposed) return;
 

@@ -28,25 +28,54 @@ class SecureScrambleKeypad extends StatefulWidget {
 }
 
 class _SecureScrambleKeypadState extends State<SecureScrambleKeypad> {
+  Future<void> Function(String)? _entryHandler;
+
   Future<void> _handleDigit(int digit) async {
     final controller = widget.controller;
     final callback = widget.onCompleted;
 
     if (callback == null) return;
 
+    late final Future<void> Function(String) submit;
+
     bool isCurrent() =>
         mounted &&
         widget.controller == controller &&
-        widget.onCompleted == callback;
+        widget.onCompleted == callback &&
+        identical(_entryHandler, submit);
 
-    await controller.addDigit(digit, onCompleted: (pin) async {
+    submit = (pin) async {
       if (!isCurrent()) return;
 
       try {
         await callback(pin);
       } on Exception {
-        if (isCurrent()) controller.setError('Unable to verify PIN');
+        if (isCurrent()) {
+          controller.setError('Unable to verify PIN');
+        }
       }
+    };
+
+    if (controller.value.enteredLength == 0 &&
+        !controller.value.isLocked &&
+        !controller.value.isScreenCaptured) {
+      _entryHandler = submit;
+    }
+
+    await controller.addDigit(
+      digit,
+      onCompleted: submit,
+    );
+  }
+
+  void _releaseEntry(KeypadController controller) {
+    final handler = _entryHandler;
+    _entryHandler = null;
+
+    if (handler == null) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.clearIfOwnedBy(handler);
     });
   }
 
@@ -85,6 +114,22 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad> {
       childAspectRatio: widget.childAspectRatio,
       children: _buildKeys(layout),
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant SecureScrambleKeypad oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.controller != widget.controller ||
+        oldWidget.onCompleted != widget.onCompleted) {
+      _releaseEntry(oldWidget.controller);
+    }
+  }
+
+  @override
+  void dispose() {
+    _releaseEntry(widget.controller);
+    super.dispose();
   }
 
   @override

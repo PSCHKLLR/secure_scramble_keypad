@@ -393,4 +393,69 @@ void main() {
     expect(controller.value.isLocked, isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('clears partial PIN when keypad is removed', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (_) {}),
+    );
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+    expect(controller.value.enteredLength, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(controller.value.enteredLength, 0);
+  });
+
+  testWidgets('clears PIN when controller changes', (tester) async {
+    final first = KeypadController(pinLength: 4);
+    final second = KeypadController(pinLength: 4);
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+
+    void submit(String pin) {}
+
+    await tester.pumpWidget(buildKeypadApp(first, onCompleted: submit));
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    await tester.pumpWidget(buildKeypadApp(second, onCompleted: submit));
+
+    expect(first.value.enteredLength, 0);
+    expect(second.value.enteredLength, 0);
+  });
+
+  testWidgets('clears PIN when callback changes', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    void first(String pin) {}
+    void second(String pin) {}
+
+    await tester.pumpWidget(buildKeypadApp(controller, onCompleted: first));
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    await tester.pumpWidget(buildKeypadApp(controller, onCompleted: second));
+
+    expect(controller.value.enteredLength, 0);
+  });
+
+  testWidgets('preserves PIN during normal rebuild', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    void submit(String pin) {}
+
+    await tester.pumpWidget(buildKeypadApp(controller, onCompleted: submit));
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    await tester.pumpWidget(buildKeypadApp(controller, onCompleted: submit));
+
+    expect(controller.value.enteredLength, 1);
+  });
 }

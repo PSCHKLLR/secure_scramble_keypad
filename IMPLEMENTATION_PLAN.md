@@ -9,7 +9,7 @@ Controller progress reviewed 14 December 2026 against local `main` at `39ff647`.
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | Phase 3 unit test gate passed at `39ff647`. Widget integration remains in Phase 4. |
-| 4. Headless keypad UI | The display-only grid passed Lesson 20.1 at `6a2bdd2`. Digit interaction is next. |
+| 4. Headless keypad UI | Digit submission passed Lesson 20.2 at `5984684`. Unfinished entry cleanup is next. |
 | 5. Example, CI, and release | Pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
@@ -80,7 +80,9 @@ Lesson 19.2 passed at `ed6f2e4` on December 14. Analysis of lib and test passed.
 
 Lesson 20.1 passed at `6a2bdd2` on December 14. Analysis of lib and test passed, along with 16 widget tests and all 98 package tests. The grid follows the shuffled layout and hides during simulated capture. Native capture integration and the privacy shield remain pending.
 
-Lesson 20.2 is in progress. The authentication exception path currently skips error updates for the active widget. All 22 widget tests passed with the corrected condition in a temporary copy. Repository verification remains open. Later widget integration must cover automatic reshuffling and clearing partial entries when the callback owner changes. The Phase 2 physical-device release gate remains unmet.
+Lesson 20.2 passed at `5984684` on December 14. Analysis of lib and test passed, along with 22 widget tests and all 104 package tests. In four additional temporary checks, a stable rebuild preserved the entry as intended. Changing the callback, replacing the controller or removing the keypad left an unfinished PIN in the old controller.
+
+Lesson 20.3 is in progress. A nested addDigit call delayed handler registration until completion. All 109 tests passed with the outer call removed in a temporary widget copy. The repository fix and coverage check remain pending. Automatic reshuffling remains pending. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
