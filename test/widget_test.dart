@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'package:secure_scramble_keypad/src/widgets/default_key_button.dart';
 
 Widget buildTestApp(Widget child) {
@@ -30,6 +31,20 @@ Widget buildFeedbackButton(int digit) {
       digit: digit,
       onTap: () {},
       enableVisualTapFeedback: true,
+    ),
+  );
+}
+
+Widget buildKeypadApp(KeypadController controller) {
+  return WidgetsApp(
+    color: const Color(0xFFFFFFFF),
+    builder: (context, _) => Center(
+      child: SizedBox(
+        width: 316,
+        child: SecureScrambleKeypad(
+          controller: controller,
+        ),
+      ),
     ),
   );
 }
@@ -184,5 +199,81 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('renders all ten keypad digits', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(controller));
+
+    expect(find.byType(DefaultKeyButton), findsNWidgets(10));
+
+    for (var digit = 0; digit <= 9; digit++) {
+      expect(find.text('$digit'), findsOneWidget);
+    }
+  });
+
+  testWidgets('renders digits in controller order', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(controller));
+
+    final buttons = tester.widgetList<DefaultKeyButton>(
+      find.byType(DefaultKeyButton),
+    );
+
+    expect(
+      buttons.map((button) => button.digit),
+      orderedEquals(controller.value.layout),
+    );
+  });
+
+  testWidgets('places last digit in bottom center', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(controller));
+
+    final layout = controller.value.layout;
+    final topCenter = tester.getCenter(find.text('${layout[1]}'));
+    final bottomCenter = tester.getCenter(find.text('${layout.last}'));
+
+    expect(bottomCenter.dx, closeTo(topCenter.dx, 0.01));
+    expect(bottomCenter.dy - topCenter.dy, closeTo(324, 0.01));
+  });
+
+  testWidgets('updates grid after reshuffling', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(controller));
+
+    controller.reshuffle();
+    await tester.pump();
+
+    final buttons = tester.widgetList<DefaultKeyButton>(
+      find.byType(DefaultKeyButton),
+    );
+
+    expect(buttons.map((b) => b.digit), orderedEquals(controller.value.layout));
+  });
+
+  testWidgets('hides keypad during capture', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(controller));
+
+    controller.handleScreenCaptureChanged(true);
+    await tester.pump();
+
+    expect(find.byType(DefaultKeyButton), findsNothing);
+
+    controller.handleScreenCaptureChanged(false);
+    await tester.pump();
+
+    expect(find.byType(DefaultKeyButton), findsNWidgets(10));
   });
 }
