@@ -44,16 +44,6 @@ void main() {
     expect(controller.value.enteredLength, 2);
   });
 
-  test('rejects invalid digits', () {
-    final controller = KeypadController(pinLength: 6);
-    addTearDown(controller.dispose);
-
-    expect(() => controller.addDigit(-1), throwsRangeError);
-    expect(() => controller.addDigit(10), throwsRangeError);
-
-    expect(controller.value.enteredLength, 0);
-  });
-
   test('ignores digit entry while locked', () {
     final controller = KeypadController(pinLength: 6);
     addTearDown(controller.dispose);
@@ -862,5 +852,31 @@ void main() {
 
     expect(controller.value.enteredLength, 0);
     expect(controller.value.isLocked, isTrue);
+  });
+
+  test('repeated clear avoids redundant notifications', () async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await controller.addDigit(5);
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    controller.clear();
+    controller.clear();
+
+    expect(controller.value.enteredLength, 0);
+    expect(notifications, 1);
+  });
+
+  test('allows repeated disposal safely', () async {
+    final controller = KeypadController(pinLength: 4);
+
+    await controller.addDigit(5);
+
+    controller.dispose();
+
+    expect(controller.dispose, returnsNormally);
   });
 }

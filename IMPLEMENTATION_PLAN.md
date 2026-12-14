@@ -8,7 +8,7 @@ Reviewed 7 December 2026 against local `main` at `26e7eea`. The checklists farth
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
-| 3. Dart controller and security logic | Lesson 18.8.3 passed at `edccb31`. Phase 3 coverage remains open. |
+| 3. Dart controller and security logic | Lesson 18.8.4 cleanup implemented at `6465238`. Controller branch coverage is 49/51. Phase 3 verification remains open. |
 | 4. Headless keypad UI | Pending. |
 | 5. Example, CI, and release | Pending. |
 
@@ -70,7 +70,9 @@ Lesson 18.8.2 completed at `de6f318` on December 14. Removing the final tap call
 
 Lesson 18.8.3 passed at `edccb31` on December 14. Analysis of lib and test passed, along with 63 controller tests and 76 package tests including a duplicate invalid-digit case. Pending submission blocks input and respects independent locks.
 
-Next component: clean up submitted PIN digits and the stored callback, then verify retries after successful, failed and cancelled submissions. The Phase 2 physical-device release gate remains unmet.
+Lesson 18.8.4 reviewed at `6465238` on December 14. The controller wipes the mutable buffer and drops its stored callback before invoking the handler. Analysis of lib and test passed. All 68 controller tests and 81 package tests passed, including a duplicate invalid-digit test. LCOV reported 100/100 lines and 49/51 branches for KeypadController, 9/9 lines and 2/2 branches for KeypadState, and 3/3 lines and 2/2 branches for SecureShuffler.
+
+Next component: remove the duplicate test, exercise empty clear and repeated disposal, then verify coverage and review the remaining controller behavior. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
@@ -314,7 +316,7 @@ secure_scramble_keypad/
 - [ ] Implement `KeypadController` extending `ValueNotifier<KeypadState>`:
   - [x] Mutable `List<int>` PIN buffer with explicit zero-fill on `clear()` and `dispose()`.
   - [ ] Strict lock and length guards preventing double-submission and post-dispose mutations.
-- [ ] Write `test/shuffler_test.dart` and `test/controller_test.dart`.
+- [x] Write `test/shuffler_test.dart` and `test/controller_test.dart`.
 - **Exit Gate:** 100% unit test coverage on controller state transitions, buffer zeroing, locking, and shuffle integrity.
 
 ### Phase 4: Headless UI Layer (`widgets.dart` Only) (Days 8–10)
