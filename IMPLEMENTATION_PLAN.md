@@ -2,14 +2,14 @@
 
 ## Current progress
 
-Reviewed 7 December 2026 against local `main` at `26e7eea`. The checklists farther down retain the original acceptance criteria.
+Controller progress reviewed 14 December 2026 against local `main` at `39ff647`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
-| 3. Dart controller and security logic | Lesson 18.8.4 cleanup implemented at `6465238`. Controller branch coverage is 49/51. Phase 3 verification remains open. |
-| 4. Headless keypad UI | Pending. |
+| 3. Dart controller and security logic | Phase 3 unit test gate passed at `39ff647`. Widget integration remains in Phase 4. |
+| 4. Headless keypad UI | Lesson 19.1 is in progress. DefaultKeyButton and six tests are present locally. Semantics test cleanup is pending. |
 | 5. Example, CI, and release | Pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
@@ -72,7 +72,9 @@ Lesson 18.8.3 passed at `edccb31` on December 14. Analysis of lib and test passe
 
 Lesson 18.8.4 reviewed at `6465238` on December 14. The controller wipes the mutable buffer and drops its stored callback before invoking the handler. Analysis of lib and test passed. All 68 controller tests and 81 package tests passed, including a duplicate invalid-digit test. LCOV reported 100/100 lines and 49/51 branches for KeypadController, 9/9 lines and 2/2 branches for KeypadState, and 3/3 lines and 2/2 branches for SecureShuffler.
 
-Next component: remove the duplicate test, exercise empty clear and repeated disposal, then verify coverage and review the remaining controller behavior. The Phase 2 physical-device release gate remains unmet.
+Lesson 18.9 passed at `39ff647` on December 14. The repeated clear and disposal tests cover both previously missed returns. Analysis of lib and test passed, as did all 69 controller tests and 82 package tests. LCOV reported 100/100 lines and 51/51 branches for KeypadController, 9/9 and 2/2 for KeypadState, and 3/3 and 2/2 for SecureShuffler. Project analysis still reports the unused import in `example/integration_test/plugin_integration_test.dart:12`.
+
+Lesson 19.1 is in progress. The two label tests created extra semantics handles. Remove the redundant handle setup and verify both suites before implementing opt-in visual feedback. Later widget integration must cover automatic reshuffling and clearing partial entries when the callback owner changes. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
@@ -313,9 +315,9 @@ secure_scramble_keypad/
 ### Phase 3: Core Dart Controller & Security Logic (Days 6–7)
 - [x] Implement `SecureShuffler` using `Random.secure()` with distribution sanity tests.
 - [x] Implement `KeypadLifecycleClearPolicy` enum and immutable `KeypadState` (`layout`, `enteredLength`, `isLocked`, `errorMessage`, `isScreenCaptured`).
-- [ ] Implement `KeypadController` extending `ValueNotifier<KeypadState>`:
+- [x] Implement `KeypadController` extending `ValueNotifier<KeypadState>`:
   - [x] Mutable `List<int>` PIN buffer with explicit zero-fill on `clear()` and `dispose()`.
-  - [ ] Strict lock and length guards preventing double-submission and post-dispose mutations.
+  - [x] Strict lock and length guards preventing double-submission and post-dispose mutations.
 - [x] Write `test/shuffler_test.dart` and `test/controller_test.dart`.
 - **Exit Gate:** 100% unit test coverage on controller state transitions, buffer zeroing, locking, and shuffle integrity.
 
