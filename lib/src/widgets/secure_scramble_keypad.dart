@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:secure_scramble_keypad/src/controller/keypad_controller.dart';
 import 'package:secure_scramble_keypad/src/widgets/default_key_button.dart';
@@ -8,6 +10,7 @@ class SecureScrambleKeypad extends StatefulWidget {
   final double childAspectRatio;
   final bool enableVisualTapFeedback;
   final bool maskSemantics;
+  final FutureOr<void> Function(String)? onCompleted;
 
   const SecureScrambleKeypad({
     super.key,
@@ -16,6 +19,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     this.childAspectRatio = 1,
     this.enableVisualTapFeedback = false,
     this.maskSemantics = true,
+    this.onCompleted,
   })  : assert(spacing >= 0 && spacing < double.infinity),
         assert(childAspectRatio > 0 && childAspectRatio < double.infinity);
 
@@ -24,10 +28,37 @@ class SecureScrambleKeypad extends StatefulWidget {
 }
 
 class _SecureScrambleKeypadState extends State<SecureScrambleKeypad> {
+  Future<void> _handleDigit(int digit) async {
+    final controller = widget.controller;
+    final callback = widget.onCompleted;
+
+    if (callback == null) return;
+
+    bool isCurrent() =>
+        mounted &&
+        widget.controller == controller &&
+        widget.onCompleted == callback;
+
+    await controller.addDigit(digit, onCompleted: (pin) async {
+      if (!isCurrent()) return;
+
+      try {
+        await callback(pin);
+      } on Exception {
+        if (isCurrent()) controller.setError('Unable to verify PIN');
+      }
+    });
+  }
+
   Widget _buildDigit(int digit) {
+    final state = widget.controller.value;
+
+    final disabled =
+        state.isLocked || state.isScreenCaptured || widget.onCompleted == null;
+
     return DefaultKeyButton(
       digit: digit,
-      onTap: null,
+      onTap: disabled ? null : () => _handleDigit(digit),
       maskSemantics: widget.maskSemantics,
       enableVisualTapFeedback: widget.enableVisualTapFeedback,
     );

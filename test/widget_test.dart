@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
@@ -35,7 +37,10 @@ Widget buildFeedbackButton(int digit) {
   );
 }
 
-Widget buildKeypadApp(KeypadController controller) {
+Widget buildKeypadApp(
+  KeypadController controller, {
+  FutureOr<void> Function(String)? onCompleted,
+}) {
   return WidgetsApp(
     color: const Color(0xFFFFFFFF),
     builder: (context, _) => Center(
@@ -43,6 +48,7 @@ Widget buildKeypadApp(KeypadController controller) {
         width: 316,
         child: SecureScrambleKeypad(
           controller: controller,
+          onCompleted: onCompleted,
         ),
       ),
     ),
@@ -275,5 +281,116 @@ void main() {
     await tester.pump();
 
     expect(find.byType(DefaultKeyButton), findsNWidgets(10));
+  });
+
+  testWidgets('digit tap updates entered length', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (_) {}),
+    );
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 1);
+  });
+
+  testWidgets('submits digits in tapped order', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    String? submittedPin;
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (pin) => submittedPin = pin),
+    );
+
+    for (final digit in ['0', '4', '8', '2']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+
+    expect(submittedPin, '0482');
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isLocked, isFalse);
+  });
+
+  testWidgets('locked keypad rejects digit taps', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.lock();
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (_) {}),
+    );
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 0);
+  });
+
+  testWidgets('keypad without callback rejects input', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(controller));
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 0);
+  });
+
+  testWidgets('blocks taps during authentication', (tester) async {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    final completer = Completer<void>();
+    var submissions = 0;
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (_) async {
+        submissions++;
+        await completer.future;
+      }),
+    );
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    expect(controller.value.isLocked, isTrue);
+
+    await tester.tap(find.text('3'));
+    await tester.pump();
+
+    expect(submissions, 1);
+
+    completer.complete();
+    await tester.pump();
+
+    expect(controller.value.isLocked, isFalse);
+  });
+
+  testWidgets('handles authentication exceptions', (tester) async {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (_) async {
+        throw Exception('Network unavailable');
+      }),
+    );
+
+    await tester.tap(find.text('7'));
+    await tester.pumpAndSettle();
+
+    expect(controller.value.errorMessage, 'Unable to verify PIN');
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isLocked, isFalse);
+    expect(tester.takeException(), isNull);
   });
 }

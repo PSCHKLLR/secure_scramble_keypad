@@ -3,7 +3,7 @@
 - **Last updated:** December 14, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 4 — Headless keypad UI
 - **Current lesson:** Lesson 20 — Keypad grid and controller integration
-- **Current sub-lesson:** 20.1 — Render the shuffled 4×3 grid and reserve the action cells. Pending implementation.
+- **Current sub-lesson:** 20.2 — Digit submission is in progress. The authentication exception test failed because the error guard was inverted. All 22 widget tests passed in a temporary copy with the corrected guard. The checkout still needs the fix and verification.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -24,6 +24,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 18.9 — Phase 3 verification | At `39ff647` the duplicate invalid-digit test was removed and both cleanup guards were exercised. Analysis of `lib/` and `test/` passed. All 69 controller tests and all 82 package tests passed. LCOV reported 100/100 lines and 51/51 branches for KeypadController, 9/9 and 2/2 for KeypadState, and 3/3 and 2/2 for SecureShuffler. |
 | Lesson 19.1 — Default digit button | At `feadf13`, both semantics tests run without extra handles. Analysis of `lib/` and `test/`, all six widget tests and all 88 package tests passed. No Material or Cupertino imports were found in `lib/`. |
 | Lesson 19.2 — Optional visual feedback | At `ed6f2e4`, analysis of `lib/` and `test/` passed. All 93 package tests passed, including 11 widget tests. Four temporary checks also passed for rapid taps, cancelled gestures, disabling the button and turning feedback off mid-highlight. |
+| Lesson 20.1 — Keypad grid | At `6a2bdd2`, analysis of `lib/` and `test/`, 16 widget tests and all 98 package tests passed. A bare WidgetsApp verified digit order, bottom-center placement, reshuffling and hiding during simulated capture. |
 
 ## Current and pending lessons
 
@@ -32,7 +33,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 4 — Headless keypad UI | Lesson 19 is complete. Lesson 20.1 covers the grid. Keypad layout, lifecycle wiring, capture shield and integration tests remain pending. |
+| Phase 4 — Headless keypad UI | The display-only keypad grid passed Lesson 20.1. Digit input, action cells, lifecycle wiring, capture shield and integration tests remain pending. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
@@ -49,4 +50,4 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Build a display-only `SecureScrambleKeypad` grid in Lesson 20.1. Test the controller layout, bottom-center digit, reshuffling and hiding the grid during simulated capture. Add input handling in the next step. Later Phase 4 work includes automatic reshuffling, invalidating unfinished entries on widget replacement, lifecycle observation, native events and the capture shield. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
+Finish Lesson 20.2 by checking `isCurrent()` before setting the authentication error in `_handleDigit`. Keep the early return for stale callbacks. Rerun widget and package tests. Later Phase 4 work includes automatic reshuffling, invalidating unfinished entries on widget replacement, lifecycle observation, native events and the capture shield. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
