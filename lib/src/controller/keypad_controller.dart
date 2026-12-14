@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'package:secure_scramble_keypad/src/controller/secure_shuffler.dart';
@@ -9,7 +11,8 @@ final class KeypadController extends ValueNotifier<KeypadState> {
 
   bool _isDisposed = false;
   bool _isManuallyLocked = false;
-  ValueChanged<String>? _completionCallback;
+  bool _isSubmitting = false;
+  FutureOr<void> Function(String)? _completionCallback;
 
   KeypadController({required this.pinLength})
       : _pinBuffer = _createBuffer(pinLength),
@@ -43,7 +46,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
 
     _isManuallyLocked = false;
 
-    if (value.isScreenCaptured) return;
+    if (value.isScreenCaptured || _isSubmitting) return;
 
     super.value = value.copyWith(isLocked: false);
   }
@@ -58,7 +61,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
 
     super.value = value.copyWith(
         isScreenCaptured: captured,
-        isLocked: _isManuallyLocked || captured,
+        isLocked: _isManuallyLocked || captured || _isSubmitting,
         enteredLength: captured ? 0 : value.enteredLength);
   }
 
@@ -96,7 +99,8 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(layout: layout);
   }
 
-  void addDigit(int digit, {ValueChanged<String>? onCompleted}) {
+  Future<void> addDigit(int digit,
+      {FutureOr<void> Function(String)? onCompleted}) async {
     if (_isDisposed) return;
     if (value.isLocked || value.isScreenCaptured) return;
     if (value.enteredLength >= pinLength) return;
@@ -113,20 +117,33 @@ final class KeypadController extends ValueNotifier<KeypadState> {
 
     _pinBuffer[index] = digit;
 
+    final callback = index + 1 == pinLength ? _completionCallback : null;
+
+    _isSubmitting = callback != null;
+
     final nextState = value.copyWith(
-      enteredLength: index + 1,
-      clearError: true,
-    );
+        enteredLength: index + 1, clearError: true, isLocked: _isSubmitting);
 
-    super.value = nextState;
+    try {
+      super.value = nextState;
 
-    if (nextState.enteredLength != pinLength) return;
-    if (_isDisposed || !identical(value, nextState)) return;
+      if (callback == null) return;
+      if (_isDisposed || !identical(value, nextState)) return;
 
-    final callback = _completionCallback;
-    if (callback == null) return;
+      await callback(_pinBuffer.join());
+    } finally {
+      if (callback != null && !_isDisposed) _finishSubmission();
+    }
+  }
 
-    callback(_pinBuffer.join());
+  void _finishSubmission() {
+    _isSubmitting = false;
+
+    final shouldRemainLocked = _isManuallyLocked || value.isScreenCaptured;
+
+    if (value.isLocked == shouldRemainLocked) return;
+
+    super.value = value.copyWith(isLocked: shouldRemainLocked);
   }
 
   void backspace() {

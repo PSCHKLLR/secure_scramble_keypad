@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'dart:ui' show AppLifecycleState;
@@ -673,5 +675,108 @@ void main() {
     controller.addDigit(4);
 
     expect(submissions, 1);
+  });
+
+  test('rejects invalid digits', () async {
+    final controller = KeypadController(pinLength: 6);
+    addTearDown(controller.dispose);
+
+    await expectLater(controller.addDigit(-1), throwsRangeError);
+    await expectLater(controller.addDigit(10), throwsRangeError);
+
+    expect(controller.value.enteredLength, 0);
+  });
+
+  test('locks input during asynchronous submission', () async {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+    final completer = Completer<void>();
+
+    final pending = controller.addDigit(
+      5,
+      onCompleted: (_) => completer.future,
+    );
+
+    expect(controller.value.isLocked, isTrue);
+    completer.complete();
+    await pending;
+    expect(controller.value.isLocked, isFalse);
+  });
+
+  test('blocks reentry while submission is pending', () async {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+    final completer = Completer<void>();
+
+    final pending = controller.addDigit(
+      5,
+      onCompleted: (_) => completer.future,
+    );
+
+    controller.clear();
+    await controller.addDigit(7);
+    expect(controller.value.enteredLength, 0);
+
+    completer.complete();
+    await pending;
+  });
+
+  test('releases submission lock after callback failure', () async {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    await expectLater(
+      controller.addDigit(
+        5,
+        onCompleted: (_) async => throw StateError('Failed'),
+      ),
+      throwsStateError,
+    );
+
+    expect(controller.value.isLocked, isFalse);
+  });
+
+  test('submission preserves manual lock', () async {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    await controller.addDigit(
+      5,
+      onCompleted: (_) async {
+        controller.lock();
+      },
+    );
+
+    expect(controller.value.isLocked, isTrue);
+  });
+
+  test('submission preserves capture protection', () async {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    await controller.addDigit(
+      5,
+      onCompleted: (_) async {
+        controller.handleScreenCaptureChanged(true);
+      },
+    );
+
+    expect(controller.value.isLocked, isTrue);
+    expect(controller.value.isScreenCaptured, isTrue);
+  });
+
+  test('handles disposal during submission', () async {
+    final controller = KeypadController(pinLength: 1);
+    final completer = Completer<void>();
+
+    final pending = controller.addDigit(
+      5,
+      onCompleted: (_) => completer.future,
+    );
+
+    controller.dispose();
+    completer.complete();
+
+    await expectLater(pending, completes);
   });
 }
