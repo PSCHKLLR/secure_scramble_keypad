@@ -15,6 +15,25 @@ Widget buildTestApp(Widget child) {
   );
 }
 
+Color buttonColor(WidgetTester tester) {
+  final finder = find.descendant(
+    of: find.byType(DefaultKeyButton),
+    matching: find.byType(ColoredBox),
+  );
+
+  return tester.widget<ColoredBox>(finder).color;
+}
+
+Widget buildFeedbackButton(int digit) {
+  return buildTestApp(
+    DefaultKeyButton(
+      digit: digit,
+      onTap: () {},
+      enableVisualTapFeedback: true,
+    ),
+  );
+}
+
 void main() {
   testWidgets('renders digit without Material', (tester) async {
     await tester.pumpWidget(
@@ -94,5 +113,76 @@ void main() {
     );
 
     expect(find.bySemanticsLabel('7'), findsOneWidget);
+  });
+
+  testWidgets('visual feedback is disabled by default', (tester) async {
+    await tester.pumpWidget(
+      buildTestApp(
+        DefaultKeyButton(digit: 7, onTap: () {}),
+      ),
+    );
+
+    await tester.tap(find.byType(DefaultKeyButton));
+    await tester.pump();
+
+    expect(buttonColor(tester), const Color(0x00000000));
+  });
+
+  testWidgets('shows temporary visual feedback', (tester) async {
+    await tester.pumpWidget(
+      buildTestApp(DefaultKeyButton(
+        digit: 7,
+        onTap: () {},
+        enableVisualTapFeedback: true,
+      )),
+    );
+
+    await tester.tap(find.byType(DefaultKeyButton));
+    await tester.pump();
+    expect(buttonColor(tester), const Color(0x14111827));
+
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(buttonColor(tester), const Color(0x00000000));
+  });
+
+  testWidgets('disabled button has no feedback', (tester) async {
+    await tester.pumpWidget(
+      buildTestApp(const DefaultKeyButton(
+        digit: 7,
+        onTap: null,
+        enableVisualTapFeedback: true,
+      )),
+    );
+
+    await tester.tap(find.byType(DefaultKeyButton));
+    await tester.pump();
+
+    expect(buttonColor(tester), const Color(0x00000000));
+  });
+
+  testWidgets('digit replacement resets feedback', (tester) async {
+    await tester.pumpWidget(buildFeedbackButton(7));
+
+    await tester.tap(find.byType(DefaultKeyButton));
+    await tester.pump();
+
+    expect(buttonColor(tester), const Color(0x14111827));
+
+    await tester.pumpWidget(buildFeedbackButton(3));
+
+    expect(find.text('3'), findsOneWidget);
+    expect(buttonColor(tester), const Color(0x00000000));
+  });
+
+  testWidgets('disposal cancels feedback timer', (tester) async {
+    await tester.pumpWidget(buildFeedbackButton(7));
+
+    await tester.tap(find.byType(DefaultKeyButton));
+    await tester.pump();
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(tester.takeException(), isNull);
   });
 }
