@@ -21,7 +21,7 @@ void main() {
         ));
   });
 
-  test('rejects invalid PIN lengths', () {
+  test('rejects invalid PIN lengths', () async {
     expect(
       () => KeypadController(pinLength: 0),
       throwsArgumentError,
@@ -551,18 +551,30 @@ void main() {
     expect(submittedPin, '0482');
   });
 
-  test('extra digits do not trigger duplicate submission', () {
+  test('extra digits do not trigger duplicate submission', () async {
     final controller = KeypadController(pinLength: 4);
     addTearDown(controller.dispose);
 
     var submissions = 0;
+    final completer = Completer<void>();
 
-    for (final digit in [1, 2, 3, 4, 5, 6]) {
-      controller.addDigit(digit, onCompleted: (_) => submissions++);
+    Future<void> submit(String pin) async {
+      submissions++;
+      await completer.future;
     }
+
+    final attempts = [
+      for (final digit in [1, 2, 3, 4, 5, 6])
+        controller.addDigit(digit, onCompleted: submit),
+    ];
 
     expect(submissions, 1);
     expect(controller.value.enteredLength, 4);
+
+    completer.complete();
+    await Future.wait(attempts);
+
+    expect(controller.value.enteredLength, 0);
   });
 
   test('does not submit while locked', () {
@@ -778,5 +790,77 @@ void main() {
     completer.complete();
 
     await expectLater(pending, completes);
+  });
+
+  test('resets PIN after successful submission', () async {
+    final controller = KeypadController(pinLength: 2);
+    addTearDown(controller.dispose);
+
+    await controller.addDigit(4, onCompleted: (_) async {});
+    await controller.addDigit(8);
+
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isLocked, isFalse);
+  });
+
+  test('resets PIN after submission failure', () async {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    await expectLater(
+      controller.addDigit(
+        5,
+        onCompleted: (_) async => throw StateError('Failed'),
+      ),
+      throwsStateError,
+    );
+
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isLocked, isFalse);
+  });
+
+  test('accepts a fresh PIN after submission', () async {
+    final controller = KeypadController(pinLength: 2);
+    addTearDown(controller.dispose);
+
+    final submissions = <String>[];
+
+    await controller.addDigit(1, onCompleted: submissions.add);
+    await controller.addDigit(2);
+
+    await controller.addDigit(3, onCompleted: submissions.add);
+    await controller.addDigit(4);
+
+    expect(submissions, ['12', '34']);
+  });
+
+  test('preserves validation error after submission', () async {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    await controller.addDigit(
+      5,
+      onCompleted: (_) async {
+        controller.setError('Invalid PIN');
+      },
+    );
+
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.errorMessage, 'Invalid PIN');
+  });
+
+  test('resets PIN while preserving manual lock', () async {
+    final controller = KeypadController(pinLength: 1);
+    addTearDown(controller.dispose);
+
+    await controller.addDigit(
+      5,
+      onCompleted: (_) async {
+        controller.lock();
+      },
+    );
+
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isLocked, isTrue);
   });
 }

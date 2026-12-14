@@ -127,10 +127,16 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     try {
       super.value = nextState;
 
-      if (callback == null) return;
-      if (_isDisposed || !identical(value, nextState)) return;
+      if (callback == null || _isDisposed) return;
 
-      await callback(_pinBuffer.join());
+      final pin = identical(value, nextState) ? _pinBuffer.join() : null;
+
+      _wipeBuffer();
+
+      assert(_pinBuffer.every((digit) => digit == 0));
+      assert(_completionCallback == null);
+
+      if (pin != null) await callback(pin);
     } finally {
       if (callback != null && !_isDisposed) _finishSubmission();
     }
@@ -141,9 +147,12 @@ final class KeypadController extends ValueNotifier<KeypadState> {
 
     final shouldRemainLocked = _isManuallyLocked || value.isScreenCaptured;
 
-    if (value.isLocked == shouldRemainLocked) return;
+    if (value.isLocked == shouldRemainLocked && value.enteredLength == 0) {
+      return;
+    }
 
-    super.value = value.copyWith(isLocked: shouldRemainLocked);
+    super.value =
+        value.copyWith(isLocked: shouldRemainLocked, enteredLength: 0);
   }
 
   void backspace() {

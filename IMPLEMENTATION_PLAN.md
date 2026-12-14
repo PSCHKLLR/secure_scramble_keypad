@@ -8,7 +8,7 @@ Reviewed 7 December 2026 against local `main` at `26e7eea`. The checklists farth
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
-| 3. Dart controller and security logic | Lesson 18.8.2 passed at `de6f318`. Phase 3 coverage remains open. |
+| 3. Dart controller and security logic | Lesson 18.8.3 passed at `edccb31`. Phase 3 coverage remains open. |
 | 4. Headless keypad UI | Pending. |
 | 5. Example, CI, and release | Pending. |
 
@@ -68,7 +68,9 @@ Lesson 18.8.1 passed at `fa3bbea` on December 14. Library analysis, 51 controlle
 
 Lesson 18.8.2 completed at `de6f318` on December 14. Removing the final tap callback check fixed all three regressions. Library analysis, 56 controller tests and 69 package tests passed.
 
-Next component: await submission callbacks and guard against overlapping input while preserving manual and capture locks. The Phase 2 physical-device release gate remains unmet.
+Lesson 18.8.3 passed at `edccb31` on December 14. Analysis of lib and test passed, along with 63 controller tests and 76 package tests including a duplicate invalid-digit case. Pending submission blocks input and respects independent locks.
+
+Next component: clean up submitted PIN digits and the stored callback, then verify retries after successful, failed and cancelled submissions. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
