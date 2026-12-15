@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:secure_scramble_keypad/src/controller/keypad_controller.dart';
+import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'package:secure_scramble_keypad/src/widgets/default_key_button.dart';
 
 class SecureScrambleKeypad extends StatefulWidget {
@@ -10,6 +10,7 @@ class SecureScrambleKeypad extends StatefulWidget {
   final double childAspectRatio;
   final bool enableVisualTapFeedback;
   final bool scrambleAfterEveryTap;
+  final KeypadLifecycleClearPolicy lifecycleClearPolicy;
   final bool maskSemantics;
   final FutureOr<void> Function(String)? onCompleted;
 
@@ -20,6 +21,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     this.childAspectRatio = 1,
     this.enableVisualTapFeedback = false,
     this.scrambleAfterEveryTap = false,
+    this.lifecycleClearPolicy = KeypadLifecycleClearPolicy.onBackground,
     this.maskSemantics = true,
     this.onCompleted,
   })  : assert(spacing >= 0 && spacing < double.infinity),
@@ -29,8 +31,23 @@ class SecureScrambleKeypad extends StatefulWidget {
   State<SecureScrambleKeypad> createState() => _SecureScrambleKeypadState();
 }
 
-class _SecureScrambleKeypadState extends State<SecureScrambleKeypad> {
+class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
+    with WidgetsBindingObserver {
   Future<void> Function(String)? _entryHandler;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    widget.controller.handleAppLifecycleChanged(
+      state,
+      policy: widget.lifecycleClearPolicy,
+    );
+  }
 
   Future<void> _handleDigit(int digit) async {
     final controller = widget.controller;
@@ -169,6 +186,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _releaseEntry(widget.controller);
     super.dispose();
   }

@@ -2,14 +2,14 @@
 
 ## Current progress
 
-Controller progress reviewed 14 December 2026 against local `main` at `39ff647`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 15 December 2026 against local `main` at `2f78051`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
-| 3. Dart controller and security logic | At `085ca98`, controller coverage returned to 104/104 lines and 54/54 branches. |
-| 4. Headless keypad UI | Default backspace passed Lesson 20.4 at `085ca98`. Optional reshuffling is next. |
+| 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
+| 4. Headless keypad UI | Optional reshuffling passed Lesson 20.5 at `2f78051`. Widget lifecycle observation is next. |
 | 5. Example, CI, and release | Pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
@@ -86,7 +86,9 @@ Lesson 20.3 passed at `b0e44a2` on December 14. Analysis of lib and test, 70 con
 
 Lesson 20.4 passed at `085ca98` on December 15. Analysis of lib and test, 71 controller tests, 31 widget tests and all 115 package tests passed. The disposal guard in clearIfOwnedBy is covered. KeypadController reached 104/104 lines and 54/54 branches. SecureScrambleKeypad reached 75/75 lines and 22/24 branches.
 
-Next component: support optional secure reshuffling on every accepted digit, including the submission tap. The Phase 2 physical-device release gate remains unmet.
+Lesson 20.5 passed at `2f78051` on December 15. Analysis of `lib/` and `test/` and all 120 package tests passed. Opt-in reshuffling preserves PIN order through submission. LCOV reported 106/106 lines and 54/54 branches for KeypadController, 10/10 and 3/3 for KeypadState, 3/3 and 2/2 for SecureShuffler, and 76/76 and 22/24 for SecureScrambleKeypad. No Material or Cupertino imports were found in `lib/`.
+
+Lesson 20.6 will connect `WidgetsBindingObserver` to the controller’s existing lifecycle policy and verify observer cleanup. The Phase 2 physical-device release gate remains unmet.
 
 ---
 

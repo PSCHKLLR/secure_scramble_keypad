@@ -41,6 +41,8 @@ Widget buildKeypadApp(
   KeypadController controller, {
   FutureOr<void> Function(String)? onCompleted,
   bool scrambleAfterEveryTap = false,
+  KeypadLifecycleClearPolicy lifecycleClearPolicy =
+      KeypadLifecycleClearPolicy.onBackground,
 }) {
   return WidgetsApp(
     color: const Color(0xFFFFFFFF),
@@ -51,6 +53,7 @@ Widget buildKeypadApp(
           controller: controller,
           onCompleted: onCompleted,
           scrambleAfterEveryTap: scrambleAfterEveryTap,
+          lifecycleClearPolicy: lifecycleClearPolicy,
         ),
       ),
     ),
@@ -600,5 +603,91 @@ void main() {
     expect(submittedPin, '0482');
     expect(controller.value.enteredLength, 0);
     expect(controller.value.isLocked, isFalse);
+  });
+
+  testWidgets('preserves PIN when inactive by default', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(controller, onCompleted: (_) {}));
+    await tester.tap(find.text('5'));
+    await tester.pump();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    expect(controller.value.enteredLength, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  testWidgets('clears PIN when paused by default', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(controller, onCompleted: (_) {}));
+    await tester.tap(find.text('5'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    expect(controller.value.enteredLength, 0);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  testWidgets('onInactive clears PIN when inactive', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (_) {},
+      lifecycleClearPolicy: KeypadLifecycleClearPolicy.onInactive,
+    ));
+
+    await tester.tap(find.text('5'));
+    await tester.pump();
+    expect(controller.value.enteredLength, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    expect(controller.value.enteredLength, 0);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  testWidgets('none preserves PIN when paused', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (_) {},
+      lifecycleClearPolicy: KeypadLifecycleClearPolicy.none,
+    ));
+
+    await tester.tap(find.text('5'));
+    await tester.pump();
+    expect(controller.value.enteredLength, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    expect(controller.value.enteredLength, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  testWidgets('stops observing lifecycle after disposal', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(controller, onCompleted: (_) {}));
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    await controller.addDigit(5);
+    expect(controller.value.enteredLength, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    expect(controller.value.enteredLength, 1);
+    expect(tester.takeException(), isNull);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   });
 }
