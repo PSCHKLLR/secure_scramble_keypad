@@ -895,4 +895,18 @@ void main() {
 
     expect(controller.value.enteredLength, 1);
   });
+
+  test('ignores ownership cleanup after disposal', () async {
+    final controller = KeypadController(pinLength: 4);
+
+    void submit(String pin) {}
+
+    await controller.addDigit(5, onCompleted: submit);
+    final previousState = controller.value;
+
+    controller.dispose();
+    controller.clearIfOwnedBy(submit);
+
+    expect(controller.value, same(previousState));
+  });
 }

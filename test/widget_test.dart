@@ -276,6 +276,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(DefaultKeyButton), findsNothing);
+    expect(find.bySemanticsLabel('Backspace'), findsNothing);
 
     controller.handleScreenCaptureChanged(false);
     await tester.pump();
@@ -457,5 +458,94 @@ void main() {
     await tester.pumpWidget(buildKeypadApp(controller, onCompleted: submit));
 
     expect(controller.value.enteredLength, 1);
+  });
+
+  testWidgets('renders accessible backspace button', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (_) {}),
+    );
+
+    expect(find.text('\u232B'), findsOneWidget);
+    expect(find.bySemanticsLabel('Backspace'), findsOneWidget);
+  });
+
+  testWidgets('backspace removes one digit', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (_) {}),
+    );
+
+    await tester.tap(find.text('7'));
+    await tester.tap(find.text('3'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 2);
+
+    await tester.tap(find.text('\u232B'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 1);
+  });
+
+  testWidgets('backspace ignores empty PIN', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (_) {}),
+    );
+
+    await tester.tap(find.text('\u232B'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('locked keypad prevents backspace', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (_) {}),
+    );
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    controller.lock();
+    await tester.pump();
+
+    await tester.tap(find.text('\u232B'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 1);
+  });
+
+  testWidgets('submits corrected PIN after backspace', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    String? submittedPin;
+
+    await tester.pumpWidget(
+      buildKeypadApp(
+        controller,
+        onCompleted: (pin) => submittedPin = pin,
+      ),
+    );
+
+    for (final key in ['1', '2', '9', '\u232B', '3', '4']) {
+      await tester.tap(find.text(key));
+      await tester.pump();
+    }
+
+    expect(submittedPin, '1234');
+    expect(controller.value.enteredLength, 0);
   });
 }

@@ -93,12 +93,50 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad> {
     );
   }
 
+  Widget _buildBackspace() {
+    final state = widget.controller.value;
+
+    final disabled = state.enteredLength == 0 ||
+        state.isLocked ||
+        state.isScreenCaptured ||
+        widget.onCompleted == null;
+
+    final VoidCallback? onTap = disabled ? null : widget.controller.backspace;
+
+    final label = Text(
+      '\u232B',
+      style: TextStyle(
+        decoration: TextDecoration.none,
+        color: disabled ? const Color(0xFF9CA3AF) : const Color(0xFF111827),
+        fontSize: 24,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: !disabled,
+      label: 'Backspace',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: onTap,
+        child: Center(
+          child: label,
+        ),
+      ),
+    );
+  }
+
   List<Widget> _buildKeys(List<int> layout) {
     return [
       for (final digit in layout.take(9)) _buildDigit(digit),
       const SizedBox.shrink(),
       _buildDigit(layout.last),
-      const SizedBox.shrink(),
+      _buildBackspace()
     ];
   }
 

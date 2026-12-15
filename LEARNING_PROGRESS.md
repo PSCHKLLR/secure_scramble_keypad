@@ -3,7 +3,7 @@
 - **Last updated:** December 14, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 4 — Headless keypad UI
 - **Current lesson:** Lesson 20 — Keypad grid and controller integration
-- **Current sub-lesson:** 20.3 — Ownership cleanup in progress. The maintainer reported six failures. A temporary widget copy without the extra addDigit wrapper passed all 109 tests. The checkout still needs the correction and verification.
+- **Current sub-lesson:** 20.4 — Backspace interaction and a regression test for deferred cleanup after disposal. Pending implementation.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -26,6 +26,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 19.2 — Optional visual feedback | At `ed6f2e4`, analysis of `lib/` and `test/` passed. All 93 package tests passed, including 11 widget tests. Four temporary checks also passed for rapid taps, cancelled gestures, disabling the button and turning feedback off mid-highlight. |
 | Lesson 20.1 — Keypad grid | At `6a2bdd2`, analysis of `lib/` and `test/`, 16 widget tests and all 98 package tests passed. A bare WidgetsApp verified digit order, bottom-center placement, reshuffling and hiding during simulated capture. |
 | Lesson 20.2 — Digit submission | At `5984684`, the active callback guard was corrected. Analysis of `lib/` and `test/`, all 22 widget tests and all 104 package tests passed, including authentication exception recovery. |
+| Lesson 20.3 — Entry ownership | At `b0e44a2`, the widget registers its handler before adding a digit. Callback and controller replacement and unmount clear partial entries. A stable rebuild retains the entry. Analysis of `lib/` and `test/`, 70 controller tests, 26 widget tests and all 109 package tests passed. |
 
 ## Current and pending lessons
 
@@ -34,7 +35,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 4 — Headless keypad UI | Digit input passed Lesson 20.2. Unfinished entry cleanup, action cells, lifecycle wiring, capture shield and integration tests remain pending. |
+| Phase 4 — Headless keypad UI | Ownership cleanup passed Lesson 20.3. Action cells, lifecycle wiring, the capture shield and integration tests remain pending. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
@@ -47,9 +48,9 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 - **Android physical-device checks — skipped.** Screenshot blocking, host `FLAG_SECURE` preservation, Activity detach and reattach, and Android 15+ recording queries, stream events, and cancellation remain unverified on physical hardware. The plan records a passing debug Kotlin compilation.
 - **iOS physical-device checks — skipped.** App-switcher blur, capture queries and stream events, cancellation, and resubscription remain unverified on physical hardware, including the legacy notification and scene trait paths.
 - **iOS CocoaPods Profile configuration.** The debug Simulator build passed, but CocoaPods still warns that the Runner Profile configuration does not include its generated Profile settings.
-- **Unfinished entry cleanup.** At `5984684`, four additional temporary checks preserved one entered digit on an unchanged rebuild as intended, but also after callback replacement, controller replacement and keypad removal. The latter three should clear the old entry.
+- **Controller coverage follow-up.** At `b0e44a2`, LCOV reported 104/104 controller lines and 53/54 branches. Test the disposed guard in `clearIfOwnedBy` and rerun coverage. The keypad widget covered 63/63 lines and 21/23 branches.
 - **Later release gates.** Complete widget and platform integration verification, example flows, CI, supported Flutter version checks, and zero-warning publishing dry run specified in the plan. The December 18, 2026 target remains subject to these gates.
 
 ## Next recommended lesson
 
-Finish Lesson 20.3 by removing the outer addDigit call in _handleDigit. Register the handler before the first digit and submit each tap once. Rerun analysis, tests and coverage. Later Phase 4 work includes automatic reshuffling, lifecycle observation, native events and the capture shield. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
+Implement Lesson 20.4. Exercise cleanup after disposal, connect the last grid cell to controller backspace and test correction, empty and locked states, and capture hiding. Later Phase 4 work includes automatic reshuffling, lifecycle observation, native events and the capture shield. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
