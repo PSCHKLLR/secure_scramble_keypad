@@ -5,6 +5,45 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'package:secure_scramble_keypad/src/widgets/default_key_button.dart';
 
+class FakeProtectionPlatform extends SecureScrambleKeypadPlatform {
+  final calls = <String>[];
+  Completer<void>? enableGate;
+
+  @override
+  Future<void> enableScreenProtection() async {
+    calls.add('enable');
+    await enableGate?.future;
+  }
+
+  @override
+  Future<void> disableScreenProtection() async {
+    calls.add('disable');
+  }
+
+  @override
+  Future<bool> isScreenCaptured() async {
+    return false;
+  }
+
+  @override
+  Stream<bool> get onScreenCaptureChanged {
+    return const Stream<bool>.empty();
+  }
+}
+
+FakeProtectionPlatform installFakePlatform() {
+  final original = SecureScrambleKeypadPlatform.instance;
+  final fake = FakeProtectionPlatform();
+
+  SecureScrambleKeypadPlatform.instance = fake;
+
+  addTearDown(() {
+    SecureScrambleKeypadPlatform.instance = original;
+  });
+
+  return fake;
+}
+
 Widget buildTestApp(Widget child) {
   return WidgetsApp(
     color: const Color(0xFFFFFFFF),
@@ -41,6 +80,7 @@ Widget buildKeypadApp(
   KeypadController controller, {
   FutureOr<void> Function(String)? onCompleted,
   bool scrambleAfterEveryTap = false,
+  bool enablePlatformSecurity = false,
   KeypadLifecycleClearPolicy lifecycleClearPolicy =
       KeypadLifecycleClearPolicy.onBackground,
 }) {
@@ -54,6 +94,7 @@ Widget buildKeypadApp(
           onCompleted: onCompleted,
           scrambleAfterEveryTap: scrambleAfterEveryTap,
           lifecycleClearPolicy: lifecycleClearPolicy,
+          enablePlatformSecurity: enablePlatformSecurity,
         ),
       ),
     ),
@@ -689,5 +730,137 @@ void main() {
     expect(tester.takeException(), isNull);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  test('defaults to background lifecycle clearing', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    final keypad = SecureScrambleKeypad(controller: controller);
+
+    expect(
+      keypad.lifecycleClearPolicy,
+      KeypadLifecycleClearPolicy.onBackground,
+    );
+  });
+
+  testWidgets('balances native protection across rebuilds', (tester) async {
+    final platform = installFakePlatform();
+
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    void onCompleted(String pin) {}
+
+    await tester.pumpWidget(
+      buildKeypadApp(
+        controller,
+        onCompleted: onCompleted,
+        enablePlatformSecurity: true,
+      ),
+    );
+
+    expect(platform.calls, ['enable']);
+
+    await tester.pumpWidget(
+      buildKeypadApp(
+        controller,
+        onCompleted: onCompleted,
+        enablePlatformSecurity: true,
+      ),
+    );
+
+    expect(platform.calls, ['enable']);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    expect(platform.calls, ['enable', 'disable']);
+  });
+
+  testWidgets('balances protection across two keypads', (tester) async {
+    final platform = installFakePlatform();
+
+    final first = KeypadController(pinLength: 4);
+    final second = KeypadController(pinLength: 4);
+
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+
+    Widget buildPair(bool showSecond) {
+      return WidgetsApp(
+        color: const Color(0xFFFFFFFF),
+        builder: (context, _) => Row(
+          children: [
+            SizedBox(
+                width: 316, child: SecureScrambleKeypad(controller: first)),
+            if (showSecond)
+              SizedBox(
+                  width: 316, child: SecureScrambleKeypad(controller: second)),
+          ],
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildPair(true));
+    expect(platform.calls, ['enable', 'enable']);
+
+    await tester.pumpWidget(buildPair(false));
+    await tester.pump();
+    expect(platform.calls, ['enable', 'enable', 'disable']);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    expect(platform.calls, ['enable', 'enable', 'disable', 'disable']);
+  });
+
+  testWidgets('updates native protection when configured', (tester) async {
+    final platform = installFakePlatform();
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    Widget build(bool enabled) => buildKeypadApp(
+          controller,
+          enablePlatformSecurity: enabled,
+        );
+
+    await tester.pumpWidget(build(false));
+    expect(platform.calls, isEmpty);
+
+    await tester.pumpWidget(build(true));
+    await tester.pump();
+    expect(platform.calls, ['enable']);
+    expect(find.byType(DefaultKeyButton), findsNWidgets(10));
+
+    await tester.pumpWidget(build(false));
+    await tester.pump();
+    expect(platform.calls, ['enable', 'disable']);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(platform.calls, ['enable', 'disable']);
+  });
+
+  testWidgets('releases protection after delayed enable', (tester) async {
+    final platform = installFakePlatform();
+    platform.enableGate = Completer<void>();
+
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, enablePlatformSecurity: true),
+    );
+
+    expect(platform.calls, ['enable']);
+    expect(find.byType(DefaultKeyButton), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    platform.enableGate!.complete();
+    await tester.pump();
+
+    expect(platform.calls, ['enable', 'disable']);
+    expect(tester.takeException(), isNull);
   });
 }

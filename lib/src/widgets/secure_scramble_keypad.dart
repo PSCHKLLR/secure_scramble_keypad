@@ -10,6 +10,7 @@ class SecureScrambleKeypad extends StatefulWidget {
   final double childAspectRatio;
   final bool enableVisualTapFeedback;
   final bool scrambleAfterEveryTap;
+  final bool enablePlatformSecurity;
   final KeypadLifecycleClearPolicy lifecycleClearPolicy;
   final bool maskSemantics;
   final FutureOr<void> Function(String)? onCompleted;
@@ -21,6 +22,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     this.childAspectRatio = 1,
     this.enableVisualTapFeedback = false,
     this.scrambleAfterEveryTap = false,
+    this.enablePlatformSecurity = true,
     this.lifecycleClearPolicy = KeypadLifecycleClearPolicy.onBackground,
     this.maskSemantics = true,
     this.onCompleted,
@@ -34,11 +36,14 @@ class SecureScrambleKeypad extends StatefulWidget {
 class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     with WidgetsBindingObserver {
   Future<void> Function(String)? _entryHandler;
+  SecureScrambleKeypadPlatform? _activePlatform;
+  int _protectionVersion = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _updateProtection(widget.enablePlatformSecurity);
   }
 
   @override
@@ -86,6 +91,55 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       onCompleted: submit,
       scrambleAfterEveryTap: widget.scrambleAfterEveryTap,
     );
+  }
+
+  Future<void> _disabledProtection(
+    SecureScrambleKeypadPlatform platform,
+  ) async {
+    try {
+      await platform.disableScreenProtection();
+    } catch (error, stack) {
+      FlutterError.reportError(FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'secure_scramble_keypad',
+      ));
+    }
+  }
+
+  Future<void> _enableProtection(int version) async {
+    final platform = SecureScrambleKeypadPlatform.instance;
+
+    try {
+      await platform.enableScreenProtection();
+    } catch (error, stack) {
+      FlutterError.reportError(FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'secure_scramble_keypad',
+      ));
+      return;
+    }
+
+    if (!mounted || version != _protectionVersion) {
+      await _disabledProtection(platform);
+      return;
+    }
+
+    setState(() {
+      _activePlatform = platform;
+    });
+  }
+
+  void _updateProtection(bool enabled) {
+    final version = ++_protectionVersion;
+    final previous = _activePlatform;
+
+    _activePlatform = null;
+
+    if (previous != null) unawaited(_disabledProtection(previous));
+
+    if (enabled) unawaited(_enableProtection(version));
   }
 
   void _releaseEntry(KeypadController controller) {
@@ -178,6 +232,10 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   void didUpdateWidget(covariant SecureScrambleKeypad oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    if (oldWidget.enablePlatformSecurity != widget.enablePlatformSecurity) {
+      _updateProtection(widget.enablePlatformSecurity);
+    }
+
     if (oldWidget.controller != widget.controller ||
         oldWidget.onCompleted != widget.onCompleted) {
       _releaseEntry(oldWidget.controller);
@@ -187,12 +245,17 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _updateProtection(false);
     _releaseEntry(widget.controller);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.enablePlatformSecurity && _activePlatform == null) {
+      return const SizedBox.shrink();
+    }
+
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, child) {
