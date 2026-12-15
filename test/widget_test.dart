@@ -8,6 +8,9 @@ import 'package:secure_scramble_keypad/src/widgets/default_key_button.dart';
 class FakeProtectionPlatform extends SecureScrambleKeypadPlatform {
   final calls = <String>[];
   Completer<void>? enableGate;
+  bool captured = false;
+  int captureQueries = 0;
+  Completer<bool>? captureGate;
 
   @override
   Future<void> enableScreenProtection() async {
@@ -22,7 +25,13 @@ class FakeProtectionPlatform extends SecureScrambleKeypadPlatform {
 
   @override
   Future<bool> isScreenCaptured() async {
-    return false;
+    captureQueries++;
+
+    final gate = captureGate;
+
+    if (gate != null) return gate.future;
+
+    return captured;
   }
 
   @override
@@ -862,5 +871,111 @@ void main() {
 
     expect(platform.calls, ['enable', 'disable']);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('detects active capture on mount', (tester) async {
+    final platform = installFakePlatform();
+    platform.captured = true;
+
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await controller.addDigit(5);
+    expect(controller.value.enteredLength, 1);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, enablePlatformSecurity: true),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(platform.captureQueries, 1);
+    expect(controller.value.isScreenCaptured, isTrue);
+    expect(controller.value.isLocked, isTrue);
+    expect(controller.value.enteredLength, 0);
+    expect(find.byType(DefaultKeyButton), findsNothing);
+  });
+
+  testWidgets('hides keypad until capture query completes', (tester) async {
+    final platform = installFakePlatform();
+    platform.captureGate = Completer<bool>();
+
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, enablePlatformSecurity: true),
+    );
+
+    await tester.pump();
+    expect(platform.captureQueries, 1);
+    expect(find.byType(DefaultKeyButton), findsNothing);
+
+    platform.captureGate!.complete(false);
+    await tester.pumpAndSettle();
+
+    expect(controller.value.isScreenCaptured, isFalse);
+    expect(find.byType(DefaultKeyButton), findsNWidgets(10));
+  });
+
+  testWidgets('ignores capture query after disposal', (tester) async {
+    final platform = installFakePlatform();
+    platform.captureGate = Completer<bool>();
+
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, enablePlatformSecurity: true),
+    );
+
+    await tester.pump();
+    expect(platform.captureQueries, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    expect(platform.calls, ['enable', 'disable']);
+
+    platform.captureGate!.complete(true);
+    await tester.pump();
+
+    expect(controller.value.isScreenCaptured, isFalse);
+    expect(controller.value.isLocked, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ignores stale capture query after replacement', (tester) async {
+    final platform = installFakePlatform();
+    final pending = Completer<bool>();
+    platform.captureGate = pending;
+
+    final first = KeypadController(pinLength: 4);
+    final second = KeypadController(pinLength: 4);
+
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(first, enablePlatformSecurity: true),
+    );
+    await tester.pump();
+
+    platform.captureGate = null;
+    platform.captured = false;
+
+    await tester.pumpWidget(
+      buildKeypadApp(second, enablePlatformSecurity: true),
+    );
+    await tester.pumpAndSettle();
+
+    expect(platform.captureQueries, 2);
+    expect(platform.calls, ['enable']);
+
+    pending.complete(true);
+    await tester.pumpAndSettle();
+
+    expect(first.value.isScreenCaptured, isFalse);
+    expect(second.value.isScreenCaptured, isFalse);
+    expect(find.byType(DefaultKeyButton), findsNWidgets(10));
   });
 }

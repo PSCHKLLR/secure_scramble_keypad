@@ -38,6 +38,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   Future<void> Function(String)? _entryHandler;
   SecureScrambleKeypadPlatform? _activePlatform;
   int _protectionVersion = 0;
+  bool _captureReady = false;
 
   @override
   void initState() {
@@ -93,6 +94,36 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     );
   }
 
+  Future<void> _queryCapture(
+    SecureScrambleKeypadPlatform platform,
+    int version,
+  ) async {
+    _captureReady = false;
+
+    final bool captured;
+
+    try {
+      captured = await platform.isScreenCaptured();
+    } catch (error, stack) {
+      if (!mounted || version != _protectionVersion) return;
+
+      FlutterError.reportError(FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'secure_scramble_keypad',
+      ));
+      return;
+    }
+
+    if (!mounted || version != _protectionVersion) return;
+
+    widget.controller.handleScreenCaptureChanged(captured);
+
+    setState(() {
+      _captureReady = true;
+    });
+  }
+
   Future<void> _disabledProtection(
     SecureScrambleKeypadPlatform platform,
   ) async {
@@ -126,9 +157,8 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       return;
     }
 
-    setState(() {
-      _activePlatform = platform;
-    });
+    _activePlatform = platform;
+    await _queryCapture(platform, version);
   }
 
   void _updateProtection(bool enabled) {
@@ -136,6 +166,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     final previous = _activePlatform;
 
     _activePlatform = null;
+    _captureReady = false;
 
     if (previous != null) unawaited(_disabledProtection(previous));
 
@@ -234,6 +265,11 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
     if (oldWidget.enablePlatformSecurity != widget.enablePlatformSecurity) {
       _updateProtection(widget.enablePlatformSecurity);
+    } else if (oldWidget.controller != widget.controller &&
+        _activePlatform != null) {
+      final version = ++_protectionVersion;
+
+      unawaited(_queryCapture(_activePlatform!, version));
     }
 
     if (oldWidget.controller != widget.controller ||
@@ -252,7 +288,8 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
   @override
   Widget build(BuildContext context) {
-    if (widget.enablePlatformSecurity && _activePlatform == null) {
+    if (widget.enablePlatformSecurity &&
+        (_activePlatform == null || !_captureReady)) {
       return const SizedBox.shrink();
     }
 
