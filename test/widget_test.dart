@@ -40,6 +40,7 @@ Widget buildFeedbackButton(int digit) {
 Widget buildKeypadApp(
   KeypadController controller, {
   FutureOr<void> Function(String)? onCompleted,
+  bool scrambleAfterEveryTap = false,
 }) {
   return WidgetsApp(
     color: const Color(0xFFFFFFFF),
@@ -49,6 +50,7 @@ Widget buildKeypadApp(
         child: SecureScrambleKeypad(
           controller: controller,
           onCompleted: onCompleted,
+          scrambleAfterEveryTap: scrambleAfterEveryTap,
         ),
       ),
     ),
@@ -547,5 +549,56 @@ void main() {
 
     expect(submittedPin, '1234');
     expect(controller.value.enteredLength, 0);
+  });
+
+  testWidgets('preserves layout by default', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      buildKeypadApp(controller, onCompleted: (_) {}),
+    );
+
+    final previousLayout = controller.value.layout;
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    expect(controller.value.layout, same(previousLayout));
+  });
+
+  testWidgets('reshuffles after every accepted digit', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    String? submittedPin;
+
+    await tester.pumpWidget(
+      buildKeypadApp(
+        controller,
+        scrambleAfterEveryTap: true,
+        onCompleted: (pin) => submittedPin = pin,
+      ),
+    );
+
+    for (final digit in ['0', '4', '8', '2']) {
+      final previousLayout = controller.value.layout;
+
+      await tester.tap(find.text(digit));
+      await tester.pump();
+
+      expect(controller.value.layout, isNot(same(previousLayout)));
+
+      final buttons = tester.widgetList<DefaultKeyButton>(
+        find.byType(DefaultKeyButton),
+      );
+
+      expect(
+          buttons.map((b) => b.digit), orderedEquals(controller.value.layout));
+    }
+
+    expect(submittedPin, '0482');
+    expect(controller.value.enteredLength, 0);
+    expect(controller.value.isLocked, isFalse);
   });
 }

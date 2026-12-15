@@ -9,6 +9,7 @@ class SecureScrambleKeypad extends StatefulWidget {
   final double spacing;
   final double childAspectRatio;
   final bool enableVisualTapFeedback;
+  final bool scrambleAfterEveryTap;
   final bool maskSemantics;
   final FutureOr<void> Function(String)? onCompleted;
 
@@ -18,6 +19,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     this.spacing = 8,
     this.childAspectRatio = 1,
     this.enableVisualTapFeedback = false,
+    this.scrambleAfterEveryTap = false,
     this.maskSemantics = true,
     this.onCompleted,
   })  : assert(spacing >= 0 && spacing < double.infinity),
@@ -65,6 +67,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad> {
     await controller.addDigit(
       digit,
       onCompleted: submit,
+      scrambleAfterEveryTap: widget.scrambleAfterEveryTap,
     );
   }
 

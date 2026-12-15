@@ -21,12 +21,20 @@ final class KeypadState {
     bool? isScreenCaptured,
     bool clearError = false,
   }) {
-    return KeypadState(
-      layout: layout ?? this.layout,
+    return KeypadState._(
+      layout: layout == null ? this.layout : List<int>.unmodifiable(layout),
       enteredLength: enteredLength ?? this.enteredLength,
       isLocked: isLocked ?? this.isLocked,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       isScreenCaptured: isScreenCaptured ?? this.isScreenCaptured,
     );
   }
+
+  const KeypadState._({
+    required this.layout,
+    required this.enteredLength,
+    required this.isLocked,
+    required this.errorMessage,
+    required this.isScreenCaptured,
+  });
 }

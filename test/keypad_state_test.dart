@@ -41,4 +41,20 @@ void main() {
     expect(cleared.errorMessage, isNull);
     expect(state.errorMessage, 'Invalid PIN');
   });
+
+  test('reuses immutable layout unless replaced', () {
+    final state = KeypadState(
+      layout: List.generate(10, (index) => index),
+    );
+
+    final updated = state.copyWith(isLocked: true);
+    expect(updated.layout, same(state.layout));
+
+    final replacement = List.generate(10, (index) => 9 - index);
+    final shuffled = state.copyWith(layout: replacement);
+
+    replacement[0] = 0;
+    expect(shuffled.layout.first, 9);
+    expect(() => shuffled.layout[0] = 5, throwsUnsupportedError);
+  });
 }

@@ -909,4 +909,32 @@ void main() {
 
     expect(controller.value, same(previousState));
   });
+
+  test('reshuffles on accepted digit with one notification', () async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    final previousLayout = controller.value.layout;
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    await controller.addDigit(5, scrambleAfterEveryTap: true);
+
+    expect(controller.value.layout, isNot(same(previousLayout)));
+    expect(controller.value.enteredLength, 1);
+    expect(notifications, 1);
+  });
+
+  test('rejected digit does not reshuffle layout', () async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    controller.lock();
+    final previousLayout = controller.value.layout;
+
+    await controller.addDigit(7, scrambleAfterEveryTap: true);
+
+    expect(controller.value.layout, same(previousLayout));
+    expect(controller.value.enteredLength, 0);
+  });
 }

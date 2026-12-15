@@ -8,8 +8,8 @@ Controller progress reviewed 14 December 2026 against local `main` at `39ff647`.
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
-| 3. Dart controller and security logic | The gate passed at `39ff647`. The new ownership helper at `b0e44a2` requires one more branch test. |
-| 4. Headless keypad UI | Entry ownership passed Lesson 20.3 at `b0e44a2`. Backspace is next. |
+| 3. Dart controller and security logic | At `085ca98`, controller coverage returned to 104/104 lines and 54/54 branches. |
+| 4. Headless keypad UI | Default backspace passed Lesson 20.4 at `085ca98`. Optional reshuffling is next. |
 | 5. Example, CI, and release | Pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
@@ -84,7 +84,9 @@ Lesson 20.2 passed at `5984684` on December 14. Analysis of lib and test passed,
 
 Lesson 20.3 passed at `b0e44a2` on December 14. Analysis of lib and test, 70 controller tests, 26 widget tests and all 109 package tests passed. Ownership cleanup covers replacement and unmount. Controller coverage is 104/104 lines and 53/54 branches.
 
-Next component: test cleanup after controller disposal and implement the default backspace action in the last grid cell. Automatic reshuffling remains pending. The Phase 2 physical-device release gate remains unmet.
+Lesson 20.4 passed at `085ca98` on December 15. Analysis of lib and test, 71 controller tests, 31 widget tests and all 115 package tests passed. The disposal guard in clearIfOwnedBy is covered. KeypadController reached 104/104 lines and 54/54 branches. SecureScrambleKeypad reached 75/75 lines and 22/24 branches.
+
+Next component: support optional secure reshuffling on every accepted digit, including the submission tap. The Phase 2 physical-device release gate remains unmet.
 
 ---
 

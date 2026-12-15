@@ -99,8 +99,11 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(layout: layout);
   }
 
-  Future<void> addDigit(int digit,
-      {FutureOr<void> Function(String)? onCompleted}) async {
+  Future<void> addDigit(
+    int digit, {
+    FutureOr<void> Function(String)? onCompleted,
+    bool scrambleAfterEveryTap = false,
+  }) async {
     if (_isDisposed) return;
     if (value.isLocked || value.isScreenCaptured) return;
     if (value.enteredLength >= pinLength) return;
@@ -109,6 +112,8 @@ final class KeypadController extends ValueNotifier<KeypadState> {
       throw RangeError.range(digit, 0, 9, 'digit');
     }
 
+    final nextLayout =
+        scrambleAfterEveryTap ? SecureShuffler().shuffleDigits() : null;
     final index = value.enteredLength;
 
     if (index == 0) {
@@ -122,7 +127,11 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     _isSubmitting = callback != null;
 
     final nextState = value.copyWith(
-        enteredLength: index + 1, clearError: true, isLocked: _isSubmitting);
+      layout: nextLayout,
+      enteredLength: index + 1,
+      clearError: true,
+      isLocked: _isSubmitting,
+    );
 
     try {
       super.value = nextState;
