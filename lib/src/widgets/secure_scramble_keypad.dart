@@ -4,6 +4,13 @@ import 'package:flutter/widgets.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'package:secure_scramble_keypad/src/widgets/default_key_button.dart';
 
+typedef KeypadKeyBuilder = Widget Function(
+  BuildContext context,
+  int digit,
+  VoidCallback onTap,
+  bool isLocked,
+);
+
 class SecureScrambleKeypad extends StatefulWidget {
   final KeypadController controller;
   final double spacing;
@@ -15,6 +22,7 @@ class SecureScrambleKeypad extends StatefulWidget {
   final bool maskSemantics;
   final FutureOr<void> Function(String)? onCompleted;
   final WidgetBuilder? screenCapturedBuilder;
+  final KeypadKeyBuilder? keyBuilder;
 
   const SecureScrambleKeypad({
     super.key,
@@ -28,6 +36,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     this.maskSemantics = true,
     this.onCompleted,
     this.screenCapturedBuilder,
+    this.keyBuilder,
   })  : assert(spacing >= 0 && spacing < double.infinity),
         assert(childAspectRatio > 0 && childAspectRatio < double.infinity);
 
@@ -278,6 +287,29 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
     final disabled =
         state.isLocked || state.isScreenCaptured || widget.onCompleted == null;
+
+    final builder = widget.keyBuilder;
+
+    if (builder != null) {
+      void onTap() {
+        if (disabled) return;
+        _handleDigit(digit);
+      }
+
+      final child = builder(context, digit, onTap, disabled);
+
+      if (!widget.maskSemantics) return child;
+
+      return Semantics(
+        container: true,
+        button: true,
+        enabled: !disabled,
+        label: 'Keypad key',
+        excludeSemantics: true,
+        onTap: disabled ? null : onTap,
+        child: child,
+      );
+    }
 
     return DefaultKeyButton(
       digit: digit,

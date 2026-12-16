@@ -2,14 +2,14 @@
 
 ## Current progress
 
-Keypad progress reviewed 16 December 2026 against local `main` at `c135de5`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 16 December 2026 against local `main` at `eceaab2`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
-| 4. Headless keypad UI | Capture confirmation passed at `c135de5`. The default privacy shield and custom builder are next. |
+| 4. Headless keypad UI | Default and custom capture shields passed at `eceaab2`. Lesson 20.8 adds `keyBuilder` next. |
 | 5. Example, CI, and release | Pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
@@ -100,7 +100,9 @@ Lesson 20.7.4 passed its planned tests at `b44c540` on December 16. Analysis of 
 
 Lesson 20.7.5a passed at `7806e34` on December 16. Analysis of `lib/` and `test/`, 54 widget tests and all 141 package tests passed. SecureScrambleKeypad reached 148/154 lines and 52/64 branches. KeypadController retained 106/106 lines and 54/54 branches. Unexpected stream completion and stale input are covered. A separate regression check reproduced a delayed positive query overriding a live stop event.
 
-Lesson 20.7.5b passed at `c135de5` on December 16. A conflicting positive result triggers one confirmation while the grid stays hidden. Analysis of `lib/` and `test/`, 57 widget tests and all 144 package tests passed. SecureScrambleKeypad reached 155/161 lines and 54/67 branches. KeypadController retained 106/106 lines and 54/54 branches. Five temporary checks passed for errors, opt-out, disposal and controller replacement during confirmation. Lesson 20.7.5c will add the privacy shield. The Phase 2 physical-device release gate remains unmet.
+Lesson 20.7.5b passed at `c135de5` on December 16. A conflicting positive result triggers one confirmation while the grid stays hidden. Analysis of `lib/` and `test/`, 57 widget tests and all 144 package tests passed. SecureScrambleKeypad reached 155/161 lines and 54/67 branches. KeypadController retained 106/106 lines and 54/54 branches. Five temporary checks passed for errors, opt-out, disposal and controller replacement during confirmation.
+
+Lesson 20.7.5c passed. At `eceaab2` on December 16, Flutter 3.47.9 analysis of `lib/` and `test/` passed in the actual checkout. All 58 widget tests and 145 package tests passed. The capture tests pump before checking restoration and cover both shield variants. LCOV recorded 145/167 package branches, including 56/69 for SecureScrambleKeypad and 54/54 for KeypadController. SecureScrambleKeypad covered 161/167 lines and KeypadController covered 106/106. No Material or Cupertino imports were found in `lib/`. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
@@ -354,7 +356,7 @@ secure_scramble_keypad/
   - [x] Request `enableScreenProtection()` on mount and when platform security becomes enabled.
   - [x] Query `isScreenCaptured()` before displaying the protected keypad.
   - [x] Subscribe to `onScreenCaptureChanged` when `enablePlatformSecurity` is true.
-  - [ ] On capture detection (`true`), wipe PIN buffer, lock input, and render default shield or `screenCapturedBuilder`.
+  - [x] On capture detection (`true`), wipe PIN buffer, lock input, and render default shield or `screenCapturedBuilder`.
   - [x] Balance each successful enable with `disableScreenProtection()` on disposal or opt-out, including delayed completions.
   - [x] Cancel the capture subscription on disposal or opt-out.
   - [ ] Expose `keyBuilder`, `backspaceBuilder`, `leftActionBuilder`, `spacing`, `childAspectRatio`, and `enableHaptics`.

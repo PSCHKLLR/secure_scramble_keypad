@@ -95,6 +95,7 @@ Widget buildKeypadApp(
   KeypadController controller, {
   FutureOr<void> Function(String)? onCompleted,
   WidgetBuilder? screenCapturedBuilder,
+  KeypadKeyBuilder? keyBuilder,
   bool scrambleAfterEveryTap = false,
   bool enablePlatformSecurity = false,
   KeypadLifecycleClearPolicy lifecycleClearPolicy =
@@ -112,9 +113,24 @@ Widget buildKeypadApp(
           lifecycleClearPolicy: lifecycleClearPolicy,
           enablePlatformSecurity: enablePlatformSecurity,
           screenCapturedBuilder: screenCapturedBuilder,
+          keyBuilder: keyBuilder,
         ),
       ),
     ),
+  );
+}
+
+Widget buildCustomKey(
+  BuildContext context,
+  int digit,
+  VoidCallback onTap,
+  bool isLocked,
+) {
+  return GestureDetector(
+    key: ValueKey('custom-$digit'),
+    behavior: HitTestBehavior.opaque,
+    onTap: isLocked ? null : onTap,
+    child: Center(child: Text('Digit $digit')),
   );
 }
 
@@ -1292,4 +1308,93 @@ void main() {
     expect(find.text('Custom privacy warning'), findsNothing);
     expect(find.byType(DefaultKeyButton), findsNWidgets(10));
   });
+
+  testWidgets('renders custom digit keys', (tester) async {
+  final controller = KeypadController(pinLength: 4);
+  addTearDown(controller.dispose);
+
+  await tester.pumpWidget(buildKeypadApp(
+    controller,
+    keyBuilder: buildCustomKey,
+  ));
+
+  expect(find.byType(DefaultKeyButton), findsNothing);
+
+  for (final digit in controller.value.layout) {
+    expect(find.text('Digit $digit'), findsOneWidget);
+  }
+});
+
+testWidgets('custom keys submit digits in order', (tester) async {
+  final controller = KeypadController(pinLength: 4);
+  addTearDown(controller.dispose);
+
+  String? submitted;
+
+  await tester.pumpWidget(buildKeypadApp(
+    controller,
+    keyBuilder: buildCustomKey,
+    onCompleted: (pin) => submitted = pin,
+    scrambleAfterEveryTap: true,
+  ));
+
+    for (final digit in [0, 4, 8, 2]) {
+    await tester.tap(find.byKey(ValueKey('custom-$digit')));
+    await tester.pump();
+  }
+
+  expect(submitted, '0482');
+  expect(controller.value.enteredLength, 0);
+});
+
+testWidgets('custom keys respect controller lock', (tester) async {
+  final controller = KeypadController(pinLength: 4);
+  addTearDown(controller.dispose);
+  controller.lock();
+
+  await tester.pumpWidget(buildKeypadApp(
+    controller,
+    keyBuilder: buildCustomKey,
+    onCompleted: (_) {},
+  ));
+
+  final key = tester.widget<GestureDetector>(
+    find.byKey(const ValueKey('custom-5')),
+  );
+
+  expect(key.onTap, isNull);
+  expect(controller.value.enteredLength, 0);
+});
+
+testWidgets('custom keys mask digit semantics', (tester) async {
+  final controller = KeypadController(pinLength: 4);
+  addTearDown(controller.dispose);
+
+  await tester.pumpWidget(buildKeypadApp(
+    controller,
+    keyBuilder: buildCustomKey,
+    onCompleted: (_) {},
+  ));
+
+  expect(find.bySemanticsLabel('Keypad key'), findsNWidgets(10));
+  expect(find.bySemanticsLabel('Digit 5'), findsNothing);
+});
+
+testWidgets('capture hides custom keys', (tester) async {
+  final controller = KeypadController(pinLength: 4);
+  addTearDown(controller.dispose);
+
+  await tester.pumpWidget(buildKeypadApp(
+    controller,
+    keyBuilder: buildCustomKey,
+  ));
+
+  expect(find.text('Digit 5'), findsOneWidget);
+
+  controller.handleScreenCaptureChanged(true);
+  await tester.pump();
+
+  expect(find.text('Digit 5'), findsNothing);
+  expect(find.bySemanticsLabel('Keypad key'), findsNothing);
+});
 }

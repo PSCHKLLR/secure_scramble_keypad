@@ -3,7 +3,7 @@
 - **Last updated:** December 16, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 4 — Headless keypad UI
 - **Current lesson:** Lesson 20 — Keypad grid and controller integration
-- **Current sub-lesson:** 20.7.5c — Default privacy shield and optional `screenCapturedBuilder` implemented locally. Test ordering fix and checkout verification pending.
+- **Current sub-lesson:** 20.8 — Custom digit rendering with `keyBuilder`. Awaiting maintainer implementation and tests.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -36,6 +36,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 20.7.4 — Live capture subscription | At `b44c540`, analysis of `lib/` and `test/`, 52 widget tests and all 139 package tests passed. The fake platform covered capture transitions, cancellation, resubscription, a stale negative query and stream errors. Additional checks exposed the monitoring gaps below. |
 | Lesson 20.7.5a — Monitoring failure handling | At `7806e34`, analysis of `lib/` and `test/`, all 54 widget tests and all 141 package tests passed. Closing the stream clears the PIN and hides the grid. A saved tap callback cannot add a digit after failure. The unsupported platform test verifies the fallback. A separate check confirmed that repeated errors followed by closure produce one report. |
 | Lesson 20.7.5b — Conflicting capture results | At `c135de5`, analysis of `lib/` and `test/`, all 57 widget tests and all 144 package tests passed. The three new cases cover both confirmation results and capture restarting during confirmation. Five additional temporary checks passed for monitoring and query errors, opt-out, disposal and controller replacement while the confirmation was pending. |
+| Lesson 20.7.5c — Privacy shield | At `eceaab2` on December 16, Flutter 3.47.9 analysis of `lib/` and `test/` passed in the actual checkout. All 58 widget tests and 145 package tests passed. The capture tests pump before checking restoration and cover both shield variants. LCOV recorded 145/167 package branches, including 56/69 for SecureScrambleKeypad and 54/54 for KeypadController. |
 
 ## Current and pending lessons
 
@@ -44,7 +45,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 4 — Headless keypad UI | Capture confirmation passed Lesson 20.7.5b. The privacy shield is next. Other custom builders and haptics remain pending. |
+| Phase 4 — Headless keypad UI | The privacy shield passed Lesson 20.7.5c. Digit, backspace and left action builders and haptics remain pending. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
@@ -61,4 +62,6 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Finish Lesson 20.7.5c. In `hides keypad during capture`, move `await tester.pump()` immediately after ending capture and before checking that the warning disappeared. With only this test change, an isolated copy passed analysis of `lib/` and `test/`, all 58 widget tests and all 145 package tests. Verify the checkout after applying the correction. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
+Lesson 20.8 adds optional `keyBuilder` support while preserving default buttons, guarded input, semantics masking and capture handling. Review the maintainer’s implementation and tests before moving on. Use `/Users/ridwan/flutter/bin/flutter` with the current package configuration. The Homebrew 3.50.0 runner mixed SDKs and failed during compilation, so 3.50 compatibility remains unverified.
+
+Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
