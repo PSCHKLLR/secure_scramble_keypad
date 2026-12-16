@@ -60,6 +60,8 @@ abstract class SecureScrambleKeypadPlatform extends PlatformInterface {
     );
   }
 
+  bool get expectsCaptureEvents => true;
+
   /// A broadcast stream emitting `true` when screen recording or mirroring
   /// starts and `false` when it stops.
   Stream<bool> get onScreenCaptureChanged {

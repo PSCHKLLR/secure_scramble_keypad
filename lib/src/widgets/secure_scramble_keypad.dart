@@ -58,7 +58,13 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     );
   }
 
+  bool get _waitingForProtection =>
+      widget.enablePlatformSecurity &&
+      (_activePlatform == null || !_captureReady || _captureStreamFailed);
+
   Future<void> _handleDigit(int digit) async {
+    if (!mounted || _waitingForProtection) return;
+
     final controller = widget.controller;
     final callback = widget.onCompleted;
 
@@ -130,7 +136,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     });
   }
 
-  void _handleCapturEvent(bool captured) {
+  void _handleCaptureEvent(bool captured) {
     if (!mounted || _activePlatform == null) return;
     if (_captureStreamFailed) return;
 
@@ -140,14 +146,15 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   }
 
   void _handleCaptureError(Object error, StackTrace stack) {
-    if (!mounted || _activePlatform == null) return;
+    if (!mounted || _activePlatform == null || _captureStreamFailed) return;
 
     _captureRevision++;
-    widget.controller.clear();
 
     setState(
       () => _captureStreamFailed = true,
     );
+
+    widget.controller.clear();
 
     FlutterError.reportError(FlutterErrorDetails(
       exception: error,
@@ -157,9 +164,16 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   }
 
   void _subscribeToCapture(SecureScrambleKeypadPlatform platform) {
+    if (!platform.expectsCaptureEvents) return;
     try {
-      _captureSubscription = platform.onScreenCaptureChanged
-          .listen(_handleCapturEvent, onError: _handleCaptureError);
+      _captureSubscription = platform.onScreenCaptureChanged.listen(
+        _handleCaptureEvent,
+        onError: _handleCaptureError,
+        onDone: () => _handleCaptureError(
+          StateError('Capture monitoring ended unexpectedly.'),
+          StackTrace.current,
+        ),
+      );
     } catch (error, stack) {
       _handleCaptureError(error, stack);
     }
@@ -350,10 +364,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
   @override
   Widget build(BuildContext context) {
-    if (widget.enablePlatformSecurity &&
-        (_activePlatform == null || !_captureReady || _captureStreamFailed)) {
-      return const SizedBox.shrink();
-    }
+    if (_waitingForProtection) return const SizedBox.shrink();
 
     return ListenableBuilder(
       listenable: widget.controller,

@@ -116,7 +116,7 @@ void main() {
       addTearDown(() {
         debugDefaultTargetPlatformOverride = null;
       });
-
+      expect(platform.expectsCaptureEvents, isFalse);
       await expectLater(platform.onScreenCaptureChanged, emitsDone);
     });
   });

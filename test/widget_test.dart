@@ -44,7 +44,11 @@ class FakeProtectionPlatform extends SecureScrambleKeypadPlatform {
 FakeProtectionPlatform installFakePlatform() {
   final original = SecureScrambleKeypadPlatform.instance;
   final fake = FakeProtectionPlatform();
-  addTearDown(() => fake.captureEvents.close());
+  addTearDown(() async {
+    if (!fake.captureEvents.isClosed) {
+      await fake.captureEvents.close();
+    }
+  });
 
   SecureScrambleKeypadPlatform.instance = fake;
 
@@ -1115,5 +1119,62 @@ void main() {
 
     expect(controller.value.enteredLength, 0);
     expect(find.byType(DefaultKeyButton), findsNothing);
+  });
+
+  testWidgets('clears PIN when capture stream ends', (tester) async {
+    final platform = installFakePlatform();
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      enablePlatformSecurity: true,
+      onCompleted: (_) {},
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('5'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 1);
+
+    unawaited(platform.captureEvents.close());
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isA<StateError>());
+    expect(controller.value.enteredLength, 0);
+    expect(find.byType(DefaultKeyButton), findsNothing);
+  });
+
+  testWidgets('rejects stale taps after monitoring fails', (tester) async {
+    final platform = installFakePlatform();
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      enablePlatformSecurity: true,
+      onCompleted: (_) {},
+    ));
+    await tester.pumpAndSettle();
+
+    final button = tester.widget<DefaultKeyButton>(
+      find.byType(DefaultKeyButton).first,
+    );
+
+    final staleTap = button.onTap!;
+
+    platform.captureEvents.addError(StateError('Unavailable'));
+    await tester.pump();
+
+    expect(tester.takeException(), isA<StateError>());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DefaultKeyButton), findsNothing);
+
+    staleTap();
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 0);
   });
 }
