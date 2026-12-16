@@ -3,7 +3,7 @@
 - **Last updated:** December 15, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 4 — Headless keypad UI
 - **Current lesson:** Lesson 20 — Keypad grid and controller integration
-- **Current sub-lesson:** 20.7.3 — Initial capture query implemented locally. Rendering guard correction and checkout verification pending.
+- **Current sub-lesson:** 20.7.4 — Subscribe to live capture changes and cancel on opt-out or disposal. Pending implementation.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -32,6 +32,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 20.6 — Lifecycle observation | At `34c7df0`, analysis of `lib/` and `test/`, all 38 widget tests and all 125 package tests passed. The five new tests cover the three lifecycle policies and observer removal. The widget declares `onBackground` as its default. |
 | Lesson 20.7.1 — Protection tests (red) | On December 15, the working tree based on `34c7df0` passed analysis of `lib/` and `test/`. All 38 existing widget tests and the new lifecycle default check passed. Both protection tests failed at their first mount assertions with empty call lists, as expected. Rebuild and disposal assertions have yet to run. |
 | Lesson 20.7.2 — Native protection requests | At `ba23a87`, analysis of `lib/` and `test/`, all 43 widget tests and all 130 package tests passed. Both red tests now pass. Opt-out, configuration changes and delayed enable after disposal are covered. Four temporary fake-platform checks also passed for overlapping enables in both completion orders and error reporting on enable and disable. |
+| Lesson 20.7.3 — Initial capture query | At `8e0a91f`, the corrected rendering guard passed analysis of `lib/` and `test/`, all 47 widget tests and all 134 package tests. Active capture, delayed queries, disposal and controller replacement are covered. Three separate temporary checks passed for a current query error, a stale error after opt-out and a stale result after re-enabling. |
 
 ## Current and pending lessons
 
@@ -40,7 +41,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 4 — Headless keypad UI | Widget protection requests passed Lesson 20.7.2 with a fake platform. Initial capture state is next. Live events, the shield, customization and haptics remain pending. |
+| Phase 4 — Headless keypad UI | Initial capture queries passed Lesson 20.7.3 with a fake platform. Live events and cancellation are next. The shield, customization and haptics remain pending. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
@@ -57,4 +58,4 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Finish Lesson 20.7.3. In `_SecureScrambleKeypadState.build()`, group both readiness checks under `enablePlatformSecurity`. The local lifecycle test failed to find digit 5 before the pause event. With only the grouping corrected in a temporary copy, analysis of `lib/` and `test/`, all 47 widget tests and all 134 package tests passed. Verify the correction in the checkout before advancing. Live events follow separately. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
+Implement Lesson 20.7.4. Subscribe before starting the capture query, keep one listener per protected keypad, and forward live changes to the current controller. Verify that a late query cannot undo a live capture event. Test cancellation on opt-out and disposal, re-enabling, and stream errors. Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.

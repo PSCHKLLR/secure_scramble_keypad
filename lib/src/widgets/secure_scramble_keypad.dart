@@ -39,6 +39,9 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   SecureScrambleKeypadPlatform? _activePlatform;
   int _protectionVersion = 0;
   bool _captureReady = false;
+  StreamSubscription<bool>? _captureSubscription;
+  int _captureRevision = 0;
+  bool _captureStreamFailed = false;
 
   @override
   void initState() {
@@ -99,6 +102,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     int version,
   ) async {
     _captureReady = false;
+    final revision = _captureRevision;
 
     final bool captured;
 
@@ -117,11 +121,48 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
     if (!mounted || version != _protectionVersion) return;
 
-    widget.controller.handleScreenCaptureChanged(captured);
+    if (revision == _captureRevision || captured) {
+      widget.controller.handleScreenCaptureChanged(captured);
+    }
 
     setState(() {
       _captureReady = true;
     });
+  }
+
+  void _handleCapturEvent(bool captured) {
+    if (!mounted || _activePlatform == null) return;
+    if (_captureStreamFailed) return;
+
+    _captureRevision++;
+
+    widget.controller.handleScreenCaptureChanged(captured);
+  }
+
+  void _handleCaptureError(Object error, StackTrace stack) {
+    if (!mounted || _activePlatform == null) return;
+
+    _captureRevision++;
+    widget.controller.clear();
+
+    setState(
+      () => _captureStreamFailed = true,
+    );
+
+    FlutterError.reportError(FlutterErrorDetails(
+      exception: error,
+      stack: stack,
+      library: 'secure_scramble_keypad',
+    ));
+  }
+
+  void _subscribeToCapture(SecureScrambleKeypadPlatform platform) {
+    try {
+      _captureSubscription = platform.onScreenCaptureChanged
+          .listen(_handleCapturEvent, onError: _handleCaptureError);
+    } catch (error, stack) {
+      _handleCaptureError(error, stack);
+    }
   }
 
   Future<void> _disabledProtection(
@@ -158,7 +199,26 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     }
 
     _activePlatform = platform;
+
+    _subscribeToCapture(platform);
+
     await _queryCapture(platform, version);
+  }
+
+  Future<void> _cancelCaptureSubscription() async {
+    final subscription = _captureSubscription;
+    _captureSubscription = null;
+
+    if (subscription == null) return;
+    try {
+      await subscription.cancel();
+    } catch (error, stack) {
+      FlutterError.reportError(FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'secure_scramble_keypad',
+      ));
+    }
   }
 
   void _updateProtection(bool enabled) {
@@ -167,6 +227,8 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
     _activePlatform = null;
     _captureReady = false;
+    _captureStreamFailed = false;
+    unawaited(_cancelCaptureSubscription());
 
     if (previous != null) unawaited(_disabledProtection(previous));
 
@@ -289,7 +351,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   @override
   Widget build(BuildContext context) {
     if (widget.enablePlatformSecurity &&
-        (_activePlatform == null || !_captureReady)) {
+        (_activePlatform == null || !_captureReady || _captureStreamFailed)) {
       return const SizedBox.shrink();
     }
 
