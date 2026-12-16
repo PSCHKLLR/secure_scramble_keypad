@@ -94,6 +94,7 @@ Widget buildFeedbackButton(int digit) {
 Widget buildKeypadApp(
   KeypadController controller, {
   FutureOr<void> Function(String)? onCompleted,
+  WidgetBuilder? screenCapturedBuilder,
   bool scrambleAfterEveryTap = false,
   bool enablePlatformSecurity = false,
   KeypadLifecycleClearPolicy lifecycleClearPolicy =
@@ -110,6 +111,7 @@ Widget buildKeypadApp(
           scrambleAfterEveryTap: scrambleAfterEveryTap,
           lifecycleClearPolicy: lifecycleClearPolicy,
           enablePlatformSecurity: enablePlatformSecurity,
+          screenCapturedBuilder: screenCapturedBuilder,
         ),
       ),
     ),
@@ -338,9 +340,20 @@ void main() {
 
     expect(find.byType(DefaultKeyButton), findsNothing);
     expect(find.bySemanticsLabel('Backspace'), findsNothing);
+    expect(find.bySemanticsLabel('Keypad key'), findsNothing);
+
+    expect(
+      find.text('Screen capture detected. Keypad hidden for your security.'),
+      findsOneWidget,
+    );
 
     controller.handleScreenCaptureChanged(false);
     await tester.pump();
+
+    expect(
+      find.text('Screen capture detected. Keypad hidden for your security.'),
+      findsNothing,
+    );
 
     expect(find.byType(DefaultKeyButton), findsNWidgets(10));
   });
@@ -900,6 +913,10 @@ void main() {
     expect(controller.value.isLocked, isTrue);
     expect(controller.value.enteredLength, 0);
     expect(find.byType(DefaultKeyButton), findsNothing);
+    expect(
+      find.text('Screen capture detected. Keypad hidden for your security.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('hides keypad until capture query completes', (tester) async {
@@ -917,6 +934,10 @@ void main() {
     expect(platform.captureQueries, 1);
     expect(find.byType(DefaultKeyButton), findsNothing);
 
+    expect(
+      find.text('Screen capture detected. Keypad hidden for your security.'),
+      findsNothing,
+    );
     platform.captureGate!.complete(false);
     await tester.pumpAndSettle();
 
@@ -1240,4 +1261,35 @@ void main() {
       },
     );
   }
+
+  testWidgets('renders custom capture shield', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      screenCapturedBuilder: (context) {
+        return const Text('Custom privacy warning');
+      },
+    ));
+
+    expect(find.text('Custom privacy warning'), findsNothing);
+
+    controller.handleScreenCaptureChanged(true);
+    await tester.pump();
+
+    expect(find.text('Custom privacy warning'), findsOneWidget);
+    expect(find.byType(DefaultKeyButton), findsNothing);
+
+    expect(
+      find.text('Screen capture detected. Keypad hidden for your security.'),
+      findsNothing,
+    );
+
+    controller.handleScreenCaptureChanged(false);
+    await tester.pump();
+
+    expect(find.text('Custom privacy warning'), findsNothing);
+    expect(find.byType(DefaultKeyButton), findsNWidgets(10));
+  });
 }

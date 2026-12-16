@@ -14,6 +14,7 @@ class SecureScrambleKeypad extends StatefulWidget {
   final KeypadLifecycleClearPolicy lifecycleClearPolicy;
   final bool maskSemantics;
   final FutureOr<void> Function(String)? onCompleted;
+  final WidgetBuilder? screenCapturedBuilder;
 
   const SecureScrambleKeypad({
     super.key,
@@ -26,6 +27,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     this.lifecycleClearPolicy = KeypadLifecycleClearPolicy.onBackground,
     this.maskSemantics = true,
     this.onCompleted,
+    this.screenCapturedBuilder,
   })  : assert(spacing >= 0 && spacing < double.infinity),
         assert(childAspectRatio > 0 && childAspectRatio < double.infinity);
 
@@ -332,6 +334,33 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     ];
   }
 
+  Widget _buildDefaultCaptureShield() {
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.all(24),
+        child: Text(
+          'Screen capture detected. Keypad hidden for your security.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFF111827),
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            decoration: TextDecoration.none,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCaptureShield(BuildContext context) {
+    final builder = widget.screenCapturedBuilder;
+
+    return Semantics(
+      liveRegion: true,
+      child: builder?.call(context) ?? _buildDefaultCaptureShield(),
+    );
+  }
+
   Widget _buildGrid(List<int> layout) {
     return GridView.count(
       crossAxisCount: 3,
@@ -383,7 +412,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
         final state = widget.controller.value;
 
         return state.isScreenCaptured
-            ? const SizedBox.shrink()
+            ? _buildCaptureShield(context)
             : _buildGrid(state.layout);
       },
     );
