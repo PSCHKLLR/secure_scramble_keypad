@@ -108,14 +108,25 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     int version,
   ) async {
     _captureReady = false;
-    final revision = _captureRevision;
+    var revision = _captureRevision;
 
-    final bool captured;
+    bool isCurrent() =>
+        mounted && version == _protectionVersion && !_captureStreamFailed;
+
+    bool captured;
 
     try {
       captured = await platform.isScreenCaptured();
+      if (!isCurrent()) return;
+
+      if (revision != _captureRevision &&
+          captured &&
+          !widget.controller.value.isScreenCaptured) {
+        revision = _captureRevision;
+        captured = await platform.isScreenCaptured();
+      }
     } catch (error, stack) {
-      if (!mounted || version != _protectionVersion) return;
+      if (!isCurrent()) return;
 
       FlutterError.reportError(FlutterErrorDetails(
         exception: error,
@@ -125,7 +136,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       return;
     }
 
-    if (!mounted || version != _protectionVersion) return;
+    if (!isCurrent()) return;
 
     if (revision == _captureRevision || captured) {
       widget.controller.handleScreenCaptureChanged(captured);

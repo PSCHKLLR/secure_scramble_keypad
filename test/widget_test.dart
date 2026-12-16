@@ -1177,4 +1177,67 @@ void main() {
 
     expect(controller.value.enteredLength, 0);
   });
+
+  for (final (confirmed, restarted) in [
+    (false, false),
+    (true, false),
+    (false, true),
+  ]) {
+    testWidgets(
+      'late positive, confirmed=$confirmed restarted=$restarted',
+      (tester) async {
+        final platform = installFakePlatform();
+        final first = Completer<bool>();
+        platform.captureGate = first;
+
+        final controller = KeypadController(pinLength: 4);
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          buildKeypadApp(controller, enablePlatformSecurity: true),
+        );
+
+        await tester.pump();
+        expect(platform.captureQueries, 1);
+
+        platform.captureEvents.add(true);
+        await tester.pump();
+
+        expect(controller.value.isScreenCaptured, isTrue);
+
+        platform.captureEvents.add(false);
+        await tester.pump();
+
+        expect(controller.value.isScreenCaptured, isFalse);
+
+        final second = Completer<bool>();
+        platform.captureGate = second;
+
+        first.complete(true);
+        await tester.pump();
+
+        expect(platform.captureQueries, 2);
+        expect(find.byType(DefaultKeyButton), findsNothing);
+
+        if (restarted) {
+          platform.captureEvents.add(true);
+          await tester.pump();
+        }
+
+        second.complete(confirmed);
+        await tester.pumpAndSettle();
+
+        final blocked = confirmed || restarted;
+
+        expect(controller.value.isScreenCaptured, blocked);
+        expect(controller.value.isLocked, blocked);
+        expect(platform.captureQueries, 2);
+
+        expect(
+          find.byType(DefaultKeyButton),
+          findsNWidgets(blocked ? 0 : 10),
+        );
+      },
+    );
+  }
 }

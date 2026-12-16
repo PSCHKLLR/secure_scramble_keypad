@@ -2,14 +2,14 @@
 
 ## Current progress
 
-Keypad progress reviewed 16 December 2026 against local `main` at `b44c540`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 16 December 2026 against local `main` at `7806e34`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
-| 4. Headless keypad UI | Live capture and cancellation tests passed at `b44c540`. Stream termination, stale input and conflicting query results need follow-up before the privacy shield. |
+| 4. Headless keypad UI | Stream termination and stale input tests passed at `7806e34`. Conflicting capture results are next, followed by the privacy shield. |
 | 5. Example, CI, and release | Pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
@@ -96,7 +96,9 @@ Lesson 20.7.2 passed at `ba23a87` on December 15. Analysis of `lib/` and `test/`
 
 Lesson 20.7.3 passed at `8e0a91f` on December 15. Analysis of `lib/` and `test/`, all 47 widget tests and all 134 package tests passed. SecureScrambleKeypad reached 116/120 lines and 40/46 branches. KeypadController retained 106/106 lines and 54/54 branches. Three additional temporary fake-platform checks passed for query failures and stale results. Native verification remained pending.
 
-Lesson 20.7.4 passed its planned tests at `b44c540` on December 16. Analysis of `lib/` and `test/`, all 52 widget tests and all 139 package tests passed. SecureScrambleKeypad reached 140/146 lines and 49/60 branches. Additional fake-platform checks reproduced unexpected stream completion leaving input visible, a saved digit callback accepting input after a monitoring error and a stale positive query restoring capture after a stop event. These require follow-up in Lesson 20.7.5. The Phase 2 physical-device release gate remains unmet.
+Lesson 20.7.4 passed its planned tests at `b44c540` on December 16. Analysis of `lib/` and `test/`, all 52 widget tests and all 139 package tests passed. SecureScrambleKeypad reached 140/146 lines and 49/60 branches. Additional fake-platform checks reproduced unexpected stream completion leaving input visible, a saved digit callback accepting input after a monitoring error and a stale positive query restoring capture after a stop event.
+
+Lesson 20.7.5a passed at `7806e34` on December 16. Analysis of `lib/` and `test/`, 54 widget tests and all 141 package tests passed. SecureScrambleKeypad reached 148/154 lines and 52/64 branches. KeypadController retained 106/106 lines and 54/54 branches. Unexpected stream completion and stale input are covered. A separate regression check reproduced a delayed positive query overriding a live stop event. Lesson 20.7.5b addresses this conflict. The Phase 2 physical-device release gate remains unmet.
 
 ---
 
