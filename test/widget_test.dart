@@ -97,6 +97,7 @@ Widget buildKeypadApp(
   WidgetBuilder? screenCapturedBuilder,
   KeypadKeyBuilder? keyBuilder,
   KeypadBackspaceBuilder? backspaceBuilder,
+  WidgetBuilder? leftActionBuilder,
   bool scrambleAfterEveryTap = false,
   bool enablePlatformSecurity = false,
   KeypadLifecycleClearPolicy lifecycleClearPolicy =
@@ -116,6 +117,7 @@ Widget buildKeypadApp(
           screenCapturedBuilder: screenCapturedBuilder,
           keyBuilder: keyBuilder,
           backspaceBuilder: backspaceBuilder,
+          leftActionBuilder: leftActionBuilder,
         ),
       ),
     ),
@@ -1620,4 +1622,115 @@ void main() {
       expect(controller.value.enteredLength, 0);
     });
   }
+
+  testWidgets('places custom action in bottom left', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      leftActionBuilder: (_) => const Center(
+        child: Text('Help'),
+      ),
+    ));
+
+    expect(find.text('Help'), findsOneWidget);
+    expect(find.byType(DefaultKeyButton), findsNWidgets(10));
+
+    final layout = controller.value.layout;
+
+    final action = tester.getCenter(find.text('Help'));
+    final topLeft = tester.getCenter(find.text('${layout.first}'));
+    final bottomCenter = tester.getCenter(find.text('${layout.last}'));
+
+    expect(action.dx, closeTo(topLeft.dx, 0.01));
+    expect(action.dy, closeTo(bottomCenter.dy, 0.01));
+    expect(action.dx, lessThan(bottomCenter.dx));
+  });
+
+  testWidgets('left action preserves entered PIN', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    var calls = 0;
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (_) {},
+      leftActionBuilder: (_) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => calls++,
+        child: const Center(child: Text('Help')),
+      ),
+    ));
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    final layout = controller.value.layout;
+
+    await tester.tap(find.text('Help'));
+    await tester.pump();
+
+    expect(calls, 1);
+    expect(controller.value.enteredLength, 1);
+    expect(controller.value.layout, same(layout));
+  });
+
+  testWidgets('capture hides left action', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      leftActionBuilder: (_) => const Center(
+        child: Text('Help'),
+      ),
+    ));
+
+    expect(find.text('Help'), findsOneWidget);
+
+    controller.handleScreenCaptureChanged(true);
+    await tester.pump();
+
+    expect(find.text('Help'), findsNothing);
+    expect(find.bySemanticsLabel('Help'), findsNothing);
+
+    controller.handleScreenCaptureChanged(false);
+    await tester.pump();
+
+    expect(find.text('Help'), findsOneWidget);
+  });
+
+  testWidgets('delays left action until capture query completes',
+      (tester) async {
+    final platform = installFakePlatform();
+    platform.captureGate = Completer<bool>();
+
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    var builds = 0;
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      enablePlatformSecurity: true,
+      leftActionBuilder: (_) {
+        builds++;
+        return const Center(child: Text('Help'));
+      },
+    ));
+
+    await tester.pump();
+
+    expect(platform.captureQueries, 1);
+    expect(builds, 0);
+    expect(find.text('Help'), findsNothing);
+
+    platform.captureGate!.complete(false);
+    await tester.pumpAndSettle();
+
+    expect(builds, greaterThan(0));
+    expect(find.text('Help'), findsOneWidget);
+  });
 }

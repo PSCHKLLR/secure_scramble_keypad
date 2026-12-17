@@ -29,22 +29,24 @@ class SecureScrambleKeypad extends StatefulWidget {
   final WidgetBuilder? screenCapturedBuilder;
   final KeypadKeyBuilder? keyBuilder;
   final KeypadBackspaceBuilder? backspaceBuilder;
+  final WidgetBuilder? leftActionBuilder;
 
-  const SecureScrambleKeypad({
-    super.key,
-    required this.controller,
-    this.spacing = 8,
-    this.childAspectRatio = 1,
-    this.enableVisualTapFeedback = false,
-    this.scrambleAfterEveryTap = false,
-    this.enablePlatformSecurity = true,
-    this.lifecycleClearPolicy = KeypadLifecycleClearPolicy.onBackground,
-    this.maskSemantics = true,
-    this.onCompleted,
-    this.screenCapturedBuilder,
-    this.keyBuilder,
-    this.backspaceBuilder,
-  })  : assert(spacing >= 0 && spacing < double.infinity),
+  const SecureScrambleKeypad(
+      {super.key,
+      required this.controller,
+      this.spacing = 8,
+      this.childAspectRatio = 1,
+      this.enableVisualTapFeedback = false,
+      this.scrambleAfterEveryTap = false,
+      this.enablePlatformSecurity = true,
+      this.lifecycleClearPolicy = KeypadLifecycleClearPolicy.onBackground,
+      this.maskSemantics = true,
+      this.onCompleted,
+      this.screenCapturedBuilder,
+      this.keyBuilder,
+      this.backspaceBuilder,
+      this.leftActionBuilder})
+      : assert(spacing >= 0 && spacing < double.infinity),
         assert(childAspectRatio > 0 && childAspectRatio < double.infinity);
 
   @override
@@ -390,7 +392,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   List<Widget> _buildKeys(List<int> layout) {
     return [
       for (final digit in layout.take(9)) _buildDigit(digit),
-      const SizedBox.shrink(),
+      widget.leftActionBuilder?.call(context) ?? const SizedBox.shrink(),
       _buildDigit(layout.last),
       _buildBackspace()
     ];

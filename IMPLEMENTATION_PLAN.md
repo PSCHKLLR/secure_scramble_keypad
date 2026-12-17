@@ -2,14 +2,14 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `9eda7a7`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `e0bb5de`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
-| 4. Headless keypad UI | Default and custom digit ownership checks passed at `9eda7a7`. Lesson 20.9 adds `backspaceBuilder` next. |
+| 4. Headless keypad UI | Default and custom backspace checks passed at `e0bb5de`. Lesson 20.10 adds `leftActionBuilder` next. |
 | 5. Example, CI, and release | Pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
@@ -113,6 +113,8 @@ Lesson 20.8.1 reviewed at `3bfb06e` on December 18. Flutter 3.47.9 analysis of `
 Three temporary checks directly invoked a saved `DefaultKeyButton.onTap` after controller replacement, completion handler replacement or switching controllers from A to B and back to A. Each entered one unexpected digit. The default callback bypassed the version check.
 
 Lesson 20.8.1 passed at `9eda7a7` on December 18. Default and custom keys now share the guarded callback. All six cases reject saved taps and accept fresh taps. Flutter 3.47.9 analysis of `lib/` and `test/`, formatting of both changed Dart files, 69 widget tests, 156 package tests and ten separate callback checks passed. LCOV recorded 348/365 lines and 147/170 branches for the package, 169/175 and 58/72 for SecureScrambleKeypad, and 106/106 and 54/54 for KeypadController. No Material or Cupertino imports were found in `lib/`. The Phase 2 physical-device gate remains unmet.
+
+Lesson 20.9 passed at `e0bb5de` on December 18. Flutter 3.47.9 analysis of `lib/` and `test/`, formatting of both changed Dart files, 75 widget tests and all 162 package tests passed. LCOV recorded 355/372 lines and 150/174 branches across the package, 176/182 and 61/76 for SecureScrambleKeypad, and 106/106 and 54/54 for KeypadController. Both backspace variants passed ten additional saved callback checks covering controller replacement, switching back to the original controller, lock, disposal and pending protection. No Material or Cupertino imports were found in `lib/`. Physical-device checks remain skipped and the Phase 2 gate remains unmet.
 
 ---
 
@@ -370,7 +372,8 @@ secure_scramble_keypad/
   - [x] Balance each successful enable with `disableScreenProtection()` on disposal or opt-out, including delayed completions.
   - [x] Cancel the capture subscription on disposal or opt-out.
   - [x] Expose `keyBuilder`, `spacing` and `childAspectRatio`.
-  - [ ] Expose `backspaceBuilder`, `leftActionBuilder` and `enableHaptics`.
+  - [x] Expose `backspaceBuilder`.
+  - [ ] Expose `leftActionBuilder` and `enableHaptics`.
 - [ ] Write `test/widget_test.dart` mounted inside a bare `WidgetsApp` (no `MaterialApp`) covering rendering, scrambling after tap, locked state, lifecycle policies (`onBackground` vs. `onInactive`), screen-capture shield toggling, and custom builders.
 - **Exit Gate:** All widget tests pass inside bare `WidgetsApp`; static check confirms zero Material/Cupertino imports in `lib/`.
 
