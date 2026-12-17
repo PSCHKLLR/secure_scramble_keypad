@@ -3,7 +3,7 @@
 - **Last updated:** December 18, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 4 — Headless keypad UI
 - **Current lesson:** Lesson 20 — Keypad grid and controller integration
-- **Current sub-lesson:** 20.11 — Haptics implemented locally on `56a7d95`. Corrections and verification pending.
+- **Current sub-lesson:** 20.12 — Phase 4 final verification. The written exit checks passed. Additional checks found saved callbacks surviving PIN clears.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -41,6 +41,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 20.8.1 — Digit callback ownership | At `3bfb06e`, formatting of both changed Dart files, analysis of `lib/` and `test/`, 66 widget tests and 153 package tests passed. All seven separate custom key checks passed. Three temporary checks invoking a saved `DefaultKeyButton.onTap` each entered one digit after ownership changed. At `9eda7a7` on December 18, both rendering paths use the shared guard. Formatting, analysis of `lib/` and `test/`, all 69 widget tests, all 156 package tests and all ten separate callback checks passed. All six ownership cases reject saved taps and accept fresh ones. |
 | Lesson 20.9 — Custom backspace builder | At `e0bb5de` on December 18, formatting of both changed Dart files, analysis of `lib/` and `test/`, 75 widget tests and all 162 package tests passed. Six new tests cover semantics, corrected submission, disabled states, capture and saved callbacks after handler replacement. Ten separate checks passed across both backspace variants for controller replacement, A to B to A, locking, disposal and pending protection. |
 | Lesson 20.10 — Optional left action | At `56a7d95` on December 18, formatting of both changed Dart files, analysis of `lib/` and `test/`, all 79 widget tests and all 166 package tests passed. Four new tests cover placement, PIN and layout preservation, capture visibility and a delayed query. Five additional checks passed for initial capture, live capture, stream failure, removing the builder and using Help while locked. |
+| Lesson 20.11 — Haptics | At `5be8277` on December 18, formatting of the widget sources and test file, analysis of `lib/` and `test/`, all 86 tests in the widget file and all 173 package tests passed on Flutter 3.47.9. The corrected mounted guard, default of true, documented catches and seven new tests were reviewed. Hardware feedback was not tested. |
 
 ## Current and pending lessons
 
@@ -49,7 +50,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 4 — Headless keypad UI | Lesson 20.11 is in progress. On December 18, analysis reported two empty catches and 81/85 widget tests passed. Four haptic tests recorded no requests. |
+| Phase 4 — Headless keypad UI | At `5be8277`, both normal and randomized widget runs passed, and `lib/` has zero Material/Cupertino imports. Extra checks passed for unmasked labels, missing and delayed haptics and rejected input. Nine temporary cases reproduced stale input after pause, inactivity or a capture cycle. See the plan for details. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
@@ -58,16 +59,17 @@ The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Ma
 
 On December 13, 2026, the maintainer chose to skip all physical-device testing on Android and iOS. The implementation plan's physical-device release gate remains unmet.
 
-- **Phase 1 analysis gate.** At `39ff647`, `flutter analyze --no-pub` reported one unused import in `example/integration_test/plugin_integration_test.dart:12`. The placeholder test has no active assertions.
+- **Phase 1 analysis gate.** Rechecked at `5be8277`, `flutter analyze --no-pub` reported one unused import in `example/integration_test/plugin_integration_test.dart:12`. The placeholder test has no active assertions.
 - **Android physical-device checks — skipped.** Screenshot blocking, host `FLAG_SECURE` preservation, Activity detach and reattach, and Android 15+ recording queries, stream events, and cancellation remain unverified on physical hardware. The plan records a passing debug Kotlin compilation.
 - **iOS physical-device checks — skipped.** App-switcher blur, capture queries and stream events, cancellation, and resubscription remain unverified on physical hardware, including the legacy notification and scene trait paths.
 - **iOS CocoaPods Profile configuration.** The debug Simulator build passed, but CocoaPods still warns that the Runner Profile configuration does not include its generated Profile settings.
+- **Phase 4 review finding.** Retained digit and backspace callbacks can alter a new entry after a privacy clear. Recheck both input paths, no haptic request for stale calls and normal operation for new taps.
 - **Later release gates.** Complete widget and platform integration verification, example flows, CI, supported Flutter version checks, and zero-warning publishing dry run specified in the plan. The December 18, 2026 target remains subject to these gates.
 
 ## Next recommended lesson
 
-Finish Lesson 20.11. Correct the inverted mounted guard, restore the default of true and document the two intentional catches. Check the constructor default independently of the test helper, then rerun analysis, widget tests and package branch coverage. Physical feedback remains unverified.
+Lesson 20.12.1 — Add regressions for saved digit and backspace callbacks across lifecycle and capture clears, then invalidate those callbacks without breaking fresh taps or lifecycle policies that preserve the PIN. Repeat Phase 4 verification before advancing.
 
-Use `/Users/ridwan/flutter/bin/flutter` with the current package configuration. The Homebrew 3.50.0 runner mixed SDKs and failed during compilation, so 3.50 compatibility remains unverified.
+Use `/Users/ridwan/flutter/bin/flutter` with the current package configuration. An isolated copy of the committed package sources and tests resolved offline under Flutter 3.50.0 and passed analysis of `lib/` and `test/` and all 173 package tests. The Flutter 3.27 floor and full example compatibility remain unverified.
 
 Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.

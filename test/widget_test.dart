@@ -1916,4 +1916,72 @@ void main() {
     expect(controller.value.enteredLength, 0);
     expect(tester.takeException(), isNull);
   });
+
+  for (final scenario in ['pause', 'inactive', 'capture']) {
+    testWidgets('rejects saved digit after $scenario clear', (tester) async {
+      final calls = recordHaptics();
+      final platform = installFakePlatform();
+
+      final controller = KeypadController(pinLength: 4);
+      addTearDown(controller.dispose);
+
+      final policy = scenario == 'inactive'
+          ? KeypadLifecycleClearPolicy.onInactive
+          : KeypadLifecycleClearPolicy.onBackground;
+
+      await tester.pumpWidget(buildKeypadApp(
+        controller,
+        onCompleted: (_) {},
+        keyBuilder: buildCustomKey,
+        enablePlatformSecurity: true,
+        lifecycleClearPolicy: policy,
+      ));
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Digit 7'));
+      await tester.pump();
+
+      final finder = find.byKey(const ValueKey('custom-5'));
+
+      final savedTap = tester.widget<GestureDetector>(finder).onTap!;
+
+      expect(controller.value.enteredLength, 1);
+
+      if (scenario == 'capture') {
+        platform.captureEvents.add(true);
+        await tester.pumpAndSettle();
+
+        platform.captureEvents.add(false);
+        await tester.pumpAndSettle();
+      } else {
+        final state = scenario == 'pause'
+            ? AppLifecycleState.paused
+            : AppLifecycleState.inactive;
+
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+
+      expect(controller.value.enteredLength, 0);
+
+      calls.clear();
+      savedTap();
+
+      if (scenario != 'capture') {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+      }
+
+      await tester.pump();
+      expect(controller.value.enteredLength, 0);
+      expect(calls, isEmpty);
+
+      await tester.tap(finder);
+      await tester.pump();
+
+      expect(controller.value.enteredLength, 1);
+      expect(calls, ['HapticFeedbackType.lightImpact']);
+    });
+  }
 }

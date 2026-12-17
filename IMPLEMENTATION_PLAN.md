@@ -2,14 +2,14 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `56a7d95`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `5be8277`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
-| 4. Headless keypad UI | Lesson 20.11 haptics are implemented locally on `56a7d95`. Corrections and verification are pending. |
+| 4. Headless keypad UI | Lesson 20.11 and the written Phase 4 exit checks passed at `5be8277`. The final review identified saved callbacks that outlive lifecycle and capture clears. Follow-up remains open. |
 | 5. Example, CI, and release | Pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
@@ -118,7 +118,13 @@ Lesson 20.9 passed at `e0bb5de` on December 18. Flutter 3.47.9 analysis of `lib/
 
 Lesson 20.10 passed at `56a7d95` on December 18. Flutter 3.47.9 analysis of `lib/` and `test/`, formatting of both changed Dart files, 79 widget tests and 166 package tests passed. LCOV recorded 355/372 lines and 150/174 branches across the package, 176/182 and 61/76 for SecureScrambleKeypad, and 106/106 and 54/54 for KeypadController. Five additional checks passed for initial capture, live capture and restoration, monitoring failure, removing the action and activating Help while locked. No Material or Cupertino imports were found in `lib/`. Physical-device checks remain skipped and the Phase 2 gate remains unmet.
 
-Lesson 20.11 local review on December 18. Analysis of `lib/` and `test/` reported two empty catches. Of 85 widget tests, 81 passed. The inverted mounted guard suppressed feedback in all four failing cases. The test helper also overrides the incorrect constructor default. Package coverage after correction is pending.
+Lesson 20.11 local review on December 18. Analysis of `lib/` and `test/` reported two empty catches. Of 85 widget tests, 81 passed. The inverted mounted guard suppressed feedback in all four failing cases. The test helper also overrode the incorrect constructor default.
+
+Lesson 20.11 passed at `5be8277` on December 18. Flutter 3.47.9 formatting of the widget sources and test file, analysis of `lib/` and `test/`, 86 tests in the widget file and all 173 package tests passed. LCOV recorded 368/385 lines and 156/181 branches across the package, 189/195 and 67/83 for SecureScrambleKeypad, 33/34 and 11/13 for DefaultKeyButton, and 106/106 and 54/54 for KeypadController.
+
+Phase 4 final verification at `5be8277`: the bare WidgetsApp suite also passed with randomized seed 2111. No Material or Cupertino imports were found in `lib/`. An isolated Flutter 3.50.0 copy of the committed package passed analysis of `lib/` and `test/` and all 173 package tests after offline dependency resolution. Full checkout analysis on 3.47.9 still reports one unused import in the example integration test at line 12. The 3.27 floor, physical haptics and the Phase 2 device gate remain unverified.
+
+Five extra checks passed for default and custom unmasked labels, missing and delayed platform feedback, and suppression of feedback for the left action, active capture and replaced handlers. Nine additional checks failed when directly invoking callbacks saved before a pause, an `onInactive` clear or a live capture start/stop cycle. The PIN initially cleared correctly. A saved custom digit then added one digit, and saved default and custom backspace callbacks deleted a fresh digit after restoration. Each action requested one impact. Lesson 20.12.1 should add regressions and invalidate pre-clear callbacks. These checks used simulated events.
 
 ---
 
@@ -367,7 +373,7 @@ secure_scramble_keypad/
 
 ### Phase 4: Headless UI Layer (`widgets.dart` Only) (Days 8–10)
 - [x] Build `DefaultKeyButton` with explicit `TextDecoration.none` typography, configurable `enableVisualTapFeedback` (default `false`), and `maskSemantics` (default `true`).
-- [ ] Build `SecureScrambleKeypad` stateful widget:
+- [x] Build `SecureScrambleKeypad` stateful widget:
   - [x] Hook `WidgetsBindingObserver` respecting `KeypadLifecycleClearPolicy`.
   - [x] Request `enableScreenProtection()` on mount and when platform security becomes enabled.
   - [x] Query `isScreenCaptured()` before displaying the protected keypad.
@@ -378,8 +384,8 @@ secure_scramble_keypad/
   - [x] Expose `keyBuilder`, `spacing` and `childAspectRatio`.
   - [x] Expose `backspaceBuilder`.
   - [x] Expose `leftActionBuilder`.
-  - [ ] Expose `enableHaptics`.
-- [ ] Write `test/widget_test.dart` mounted inside a bare `WidgetsApp` (no `MaterialApp`) covering rendering, scrambling after tap, locked state, lifecycle policies (`onBackground` vs. `onInactive`), screen-capture shield toggling, and custom builders.
+  - [x] Expose `enableHaptics`.
+- [x] Write `test/widget_test.dart` mounted inside a bare `WidgetsApp` (no `MaterialApp`) covering rendering, scrambling after tap, locked state, lifecycle policies (`onBackground` vs. `onInactive`), screen-capture shield toggling, and custom builders.
 - **Exit Gate:** All widget tests pass inside bare `WidgetsApp`; static check confirms zero Material/Cupertino imports in `lib/`.
 
 ### Phase 5: Example App, CI/CD & `pub.dev` Polish (Days 11–14)
