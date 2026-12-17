@@ -96,6 +96,7 @@ Widget buildKeypadApp(
   FutureOr<void> Function(String)? onCompleted,
   WidgetBuilder? screenCapturedBuilder,
   KeypadKeyBuilder? keyBuilder,
+  KeypadBackspaceBuilder? backspaceBuilder,
   bool scrambleAfterEveryTap = false,
   bool enablePlatformSecurity = false,
   KeypadLifecycleClearPolicy lifecycleClearPolicy =
@@ -114,6 +115,7 @@ Widget buildKeypadApp(
           enablePlatformSecurity: enablePlatformSecurity,
           screenCapturedBuilder: screenCapturedBuilder,
           keyBuilder: keyBuilder,
+          backspaceBuilder: backspaceBuilder,
         ),
       ),
     ),
@@ -131,6 +133,20 @@ Widget buildCustomKey(
     behavior: HitTestBehavior.opaque,
     onTap: isLocked ? null : onTap,
     child: Center(child: Text('Digit $digit')),
+  );
+}
+
+Widget buildCustomBackspace(
+  BuildContext context,
+  VoidCallback? onTap,
+) {
+  return GestureDetector(
+    key: const ValueKey('custom-backspace'),
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: const Center(
+      child: Text('Delete'),
+    ),
   );
 }
 
@@ -1457,5 +1473,151 @@ void main() {
         expect(active.value.enteredLength, 1);
       });
     }
+  }
+
+  testWidgets('renders custom backspace', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (_) {},
+      backspaceBuilder: buildCustomBackspace,
+    ));
+
+    expect(find.text('Delete'), findsOneWidget);
+    expect(find.text('\u232B'), findsNothing);
+    expect(find.bySemanticsLabel('Backspace'), findsOneWidget);
+    expect(find.bySemanticsLabel('Delete'), findsNothing);
+  });
+
+  testWidgets('custom backspace corrects PIN', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    String? submitted;
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (pin) => submitted = pin,
+      backspaceBuilder: buildCustomBackspace,
+    ));
+
+    for (final key in ['1', '2', '9', 'Delete', '3', '4']) {
+      await tester.tap(find.text(key));
+      await tester.pump();
+    }
+
+    expect(submitted, '1234');
+    expect(controller.value.enteredLength, 0);
+  });
+
+  testWidgets('custom backspace reflects input state', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (_) {},
+      backspaceBuilder: buildCustomBackspace,
+    ));
+
+    final finder = find.byKey(const ValueKey('custom-backspace'));
+
+    GestureDetector button() => tester.widget<GestureDetector>(finder);
+
+    expect(button().onTap, isNull);
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    expect(button().onTap, isNotNull);
+
+    controller.lock();
+    await tester.pump();
+
+    expect(button().onTap, isNull);
+    expect(controller.value.enteredLength, 1);
+  });
+
+  testWidgets('capture hides custom backspace', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (_) {},
+      backspaceBuilder: buildCustomBackspace,
+    ));
+
+    expect(find.text('Delete'), findsOneWidget);
+
+    controller.handleScreenCaptureChanged(true);
+    await tester.pump();
+
+    expect(find.text('Delete'), findsNothing);
+    expect(find.bySemanticsLabel('Backspace'), findsNothing);
+
+    controller.handleScreenCaptureChanged(false);
+    await tester.pump();
+
+    expect(find.text('Delete'), findsOneWidget);
+  });
+
+  for (final custom in [false, true]) {
+    final variant = custom ? 'custom' : 'default';
+
+    testWidgets('rejects stale $variant backspace', (tester) async {
+      final controller = KeypadController(pinLength: 4);
+      addTearDown(controller.dispose);
+
+      void first(String pin) {}
+      void second(String pin) {}
+
+      final builder = custom ? buildCustomBackspace : null;
+
+      await tester.pumpWidget(buildKeypadApp(
+        controller,
+        onCompleted: first,
+        backspaceBuilder: builder,
+      ));
+
+      await tester.tap(find.text('7'));
+      await tester.pump();
+
+      final label = custom ? 'Delete' : '\u232B';
+
+      final finder = find
+          .ancestor(
+            of: find.text(label),
+            matching: find.byType(GestureDetector),
+          )
+          .first;
+
+      final savedTap = tester.widget<GestureDetector>(finder).onTap!;
+
+      await tester.pumpWidget(buildKeypadApp(
+        controller,
+        onCompleted: second,
+        backspaceBuilder: builder,
+      ));
+
+      await tester.pump();
+
+      expect(controller.value.enteredLength, 0);
+
+      await tester.tap(find.text('8'));
+      await tester.pump();
+
+      savedTap();
+      await tester.pump();
+
+      expect(controller.value.enteredLength, 1);
+
+      await tester.tap(find.text(label));
+      await tester.pump();
+
+      expect(controller.value.enteredLength, 0);
+    });
   }
 }

@@ -11,6 +11,11 @@ typedef KeypadKeyBuilder = Widget Function(
   bool isLocked,
 );
 
+typedef KeypadBackspaceBuilder = Widget Function(
+  BuildContext context,
+  VoidCallback? onTap,
+);
+
 class SecureScrambleKeypad extends StatefulWidget {
   final KeypadController controller;
   final double spacing;
@@ -23,6 +28,7 @@ class SecureScrambleKeypad extends StatefulWidget {
   final FutureOr<void> Function(String)? onCompleted;
   final WidgetBuilder? screenCapturedBuilder;
   final KeypadKeyBuilder? keyBuilder;
+  final KeypadBackspaceBuilder? backspaceBuilder;
 
   const SecureScrambleKeypad({
     super.key,
@@ -37,6 +43,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     this.onCompleted,
     this.screenCapturedBuilder,
     this.keyBuilder,
+    this.backspaceBuilder,
   })  : assert(spacing >= 0 && spacing < double.infinity),
         assert(childAspectRatio > 0 && childAspectRatio < double.infinity);
 
@@ -322,15 +329,8 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     );
   }
 
-  Widget _buildBackspace() {
-    final state = widget.controller.value;
-
-    final disabled = state.enteredLength == 0 ||
-        state.isLocked ||
-        state.isScreenCaptured ||
-        widget.onCompleted == null;
-
-    final VoidCallback? onTap = disabled ? null : widget.controller.backspace;
+  Widget _buildDefaultBackspace(VoidCallback? onTap) {
+    final disabled = onTap == null;
 
     final label = Text(
       '\u232B',
@@ -342,6 +342,40 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       ),
     );
 
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: onTap,
+      child: Center(
+        child: label,
+      ),
+    );
+  }
+
+  Widget _buildBackspace() {
+    final state = widget.controller.value;
+
+    final disabled = state.enteredLength == 0 ||
+        state.isLocked ||
+        state.isScreenCaptured ||
+        widget.onCompleted == null;
+
+    final version = _inputVersion;
+
+    void handleBackspace() {
+      if (!mounted || _waitingForProtection) return;
+      if (version != _inputVersion) return;
+
+      widget.controller.backspace();
+    }
+
+    final VoidCallback? onTap = disabled ? null : handleBackspace;
+
+    final builder = widget.backspaceBuilder;
+
+    final child =
+        builder?.call(context, onTap) ?? _buildDefaultBackspace(onTap);
+
     return Semantics(
       container: true,
       button: true,
@@ -349,14 +383,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       label: 'Backspace',
       excludeSemantics: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: onTap,
-        child: Center(
-          child: label,
-        ),
-      ),
+      child: child,
     );
   }
 
