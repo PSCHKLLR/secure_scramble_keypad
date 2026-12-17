@@ -2,14 +2,14 @@
 
 ## Current progress
 
-Keypad progress reviewed 16 December 2026 against local `main` at `eceaab2`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 17 December 2026 against local `main` at `e4be852`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
-| 4. Headless keypad UI | Default and custom capture shields passed at `eceaab2`. Lesson 20.8 adds `keyBuilder` next. |
+| 4. Headless keypad UI | `keyBuilder` is implemented at `e4be852`. Lesson 20.8.1 addresses saved taps after controller or completion handler replacement. |
 | 5. Example, CI, and release | Pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
@@ -103,6 +103,10 @@ Lesson 20.7.5a passed at `7806e34` on December 16. Analysis of `lib/` and `test/
 Lesson 20.7.5b passed at `c135de5` on December 16. A conflicting positive result triggers one confirmation while the grid stays hidden. Analysis of `lib/` and `test/`, 57 widget tests and all 144 package tests passed. SecureScrambleKeypad reached 155/161 lines and 54/67 branches. KeypadController retained 106/106 lines and 54/54 branches. Five temporary checks passed for errors, opt-out, disposal and controller replacement during confirmation.
 
 Lesson 20.7.5c passed. At `eceaab2` on December 16, Flutter 3.47.9 analysis of `lib/` and `test/` passed in the actual checkout. All 58 widget tests and 145 package tests passed. The capture tests pump before checking restoration and cover both shield variants. LCOV recorded 145/167 package branches, including 56/69 for SecureScrambleKeypad and 54/54 for KeypadController. SecureScrambleKeypad covered 161/167 lines and KeypadController covered 106/106. No Material or Cupertino imports were found in `lib/`. The Phase 2 physical-device release gate remains unmet.
+
+Lesson 20.8 reviewed at `e4be852` on December 17. Flutter 3.47.9 analysis of `lib/` and `test/`, 63 widget tests and all 150 package tests passed. LCOV reported 346/363 lines and 147/171 branches across the package, 167/173 and 58/73 for SecureScrambleKeypad, and 106/106 and 54/54 for KeypadController. No Material or Cupertino imports were found in `lib/`. The format check flagged `test/widget_test.dart`.
+
+Four temporary checks passed for locking, active capture, disabled callbacks and disposal. Three others reproduced a saved custom key callback entering one digit after controller replacement, handler replacement or switching controllers from A to B and back to A. Lesson 20.8.1 remains open pending a fix and regression tests. Physical-device checks remain skipped and the Phase 2 gate remains unmet.
 
 ---
 

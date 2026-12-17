@@ -1310,91 +1310,141 @@ void main() {
   });
 
   testWidgets('renders custom digit keys', (tester) async {
-  final controller = KeypadController(pinLength: 4);
-  addTearDown(controller.dispose);
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
 
-  await tester.pumpWidget(buildKeypadApp(
-    controller,
-    keyBuilder: buildCustomKey,
-  ));
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      keyBuilder: buildCustomKey,
+    ));
 
-  expect(find.byType(DefaultKeyButton), findsNothing);
+    expect(find.byType(DefaultKeyButton), findsNothing);
 
-  for (final digit in controller.value.layout) {
-    expect(find.text('Digit $digit'), findsOneWidget);
-  }
-});
+    for (final digit in controller.value.layout) {
+      expect(find.text('Digit $digit'), findsOneWidget);
+    }
+  });
 
-testWidgets('custom keys submit digits in order', (tester) async {
-  final controller = KeypadController(pinLength: 4);
-  addTearDown(controller.dispose);
+  testWidgets('custom keys submit digits in order', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
 
-  String? submitted;
+    String? submitted;
 
-  await tester.pumpWidget(buildKeypadApp(
-    controller,
-    keyBuilder: buildCustomKey,
-    onCompleted: (pin) => submitted = pin,
-    scrambleAfterEveryTap: true,
-  ));
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      keyBuilder: buildCustomKey,
+      onCompleted: (pin) => submitted = pin,
+      scrambleAfterEveryTap: true,
+    ));
 
     for (final digit in [0, 4, 8, 2]) {
-    await tester.tap(find.byKey(ValueKey('custom-$digit')));
+      await tester.tap(find.byKey(ValueKey('custom-$digit')));
+      await tester.pump();
+    }
+
+    expect(submitted, '0482');
+    expect(controller.value.enteredLength, 0);
+  });
+
+  testWidgets('custom keys respect controller lock', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+    controller.lock();
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      keyBuilder: buildCustomKey,
+      onCompleted: (_) {},
+    ));
+
+    final key = tester.widget<GestureDetector>(
+      find.byKey(const ValueKey('custom-5')),
+    );
+
+    expect(key.onTap, isNull);
+    expect(controller.value.enteredLength, 0);
+  });
+
+  testWidgets('custom keys mask digit semantics', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      keyBuilder: buildCustomKey,
+      onCompleted: (_) {},
+    ));
+
+    expect(find.bySemanticsLabel('Keypad key'), findsNWidgets(10));
+    expect(find.bySemanticsLabel('Digit 5'), findsNothing);
+  });
+
+  testWidgets('capture hides custom keys', (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      keyBuilder: buildCustomKey,
+    ));
+
+    expect(find.text('Digit 5'), findsOneWidget);
+
+    controller.handleScreenCaptureChanged(true);
     await tester.pump();
+
+    expect(find.text('Digit 5'), findsNothing);
+    expect(find.bySemanticsLabel('Keypad key'), findsNothing);
+  });
+
+  for (final change in ['controller', 'callback', 'round trip']) {
+    testWidgets('rejects saved digit tap after $change', (tester) async {
+      final first = KeypadController(pinLength: 4);
+      final second = KeypadController(pinLength: 4);
+
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+
+      void submit(String pin) {}
+      void replacement(String pin) {}
+
+      await tester.pumpWidget(buildKeypadApp(
+        first,
+        keyBuilder: buildCustomKey,
+        onCompleted: submit,
+      ));
+
+      final finder = find.byKey(const ValueKey('custom-5'));
+
+      final savedTap = tester.widget<GestureDetector>(finder).onTap!;
+
+      await tester.pumpWidget(buildKeypadApp(
+        change == 'callback' ? first : second,
+        keyBuilder: buildCustomKey,
+        onCompleted: change == 'callback' ? replacement : submit,
+      ));
+
+      if (change == 'round trip') {
+        await tester.pumpWidget(buildKeypadApp(
+          first,
+          keyBuilder: buildCustomKey,
+          onCompleted: submit,
+        ));
+      }
+
+      savedTap();
+      await tester.pump();
+
+      expect(first.value.enteredLength, 0);
+      expect(second.value.enteredLength, 0);
+
+      await tester.tap(finder);
+      await tester.pump();
+
+      final active = change == 'controller' ? second : first;
+
+      expect(active.value.enteredLength, 1);
+    });
   }
-
-  expect(submitted, '0482');
-  expect(controller.value.enteredLength, 0);
-});
-
-testWidgets('custom keys respect controller lock', (tester) async {
-  final controller = KeypadController(pinLength: 4);
-  addTearDown(controller.dispose);
-  controller.lock();
-
-  await tester.pumpWidget(buildKeypadApp(
-    controller,
-    keyBuilder: buildCustomKey,
-    onCompleted: (_) {},
-  ));
-
-  final key = tester.widget<GestureDetector>(
-    find.byKey(const ValueKey('custom-5')),
-  );
-
-  expect(key.onTap, isNull);
-  expect(controller.value.enteredLength, 0);
-});
-
-testWidgets('custom keys mask digit semantics', (tester) async {
-  final controller = KeypadController(pinLength: 4);
-  addTearDown(controller.dispose);
-
-  await tester.pumpWidget(buildKeypadApp(
-    controller,
-    keyBuilder: buildCustomKey,
-    onCompleted: (_) {},
-  ));
-
-  expect(find.bySemanticsLabel('Keypad key'), findsNWidgets(10));
-  expect(find.bySemanticsLabel('Digit 5'), findsNothing);
-});
-
-testWidgets('capture hides custom keys', (tester) async {
-  final controller = KeypadController(pinLength: 4);
-  addTearDown(controller.dispose);
-
-  await tester.pumpWidget(buildKeypadApp(
-    controller,
-    keyBuilder: buildCustomKey,
-  ));
-
-  expect(find.text('Digit 5'), findsOneWidget);
-
-  controller.handleScreenCaptureChanged(true);
-  await tester.pump();
-
-  expect(find.text('Digit 5'), findsNothing);
-  expect(find.bySemanticsLabel('Keypad key'), findsNothing);
-});
 }

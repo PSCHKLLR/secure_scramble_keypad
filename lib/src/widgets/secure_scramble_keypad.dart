@@ -49,6 +49,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   Future<void> Function(String)? _entryHandler;
   SecureScrambleKeypadPlatform? _activePlatform;
   int _protectionVersion = 0;
+  int _inputVersion = 0;
   bool _captureReady = false;
   StreamSubscription<bool>? _captureSubscription;
   int _captureRevision = 0;
@@ -287,15 +288,17 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
     final disabled =
         state.isLocked || state.isScreenCaptured || widget.onCompleted == null;
+    final version = _inputVersion;
+
+    void onTap() {
+      if (disabled || version != _inputVersion) return;
+
+      _handleDigit(digit);
+    }
 
     final builder = widget.keyBuilder;
 
     if (builder != null) {
-      void onTap() {
-        if (disabled) return;
-        _handleDigit(digit);
-      }
-
       final child = builder(context, digit, onTap, disabled);
 
       if (!widget.maskSemantics) return child;
@@ -422,6 +425,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
     if (oldWidget.controller != widget.controller ||
         oldWidget.onCompleted != widget.onCompleted) {
+      _inputVersion++;
       _releaseEntry(oldWidget.controller);
     }
   }
