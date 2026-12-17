@@ -3,7 +3,7 @@
 - **Last updated:** December 18, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 4 — Headless keypad UI
 - **Current lesson:** Lesson 20 — Keypad grid and controller integration
-- **Current sub-lesson:** 20.12 — Phase 4 final verification. The written exit checks passed. Additional checks found saved callbacks surviving PIN clears.
+- **Current sub-lesson:** 20.12.2 — Fix saved digit and backspace callbacks after privacy clears. Lesson 20.12.1 reproduced all three digit failures at `623dffc`.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -42,6 +42,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 20.9 — Custom backspace builder | At `e0bb5de` on December 18, formatting of both changed Dart files, analysis of `lib/` and `test/`, 75 widget tests and all 162 package tests passed. Six new tests cover semantics, corrected submission, disabled states, capture and saved callbacks after handler replacement. Ten separate checks passed across both backspace variants for controller replacement, A to B to A, locking, disposal and pending protection. |
 | Lesson 20.10 — Optional left action | At `56a7d95` on December 18, formatting of both changed Dart files, analysis of `lib/` and `test/`, all 79 widget tests and all 166 package tests passed. Four new tests cover placement, PIN and layout preservation, capture visibility and a delayed query. Five additional checks passed for initial capture, live capture, stream failure, removing the builder and using Help while locked. |
 | Lesson 20.11 — Haptics | At `5be8277` on December 18, formatting of the widget sources and test file, analysis of `lib/` and `test/`, all 86 tests in the widget file and all 173 package tests passed on Flutter 3.47.9. The corrected mounted guard, default of true, documented catches and seven new tests were reviewed. Hardware feedback was not tested. |
+| Lesson 20.12.1 — Privacy clear regressions (red) | On December 18 at `623dffc`, formatting and analysis of `lib/` and `test/` passed. Pause, inactive and capture all cleared the PIN, then a saved digit callback changed the length from 0 to 1. All three failed at `test/widget_test.dart:1977`. The widget file had 86 passes and 3 failures. The package had 173 passes and the same 3 failures. The subsequent haptic and fresh tap assertions have yet to run. |
 
 ## Current and pending lessons
 
@@ -68,7 +69,7 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Lesson 20.12.1 — Add regressions for saved digit and backspace callbacks across lifecycle and capture clears, then invalidate those callbacks without breaking fresh taps or lifecycle policies that preserve the PIN. Repeat Phase 4 verification before advancing.
+Lesson 20.12.2 — Invalidate old callbacks when the lifecycle policy clears input or capture starts. Cover both backspace variants, empty PINs, fresh taps, haptics and preservation policies. Rerun focused tests, both suites and branch coverage before closing the finding.
 
 Use `/Users/ridwan/flutter/bin/flutter` with the current package configuration. An isolated copy of the committed package sources and tests resolved offline under Flutter 3.50.0 and passed analysis of `lib/` and `test/` and all 173 package tests. The Flutter 3.27 floor and full example compatibility remain unverified.
 

@@ -12,6 +12,9 @@ final class KeypadController extends ValueNotifier<KeypadState> {
   bool _isDisposed = false;
   bool _isManuallyLocked = false;
   bool _isSubmitting = false;
+  int _privacyRevision = 0;
+
+  int get privacyRevision => _privacyRevision;
   FutureOr<void> Function(String)? _completionCallback;
 
   KeypadController({required this.pinLength})
@@ -55,6 +58,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     if (_isDisposed || value.isScreenCaptured == captured) return;
 
     if (captured) {
+      _privacyRevision++;
       _wipeBuffer();
       assert(_pinBuffer.every((digit) => digit == 0));
     }
@@ -79,7 +83,15 @@ final class KeypadController extends ValueNotifier<KeypadState> {
         policy == KeypadLifecycleClearPolicy.onInactive &&
             state == AppLifecycleState.inactive;
 
-    if (isBackground || shouldClearOnInactive) clear();
+    if (isBackground || shouldClearOnInactive) {
+      _privacyRevision++;
+
+      final wasEmpty = value.enteredLength == 0;
+
+      clear();
+
+      if (wasEmpty) notifyListeners();
+    }
   }
 
   void setError(String? message) {

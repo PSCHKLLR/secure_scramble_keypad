@@ -1984,4 +1984,123 @@ void main() {
       expect(calls, ['HapticFeedbackType.lightImpact']);
     });
   }
+
+  for (final custom in [false, true]) {
+    final variant = custom ? 'custom' : 'default';
+
+    for (final scenario in ['pause', 'inactive', 'capture']) {
+      testWidgets('rejects saved $variant backspace after $scenario clear',
+          (tester) async {
+        final calls = recordHaptics();
+        final platform = installFakePlatform();
+
+        final controller = KeypadController(pinLength: 4);
+        addTearDown(controller.dispose);
+
+        final policy = scenario == 'inactive'
+            ? KeypadLifecycleClearPolicy.onInactive
+            : KeypadLifecycleClearPolicy.onBackground;
+
+        await tester.pumpWidget(buildKeypadApp(
+          controller,
+          onCompleted: (_) {},
+          enablePlatformSecurity: true,
+          lifecycleClearPolicy: policy,
+          backspaceBuilder: custom ? buildCustomBackspace : null,
+        ));
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('7'));
+        await tester.pump();
+
+        final label = custom ? 'Delete' : '\u232B';
+
+        final finder = find
+            .ancestor(
+              of: find.text(label),
+              matching: find.byType(GestureDetector),
+            )
+            .first;
+
+        final savedTap = tester.widget<GestureDetector>(finder).onTap!;
+
+        if (scenario == 'capture') {
+          platform.captureEvents.add(true);
+          await tester.pumpAndSettle();
+
+          platform.captureEvents.add(false);
+          await tester.pumpAndSettle();
+        } else {
+          final state = scenario == 'pause'
+              ? AppLifecycleState.paused
+              : AppLifecycleState.inactive;
+
+          tester.binding.handleAppLifecycleStateChanged(state);
+
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+
+          await tester.pump();
+        }
+
+        expect(controller.value.enteredLength, 0);
+
+        await tester.tap(find.text('3'));
+        await tester.pump();
+
+        expect(controller.value.enteredLength, 1);
+
+        calls.clear();
+
+        savedTap();
+        await tester.pump();
+
+        expect(controller.value.enteredLength, 1);
+        expect(calls, isEmpty);
+
+        await tester.tap(find.text(label));
+        await tester.pump();
+
+        expect(controller.value.enteredLength, 0);
+        expect(calls, ['HapticFeedbackType.lightImpact']);
+      });
+    }
+  }
+
+  testWidgets('privacy clear refreshes callbacks with empty PIN',
+      (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (_) {},
+      keyBuilder: buildCustomKey,
+    ));
+
+    final finder = find.byKey(const ValueKey('custom-5'));
+    final savedTap = tester.widget<GestureDetector>(finder).onTap!;
+
+    tester.binding.handleAppLifecycleStateChanged(
+      AppLifecycleState.paused,
+    );
+
+    tester.binding.handleAppLifecycleStateChanged(
+      AppLifecycleState.resumed,
+    );
+
+    await tester.pump();
+
+    savedTap();
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 0);
+
+    await tester.tap(finder);
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 1);
+  });
 }

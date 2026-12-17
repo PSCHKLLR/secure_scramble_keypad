@@ -211,9 +211,10 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
     _captureRevision++;
 
-    setState(
-      () => _captureStreamFailed = true,
-    );
+    setState(() {
+      _captureStreamFailed = true;
+      _inputVersion++;
+    });
 
     widget.controller.clear();
 
@@ -327,9 +328,12 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     final disabled =
         state.isLocked || state.isScreenCaptured || widget.onCompleted == null;
     final version = _inputVersion;
+    final privacyRevision = widget.controller.privacyRevision;
 
     void onTap() {
-      if (disabled || version != _inputVersion) return;
+      if (!mounted || disabled) return;
+      if (version != _inputVersion) return;
+      if (privacyRevision != widget.controller.privacyRevision) return;
 
       _handleDigit(digit);
     }
@@ -392,10 +396,12 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
         widget.onCompleted == null;
 
     final version = _inputVersion;
+    final privacyRevision = widget.controller.privacyRevision;
 
     void handleBackspace() {
       if (!mounted || _waitingForProtection) return;
       if (version != _inputVersion) return;
+      if (privacyRevision != widget.controller.privacyRevision) return;
 
       final controller = widget.controller;
       final before = controller.value;

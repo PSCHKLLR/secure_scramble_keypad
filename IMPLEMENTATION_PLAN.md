@@ -2,14 +2,14 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `5be8277`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `623dffc`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
-| 4. Headless keypad UI | Lesson 20.11 and the written Phase 4 exit checks passed at `5be8277`. The final review identified saved callbacks that outlive lifecycle and capture clears. Follow-up remains open. |
+| 4. Headless keypad UI | The exit checks passed at `5be8277`. Three new regression tests fail at `623dffc` after privacy clears. Lesson 20.12.2 addresses callback invalidation. |
 | 5. Example, CI, and release | Pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
@@ -124,7 +124,9 @@ Lesson 20.11 passed at `5be8277` on December 18. Flutter 3.47.9 formatting of th
 
 Phase 4 final verification at `5be8277`: the bare WidgetsApp suite also passed with randomized seed 2111. No Material or Cupertino imports were found in `lib/`. An isolated Flutter 3.50.0 copy of the committed package passed analysis of `lib/` and `test/` and all 173 package tests after offline dependency resolution. Full checkout analysis on 3.47.9 still reports one unused import in the example integration test at line 12. The 3.27 floor, physical haptics and the Phase 2 device gate remain unverified.
 
-Five extra checks passed for default and custom unmasked labels, missing and delayed platform feedback, and suppression of feedback for the left action, active capture and replaced handlers. Nine additional checks failed when directly invoking callbacks saved before a pause, an `onInactive` clear or a live capture start/stop cycle. The PIN initially cleared correctly. A saved custom digit then added one digit, and saved default and custom backspace callbacks deleted a fresh digit after restoration. Each action requested one impact. Lesson 20.12.1 should add regressions and invalidate pre-clear callbacks. These checks used simulated events.
+Five extra checks passed for default and custom unmasked labels, missing and delayed platform feedback, and suppression of feedback for the left action, active capture and replaced handlers. Nine additional checks failed when directly invoking callbacks saved before a pause, an `onInactive` clear or a live capture start/stop cycle. The PIN initially cleared correctly. A saved custom digit then added one digit, and saved default and custom backspace callbacks deleted a fresh digit after restoration. Each action requested one impact. These checks used simulated events.
+
+Lesson 20.12.1 reached the expected red stage at `623dffc` on December 18. Flutter 3.47.9 formatting of the widget sources and test file and analysis of `lib/` and `test/` passed. All three focused tests confirmed the PIN was cleared, then failed at `test/widget_test.dart:1977` with length 1 instead of 0 after invoking the saved tap. The widget file had 86 passes and 3 failures. The package run with branch coverage had 173 passes and the same 3 failures. LCOV recorded 368/385 lines and 156/181 branches. Lesson 20.12.2 and a passing verification run remain pending. The physical-device gate remains unmet.
 
 ---
 

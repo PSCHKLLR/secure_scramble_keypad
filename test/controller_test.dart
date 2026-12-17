@@ -937,4 +937,49 @@ void main() {
     expect(controller.value.layout, same(previousLayout));
     expect(controller.value.enteredLength, 0);
   });
+
+  test('capture invalidates callbacks once per capture', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    final initial = controller.privacyRevision;
+
+    controller.handleScreenCaptureChanged(true);
+    controller.handleScreenCaptureChanged(true);
+    controller.handleScreenCaptureChanged(false);
+
+    expect(controller.privacyRevision, initial + 1);
+  });
+
+  test('preserving lifecycle events retain privacy revision', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    final initial = controller.privacyRevision;
+
+    controller.handleAppLifecycleChanged(AppLifecycleState.inactive);
+
+    controller.handleAppLifecycleChanged(
+      AppLifecycleState.paused,
+      policy: KeypadLifecycleClearPolicy.none,
+    );
+
+    expect(controller.privacyRevision, initial);
+  });
+
+  test('empty privacy clear invalidates callbacks and notifies once', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    final initial = controller.privacyRevision;
+
+    controller.handleAppLifecycleChanged(AppLifecycleState.paused);
+
+    expect(controller.privacyRevision, initial + 1);
+    expect(controller.value.enteredLength, 0);
+    expect(notifications, 1);
+  });
 }
