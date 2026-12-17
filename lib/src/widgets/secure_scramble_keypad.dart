@@ -316,7 +316,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
     return DefaultKeyButton(
       digit: digit,
-      onTap: disabled ? null : () => _handleDigit(digit),
+      onTap: disabled ? null : onTap,
       maskSemantics: widget.maskSemantics,
       enableVisualTapFeedback: widget.enableVisualTapFeedback,
     );

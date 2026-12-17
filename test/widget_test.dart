@@ -1398,53 +1398,64 @@ void main() {
     expect(find.bySemanticsLabel('Keypad key'), findsNothing);
   });
 
-  for (final change in ['controller', 'callback', 'round trip']) {
-    testWidgets('rejects saved digit tap after $change', (tester) async {
-      final first = KeypadController(pinLength: 4);
-      final second = KeypadController(pinLength: 4);
+  for (final custom in [false, true]) {
+    final variant = custom ? 'custom' : 'default';
 
-      addTearDown(first.dispose);
-      addTearDown(second.dispose);
+    for (final change in ['controller', 'callback', 'round trip']) {
+      testWidgets('rejects saved $variant digit tap after $change',
+          (tester) async {
+        final first = KeypadController(pinLength: 4);
+        final second = KeypadController(pinLength: 4);
 
-      void submit(String pin) {}
-      void replacement(String pin) {}
+        addTearDown(first.dispose);
+        addTearDown(second.dispose);
 
-      await tester.pumpWidget(buildKeypadApp(
-        first,
-        keyBuilder: buildCustomKey,
-        onCompleted: submit,
-      ));
+        void submit(String pin) {}
+        void replacement(String pin) {}
 
-      final finder = find.byKey(const ValueKey('custom-5'));
-
-      final savedTap = tester.widget<GestureDetector>(finder).onTap!;
-
-      await tester.pumpWidget(buildKeypadApp(
-        change == 'callback' ? first : second,
-        keyBuilder: buildCustomKey,
-        onCompleted: change == 'callback' ? replacement : submit,
-      ));
-
-      if (change == 'round trip') {
         await tester.pumpWidget(buildKeypadApp(
           first,
-          keyBuilder: buildCustomKey,
+          keyBuilder: custom ? buildCustomKey : null,
           onCompleted: submit,
         ));
-      }
 
-      savedTap();
-      await tester.pump();
+        final finder = custom
+            ? find.byKey(const ValueKey('custom-5'))
+            : find.byWidgetPredicate(
+                (widget) => widget is DefaultKeyButton && widget.digit == 5,
+              );
 
-      expect(first.value.enteredLength, 0);
-      expect(second.value.enteredLength, 0);
+        final savedTap = custom
+            ? tester.widget<GestureDetector>(finder).onTap!
+            : tester.widget<DefaultKeyButton>(finder).onTap!;
 
-      await tester.tap(finder);
-      await tester.pump();
+        await tester.pumpWidget(buildKeypadApp(
+          change == 'callback' ? first : second,
+          keyBuilder: custom ? buildCustomKey : null,
+          onCompleted: change == 'callback' ? replacement : submit,
+        ));
 
-      final active = change == 'controller' ? second : first;
+        if (change == 'round trip') {
+          await tester.pumpWidget(buildKeypadApp(
+            first,
+            keyBuilder: custom ? buildCustomKey : null,
+            onCompleted: submit,
+          ));
+        }
 
-      expect(active.value.enteredLength, 1);
-    });
+        savedTap();
+        await tester.pump();
+
+        expect(first.value.enteredLength, 0);
+        expect(second.value.enteredLength, 0);
+
+        await tester.tap(finder);
+        await tester.pump();
+
+        final active = change == 'controller' ? second : first;
+
+        expect(active.value.enteredLength, 1);
+      });
+    }
   }
 }
