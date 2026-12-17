@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'package:secure_scramble_keypad/src/widgets/default_key_button.dart';
@@ -21,6 +22,7 @@ class SecureScrambleKeypad extends StatefulWidget {
   final double spacing;
   final double childAspectRatio;
   final bool enableVisualTapFeedback;
+  final bool enableHaptics;
   final bool scrambleAfterEveryTap;
   final bool enablePlatformSecurity;
   final KeypadLifecycleClearPolicy lifecycleClearPolicy;
@@ -31,22 +33,23 @@ class SecureScrambleKeypad extends StatefulWidget {
   final KeypadBackspaceBuilder? backspaceBuilder;
   final WidgetBuilder? leftActionBuilder;
 
-  const SecureScrambleKeypad(
-      {super.key,
-      required this.controller,
-      this.spacing = 8,
-      this.childAspectRatio = 1,
-      this.enableVisualTapFeedback = false,
-      this.scrambleAfterEveryTap = false,
-      this.enablePlatformSecurity = true,
-      this.lifecycleClearPolicy = KeypadLifecycleClearPolicy.onBackground,
-      this.maskSemantics = true,
-      this.onCompleted,
-      this.screenCapturedBuilder,
-      this.keyBuilder,
-      this.backspaceBuilder,
-      this.leftActionBuilder})
-      : assert(spacing >= 0 && spacing < double.infinity),
+  const SecureScrambleKeypad({
+    super.key,
+    required this.controller,
+    this.spacing = 8,
+    this.childAspectRatio = 1,
+    this.enableVisualTapFeedback = false,
+    this.enableHaptics = true,
+    this.scrambleAfterEveryTap = false,
+    this.enablePlatformSecurity = true,
+    this.lifecycleClearPolicy = KeypadLifecycleClearPolicy.onBackground,
+    this.maskSemantics = true,
+    this.onCompleted,
+    this.screenCapturedBuilder,
+    this.keyBuilder,
+    this.backspaceBuilder,
+    this.leftActionBuilder,
+  })  : assert(spacing >= 0 && spacing < double.infinity),
         assert(childAspectRatio > 0 && childAspectRatio < double.infinity);
 
   @override
@@ -83,6 +86,26 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       widget.enablePlatformSecurity &&
       (_activePlatform == null || !_captureReady || _captureStreamFailed);
 
+  Future<void> _playHaptic() async {
+    try {
+      await HapticFeedback.lightImpact();
+    } on MissingPluginException {
+      // Haptic feedback is unavailable on this platform.
+    } on PlatformException {
+      // Optional feedback must not interrupt PIN entry.
+    }
+  }
+
+  void _playHapticIfChanged(
+    KeypadController controller,
+    KeypadState before,
+  ) {
+    if (!mounted || !widget.enableHaptics) return;
+    if (identical(before, controller.value)) return;
+
+    unawaited(_playHaptic());
+  }
+
   Future<void> _handleDigit(int digit) async {
     if (!mounted || _waitingForProtection) return;
 
@@ -117,11 +140,17 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       _entryHandler = submit;
     }
 
-    await controller.addDigit(
+    final before = controller.value;
+
+    final operation = controller.addDigit(
       digit,
       onCompleted: submit,
       scrambleAfterEveryTap: widget.scrambleAfterEveryTap,
     );
+
+    _playHapticIfChanged(controller, before);
+
+    await operation;
   }
 
   Future<void> _queryCapture(
@@ -368,7 +397,12 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       if (!mounted || _waitingForProtection) return;
       if (version != _inputVersion) return;
 
-      widget.controller.backspace();
+      final controller = widget.controller;
+      final before = controller.value;
+
+      controller.backspace();
+
+      _playHapticIfChanged(controller, before);
     }
 
     final VoidCallback? onTap = disabled ? null : handleBackspace;

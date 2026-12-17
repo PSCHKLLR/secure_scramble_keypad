@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
@@ -99,6 +100,7 @@ Widget buildKeypadApp(
   KeypadBackspaceBuilder? backspaceBuilder,
   WidgetBuilder? leftActionBuilder,
   bool scrambleAfterEveryTap = false,
+  bool enableHaptics = true,
   bool enablePlatformSecurity = false,
   KeypadLifecycleClearPolicy lifecycleClearPolicy =
       KeypadLifecycleClearPolicy.onBackground,
@@ -112,6 +114,7 @@ Widget buildKeypadApp(
           controller: controller,
           onCompleted: onCompleted,
           scrambleAfterEveryTap: scrambleAfterEveryTap,
+          enableHaptics: enableHaptics,
           lifecycleClearPolicy: lifecycleClearPolicy,
           enablePlatformSecurity: enablePlatformSecurity,
           screenCapturedBuilder: screenCapturedBuilder,
@@ -150,6 +153,34 @@ Widget buildCustomBackspace(
       child: Text('Delete'),
     ),
   );
+}
+
+List<Object?> recordHaptics({bool fail = false}) {
+  final calls = <Object?>[];
+
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  messenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (call) async {
+      if (call.method == 'HapticFeedback.vibrate') {
+        calls.add(call.arguments);
+
+        if (fail) {
+          throw PlatformException(code: 'unavailable');
+        }
+      }
+
+      return null;
+    },
+  );
+
+  addTearDown(() {
+    messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+  });
+
+  return calls;
 }
 
 void main() {
@@ -1732,5 +1763,157 @@ void main() {
 
     expect(builds, greaterThan(0));
     expect(find.text('Help'), findsOneWidget);
+  });
+
+  test('haptics are enabled by default', () {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    final keypad = SecureScrambleKeypad(
+      controller: controller,
+    );
+
+    expect(keypad.enableHaptics, isTrue);
+  });
+
+  for (final custom in [false, true]) {
+    final variant = custom ? 'custom' : 'default';
+
+    testWidgets('$variant keys request light impacts', (tester) async {
+      final calls = recordHaptics();
+      final controller = KeypadController(pinLength: 4);
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(buildKeypadApp(
+        controller,
+        onCompleted: (_) {},
+        keyBuilder: custom ? buildCustomKey : null,
+        backspaceBuilder: custom ? buildCustomBackspace : null,
+      ));
+
+      expect(calls, isEmpty);
+
+      final digit = custom ? 'Digit 7' : '7';
+      final backspace = custom ? 'Delete' : '\u232B';
+
+      await tester.tap(find.text(digit));
+      await tester.pump();
+
+      expect(calls, ['HapticFeedbackType.lightImpact']);
+
+      await tester.tap(find.text(backspace));
+      await tester.pump();
+
+      expect(calls, [
+        'HapticFeedbackType.lightImpact',
+        'HapticFeedbackType.lightImpact',
+      ]);
+
+      expect(controller.value.enteredLength, 0);
+    });
+  }
+
+  testWidgets('disables haptic feedback', (tester) async {
+    final calls = recordHaptics();
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      enableHaptics: false,
+      onCompleted: (_) {},
+    ));
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 1);
+
+    await tester.tap(find.text('\u232B'));
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 0);
+    expect(calls, isEmpty);
+  });
+
+  testWidgets('rejected input produces no haptics', (tester) async {
+    final calls = recordHaptics();
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (_) {},
+    ));
+
+    await tester.tap(find.text('\u232B'));
+    await tester.pump();
+
+    expect(calls, isEmpty);
+
+    final button = tester.widget<DefaultKeyButton>(
+      find.byType(DefaultKeyButton).first,
+    );
+
+    final savedTap = button.onTap!;
+
+    controller.lock();
+    await tester.pump();
+
+    savedTap();
+    await tester.pump();
+
+    expect(controller.value.enteredLength, 0);
+    expect(calls, isEmpty);
+  });
+
+  testWidgets('final digit vibrates before authentication finishes',
+      (tester) async {
+    final calls = recordHaptics();
+    final controller = KeypadController(pinLength: 1);
+    final authentication = Completer<void>();
+
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (_) => authentication.future,
+    ));
+
+    await tester.tap(find.text('7'));
+    await tester.pump();
+
+    expect(authentication.isCompleted, isFalse);
+    expect(controller.value.isLocked, isTrue);
+    expect(calls, ['HapticFeedbackType.lightImpact']);
+
+    authentication.complete();
+    await tester.pumpAndSettle();
+
+    expect(controller.value.isLocked, isFalse);
+    expect(calls, hasLength(1));
+  });
+
+  testWidgets('haptic failure does not interrupt PIN entry', (tester) async {
+    final calls = recordHaptics(fail: true);
+    final controller = KeypadController(pinLength: 2);
+    addTearDown(controller.dispose);
+
+    String? submitted;
+
+    await tester.pumpWidget(buildKeypadApp(
+      controller,
+      onCompleted: (pin) => submitted = pin,
+    ));
+
+    for (final digit in ['4', '2']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+
+    expect(calls, hasLength(2));
+    expect(submitted, '42');
+    expect(controller.value.enteredLength, 0);
+    expect(tester.takeException(), isNull);
   });
 }

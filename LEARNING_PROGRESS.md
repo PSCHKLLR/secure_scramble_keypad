@@ -3,7 +3,7 @@
 - **Last updated:** December 18, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 4 — Headless keypad UI
 - **Current lesson:** Lesson 20 — Keypad grid and controller integration
-- **Current sub-lesson:** 20.10 — Optional left action builder. Awaiting maintainer implementation and tests.
+- **Current sub-lesson:** 20.11 — Haptics implemented locally on `56a7d95`. Corrections and verification pending.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -40,6 +40,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 20.8 — Custom digit keys | At `e4be852`, analysis of `lib/` and `test/`, 63 widget tests and all 150 package tests passed. Separate checks passed for lock, active capture, a callback created while disabled and disposal. Three failed when a saved tap crossed an ownership change. The read-only format check also flagged `test/widget_test.dart`. |
 | Lesson 20.8.1 — Digit callback ownership | At `3bfb06e`, formatting of both changed Dart files, analysis of `lib/` and `test/`, 66 widget tests and 153 package tests passed. All seven separate custom key checks passed. Three temporary checks invoking a saved `DefaultKeyButton.onTap` each entered one digit after ownership changed. At `9eda7a7` on December 18, both rendering paths use the shared guard. Formatting, analysis of `lib/` and `test/`, all 69 widget tests, all 156 package tests and all ten separate callback checks passed. All six ownership cases reject saved taps and accept fresh ones. |
 | Lesson 20.9 — Custom backspace builder | At `e0bb5de` on December 18, formatting of both changed Dart files, analysis of `lib/` and `test/`, 75 widget tests and all 162 package tests passed. Six new tests cover semantics, corrected submission, disabled states, capture and saved callbacks after handler replacement. Ten separate checks passed across both backspace variants for controller replacement, A to B to A, locking, disposal and pending protection. |
+| Lesson 20.10 — Optional left action | At `56a7d95` on December 18, formatting of both changed Dart files, analysis of `lib/` and `test/`, all 79 widget tests and all 166 package tests passed. Four new tests cover placement, PIN and layout preservation, capture visibility and a delayed query. Five additional checks passed for initial capture, live capture, stream failure, removing the builder and using Help while locked. |
 
 ## Current and pending lessons
 
@@ -48,7 +49,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 4 — Headless keypad UI | Lesson 20.9 passed. Lesson 20.10 adds `leftActionBuilder`. Haptics remain pending. |
+| Phase 4 — Headless keypad UI | Lesson 20.11 is in progress. On December 18, analysis reported two empty catches and 81/85 widget tests passed. Four haptic tests recorded no requests. |
 | Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
@@ -65,7 +66,7 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Lesson 20.10 adds an optional app-provided action in the first cell of the last row. Retain the empty fallback, digit order, backspace placement and capture protection. Verify placement, action handling and visibility before advancing.
+Finish Lesson 20.11. Correct the inverted mounted guard, restore the default of true and document the two intentional catches. Check the constructor default independently of the test helper, then rerun analysis, widget tests and package branch coverage. Physical feedback remains unverified.
 
 Use `/Users/ridwan/flutter/bin/flutter` with the current package configuration. The Homebrew 3.50.0 runner mixed SDKs and failed during compilation, so 3.50 compatibility remains unverified.
 
