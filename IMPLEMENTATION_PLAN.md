@@ -2,7 +2,7 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `070cdfa`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `ce9929d`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
@@ -10,7 +10,7 @@ Keypad progress reviewed 18 December 2026 against local `main` at `070cdfa`. The
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
 | 4. Headless keypad UI | Complete at `b291251`. All privacy clear regressions and the Phase 4 exit checks passed. |
-| 5. Example, CI, and release | In progress. Full-screen demo PIN login and masked progress indicators passed through `070cdfa`. Lesson 21.5 starts the transaction approval sheet with review and cancellation. |
+| 5. Example, CI, and release | In progress. Demo PIN login, transaction review and cancellation passed through `ce9929d`. Lesson 21.6 adds PIN authorization to the transaction sheet. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -151,6 +151,10 @@ The native capture query returned a Boolean on the iPhone 17 Pro Max simulator r
 Lesson 21.4 passed on December 18 at `070cdfa`. The login indicators read the configured PIN length and entered count directly from the controller. During simulated capture the screen removes the indicator row and its semantics. Tests verified empty indicators on recovery and count-only semantics during entry. On Flutter 3.47.9, example formatting, project-wide analysis and targeted analysis of `lib/` and `test/` passed. All 15 example tests passed twice (normal order and seed 214). All 96 package widget tests and all 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches. The package import check passed.
 
 The native capture query passed on the iPhone 17 Pro Max simulator running iOS 26.5. The example build still warns about the missing build name and number. Physical-device checks remain skipped and the Phase 2 release gate remains unmet.
+
+Lesson 21.5 passed on December 18 at `ce9929d`. The sheet displays a fictional transfer. Cancel returns false and the home screen requires explicit true for approval. Tests covered the transaction details, cancellation, system back and reopening. PIN authorization remains pending. On Flutter 3.47.9, six example files passed formatting and both project-wide and targeted package analysis passed. All 19 example tests passed in normal and shuffled order (seed 215). All 96 package widget tests and all 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches. The headless import check passed.
+
+The native capture query passed on the iPhone 17 Pro Max simulator running iOS 26.5. The build still warns about the missing example build name and number. Physical-device verification remains skipped and the Phase 2 release gate remains open.
 
 ---
 

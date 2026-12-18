@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:secure_scramble_keypad_example/widgets/demo_pin_entry.dart';
 
 class TransactionApprovalSheet extends StatelessWidget {
   const TransactionApprovalSheet({super.key});
@@ -38,6 +39,13 @@ class TransactionApprovalSheet extends StatelessWidget {
     );
   }
 
+  Widget _buildPinEntry(BuildContext context) {
+    return DemoPinEntry(
+      title: 'Enter PIN to approve',
+      onVerified: () => Navigator.of(context).pop(true),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -49,6 +57,8 @@ class TransactionApprovalSheet extends StatelessWidget {
           children: [
             _buildTransactionDetails(context),
             const SizedBox(height: 24),
+            _buildPinEntry(context),
+            const SizedBox(height: 16),
             _buildCancelButton(context),
           ],
         ),

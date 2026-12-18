@@ -20,17 +20,7 @@ Future<void> pumpDiagnostics(WidgetTester tester) async {
   ));
 }
 
-Future<void> openTransactionApproval(WidgetTester tester) async {
-  await tester.pumpWidget(const MyApp());
-
-  final transaction = find.text('Transaction approval');
-
-  await tester.ensureVisible(transaction);
-  await tester.tap(transaction);
-  await tester.pumpAndSettle();
-}
-
-Future<FakeLoginPlatform> openPinLogin(WidgetTester tester) async {
+FakeLoginPlatform installFakePlatform() {
   final original = SecureScrambleKeypadPlatform.instance;
   final platform = FakeLoginPlatform();
 
@@ -41,8 +31,29 @@ Future<FakeLoginPlatform> openPinLogin(WidgetTester tester) async {
     await platform.events.close();
   });
 
+  return platform;
+}
+
+Future<FakeLoginPlatform> openTransactionApproval(
+  WidgetTester tester,
+) async {
+  final platform = installFakePlatform();
+
   await tester.pumpWidget(const MyApp());
 
+  final transaction = find.text('Transaction approval');
+
+  await tester.ensureVisible(transaction);
+  await tester.tap(transaction);
+  await tester.pumpAndSettle();
+
+  return platform;
+}
+
+Future<FakeLoginPlatform> openPinLogin(WidgetTester tester) async {
+  final platform = installFakePlatform();
+
+  await tester.pumpWidget(const MyApp());
   await tester.tap(find.text('PIN login'));
   await tester.pumpAndSettle();
 
@@ -214,7 +225,11 @@ void main() {
   testWidgets('cancelling transaction returns home', (tester) async {
     await openTransactionApproval(tester);
 
-    await tester.tap(find.text('Cancel'));
+    final cancel = find.text('Cancel');
+
+    await tester.ensureVisible(cancel);
+    await tester.pumpAndSettle();
+    await tester.tap(cancel);
     await tester.pumpAndSettle();
 
     expect(find.byType(BottomSheet), findsNothing);
@@ -240,7 +255,11 @@ void main() {
       (tester) async {
     await openTransactionApproval(tester);
 
-    await tester.tap(find.text('Cancel'));
+    final cancel = find.text('Cancel');
+
+    await tester.ensureVisible(cancel);
+    await tester.pumpAndSettle();
+    await tester.tap(cancel);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Transaction approval'));
@@ -260,6 +279,87 @@ void main() {
     expect(find.text('To: Ahmad Ibrahim'), findsOneWidget);
     expect(find.text('Demo transaction'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
+  });
+
+  testWidgets('correct PIN approves transaction', (tester) async {
+    await openTransactionApproval(tester);
+
+    expect(find.text('Enter PIN to approve'), findsOneWidget);
+    expect(find.byType(SecureScrambleKeypad), findsOneWidget);
+
+    await enterPin(tester, '123456');
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Demo transaction approved'), findsOneWidget);
+    expect(find.text('Demo login successful'), findsNothing);
+  });
+
+  testWidgets('incorrect transaction PIN allows retry', (tester) async {
+    await openTransactionApproval(tester);
+
+    await enterPin(tester, '111111');
+
+    expect(find.text('Incorrect PIN. Please try again.'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Demo transaction approved'), findsNothing);
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
+
+    await enterPin(tester, '123456');
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Demo transaction approved'), findsOneWidget);
+  });
+
+  testWidgets('capture clears transaction PIN', (tester) async {
+    final platform = await openTransactionApproval(tester);
+
+    await enterPin(tester, '12');
+
+    expect(find.byIcon(Icons.circle), findsNWidgets(2));
+
+    platform.events.add(true);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.circle), findsNothing);
+    expect(find.text('Demo transaction approved'), findsNothing);
+    expect(find.text('7'), findsNothing);
+
+    platform.events.add(false);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
+    expect(find.text('7'), findsOneWidget);
+
+    await enterPin(tester, '3456');
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Demo transaction approved'), findsNothing);
+  });
+
+  testWidgets('reopening transaction starts with empty PIN', (tester) async {
+    await openTransactionApproval(tester);
+
+    await enterPin(tester, '123');
+
+    expect(find.byIcon(Icons.circle), findsNWidgets(3));
+
+    final cancel = find.text('Cancel');
+
+    await tester.ensureVisible(cancel);
+    await tester.pumpAndSettle();
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Transaction approval'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.circle), findsNothing);
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
+
+    await enterPin(tester, '456');
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Demo transaction approved'), findsNothing);
   });
 
   testWidgets('opens PIN login screen', (tester) async {
