@@ -213,6 +213,78 @@ void main() {
     }
   });
 
+  testWidgets('PIN indicators follow entry and backspace', (tester) async {
+    await openPinLogin(tester);
+
+    await enterPin(tester, '123');
+
+    expect(find.byIcon(Icons.circle), findsNWidgets(3));
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(3));
+
+    final backspace = find.bySemanticsLabel('Backspace');
+    await tester.ensureVisible(backspace);
+    await tester.tap(backspace);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.circle), findsNWidgets(2));
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(4));
+  });
+
+  testWidgets('incorrect PIN resets indicators', (tester) async {
+    await openPinLogin(tester);
+
+    await enterPin(tester, '111111');
+
+    expect(find.text('Incorrect PIN. Please try again.'), findsOneWidget);
+    expect(find.byIcon(Icons.circle), findsNothing);
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
+
+    await enterPin(tester, '7');
+
+    expect(find.byIcon(Icons.circle), findsOneWidget);
+    expect(find.text('Incorrect PIN. Please try again.'), findsNothing);
+  });
+
+  testWidgets('capture hides PIN indicators', (tester) async {
+    final platform = await openPinLogin(tester);
+
+    await enterPin(tester, '12');
+    expect(find.byIcon(Icons.circle), findsNWidgets(2));
+
+    platform.events.add(true);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.circle), findsNothing);
+    expect(find.byIcon(Icons.circle_outlined), findsNothing);
+
+    platform.events.add(false);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.circle), findsNothing);
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
+  });
+
+  testWidgets('PIN semantics expose progress without digit values',
+      (tester) async {
+    await openPinLogin(tester);
+
+    await enterPin(tester, '827');
+
+    final node = tester.getSemantics(
+      find.bySemanticsLabel('PIN entry'),
+    );
+
+    expect(node.value, '3 of 6 digits entered');
+    expect(node.value, isNot(contains('827')));
+  });
+
+  testWidgets('shows six empty PIN indicators', (tester) async {
+    await openPinLogin(tester);
+
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
+    expect(find.byIcon(Icons.circle), findsNothing);
+  });
+
   testWidgets('allows retry after incorrect PIN', (tester) async {
     await openPinLogin(tester);
 

@@ -99,6 +99,52 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
     );
   }
 
+  Widget _buildPinDot(ColorScheme colors, bool filled) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Icon(
+        filled ? Icons.circle : Icons.circle_outlined,
+        size: 18,
+        color: filled ? colors.primary : colors.outline,
+      ),
+    );
+  }
+
+  Widget _buildPinDots(BuildContext context, KeypadState state) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(
+        _controller.pinLength,
+        (index) => _buildPinDot(
+          colors,
+          index < state.enteredLength,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPinIndicators() {
+    return ValueListenableBuilder<KeypadState>(
+      valueListenable: _controller,
+      builder: (context, state, child) {
+        if (state.isScreenCaptured) {
+          return const SizedBox(height: 18);
+        }
+
+        return Semantics(
+          container: true,
+          excludeSemantics: true,
+          label: 'PIN entry',
+          value:
+              '${state.enteredLength} of ${_controller.pinLength} digits entered',
+          child: _buildPinDots(context, state),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -115,6 +161,8 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _buildHeader(context),
+                  const SizedBox(height: 24),
+                  _buildPinIndicators(),
                   _buildError(),
                   _buildKeypad(),
                 ],
