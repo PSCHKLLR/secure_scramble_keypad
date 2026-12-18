@@ -1,15 +1,75 @@
 # secure_scramble_keypad
 
-A secure, randomized PIN keypad plugin for Flutter with native screen-privacy protection.
+A Flutter PIN keypad that randomizes digit positions and responds to screen
+capture signals on Android and iOS. Use it for flows such as [PIN login](example/lib/screen/pin_login_screen.dart)
+and [transaction approval](example/lib/screen/transaction_approval_sheet.dart).
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter
-[plug-in package](https://flutter.dev/to/develop-plugins),
-a specialized package that includes platform-specific implementation code for
-Android and/or iOS.
+- Choose the PIN length, clear an entry, or lock input with `KeypadController`.
+- Shuffle the digits at startup with `Random.secure()`. Enable
+  `scrambleAfterEveryTap` to reshuffle after each accepted digit.
+- Customize digit keys, backspace, the extra action and the capture shield
+  without requiring Material or Cupertino widgets.
+- Configure haptics, visual tap feedback and when the app clears a partial PIN.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Security model
 
+Shuffling makes a series of tap positions harder to interpret without seeing
+the layout. Someone who can see both the digits and the taps may still learn
+the PIN. An external camera can also record both.
+
+| Risk | Default behavior | What to consider |
+| --- | --- | --- |
+| Repeated taps reveal a pattern | The layout stays fixed during entry. | Enable per-digit shuffling if the layout should change between taps. |
+| A highlighted key reveals a digit | Visual feedback is off for the default keys. | Review any visual effects in custom keys. |
+| Accessibility services read digit labels | Digit buttons share the label `Keypad key`. | Screen reader users cannot identify digits by that label. Setting `maskSemantics` to `false` exposes the default digit labels. |
+| A partial PIN survives an interruption | The controller clears it when the app enters the background. | Use `KeypadLifecycleClearPolicy.onInactive` to clear it as soon as the app becomes inactive. |
+
+### Screen capture
+
+`enablePlatformSecurity` defaults to `true`. When the keypad receives an active
+capture signal, it clears the partial PIN, locks input and replaces the keys
+with a privacy shield. **The shield covers only the keypad.** Your app must
+separately protect nearby content such as account details or transfer amounts.
+
+#### Android
+
+The plugin applies [`FLAG_SECURE`](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SECURE)
+to the host Activity's window to keep its contents out of screenshots and
+off non-secure displays. If the window already had this flag, the plugin
+preserves it when releasing protection.
+
+On Android 15 (API 35) and later, the plugin also uses a
+[recording callback](https://developer.android.com/reference/android/view/WindowManager#addScreenRecordingCallback(java.util.concurrent.Executor,java.util.function.Consumer))
+to detect when the app is visible in a recording. The plugin manifest declares
+`DETECT_SCREEN_RECORDING`. On earlier versions, or if the host removes that
+permission, window protection remains available but this callback cannot
+trigger the keypad shield.
+
+#### iOS
+
+The plugin adds a blur overlay to the active window when the app resigns
+active to obscure the app switcher preview. It also monitors
+[active screen capture](https://developer.apple.com/documentation/swiftui/protecting-sensitive-content-when-screen-sharing),
+including recording and mirroring.
+
+**The plugin does not block iOS screenshots.** Capture detection is reactive.
+Frames may be visible before the app receives and handles a capture signal.
+
+### Handling completed PINs
+
+The controller overwrites its mutable digit buffer on clearing, submission
+and disposal. The `onCompleted` callback receives an immutable Dart `String`.
+The controller cannot erase that string or copies made by your app.
+
+Keep PINs out of logs, analytics and crash reports. Your app handles
+authentication, retry limits and transaction authorization. The example
+uses a fixed demo PIN solely to illustrate navigation and retry behavior.
+
+## Verification status
+
+Automated tests cover PIN entry, simulated capture events and both example
+flows. The iOS Simulator test checks that the native capture query returns a
+Boolean. **Physical-device verification is pending** for Android window
+protection, iOS app switcher blur and recording transitions on both platforms.

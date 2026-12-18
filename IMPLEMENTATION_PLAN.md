@@ -2,7 +2,7 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `87e2e4a`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `4fbe221`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
@@ -10,7 +10,7 @@ Keypad progress reviewed 18 December 2026 against local `main` at `87e2e4a`. The
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
 | 4. Headless keypad UI | Complete at `b291251`. All privacy clear regressions and the Phase 4 exit checks passed. |
-| 5. Example, CI, and release | In progress. Both example flows passed widget tests at `87e2e4a`. Lesson 21.7 addresses example build metadata. |
+| 5. Example, CI, and release | In progress. Lesson 21 completed at `4fbe221`. Both example flows and the iOS Simulator build metadata passed. The Lesson 22.1 README threat model is ready for review. Usage documentation and recordings remain pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -159,6 +159,12 @@ The native capture query passed on the iPhone 17 Pro Max simulator running iOS 2
 Lesson 21.6 passed on December 18 at `87e2e4a`. Each `DemoPinEntry` owns and disposes its controller. Parents receive a verification callback without PIN data. The transaction tests covered successful approval, retry, simulated capture and cancellation followed by reopening. On Flutter 3.47.9, formatting of seven example files, project-wide analysis, targeted analysis of `lib/` and `test/` and the headless import check passed. All 23 example tests passed in normal and shuffled order (seed 216). All 96 package widget tests and all 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches.
 
 The native capture query passed on the iPhone 17 Pro Max simulator running iOS 26.5. Flutter warned about missing build name and number. The built Runner bundle contained `1.0.0` and `1` despite the absence of an explicit example version. Lesson 21.7 will verify both the build output and the resulting bundle. Physical-device verification remains skipped and the Phase 2 release gate remains unmet.
+
+Lesson 21.7 passed on December 18 at `4fbe221`. Only the private example declares `1.0.0+1`. The plugin remains at `0.0.1`. After offline dependency resolution, Flutter 3.47.9 built the debug iOS Simulator app without version overrides. Generated.xcconfig and the built Runner Info.plist both reported version `1.0.0` and build `1`. Neither missing metadata warning appeared during the build or the passing native capture query on the iPhone 17 Pro Max simulator running iOS 26.5.
+
+Formatting of eight example files, project-wide analysis, targeted package analysis and the headless import check passed. All 23 example tests passed in normal and shuffled order (seed 217). All 96 package widget tests and 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches. The Simulator checks do not verify the CocoaPods Profile configuration or physical capture behavior. Physical-device checks remain skipped and the Phase 2 release gate remains unmet.
+
+Lesson 22.1 was written and checked locally on December 18 against `4fbe221`. The README covers Android window protection and recording visibility, iOS blur and active capture signals, the scope of the keypad shield, accessibility tradeoffs and completed PIN handling. Review against the Kotlin, Swift and Dart sources, GitHub-flavored Markdown rendering, both local example links, whitespace checks and project-wide Flutter analysis passed. The combined documentation and recordings checklist item remains open until the recordings are available. Physical-device verification remains pending.
 
 ---
 
