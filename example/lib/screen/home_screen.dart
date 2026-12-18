@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:secure_scramble_keypad_example/screen/capture_diagnostics_screen.dart';
 import 'package:secure_scramble_keypad_example/screen/pin_login_screen.dart';
+import 'package:secure_scramble_keypad_example/screen/transaction_approval_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -27,6 +28,22 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _openTransactionApproval(BuildContext context) async {
+    final approved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => const TransactionApprovalSheet(),
+    );
+
+    if (!context.mounted || approved != true) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Demo transaction approved')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -48,6 +65,16 @@ class HomeScreen extends StatelessWidget {
               subtitle: const Text('Try the secure randomized keypad.'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _openPinLogin(context),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.payments_outlined),
+              title: const Text('Transaction approval'),
+              subtitle: const Text('Review a demo bank transfer.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openTransactionApproval(context),
             ),
           ),
           const SizedBox(height: 24),

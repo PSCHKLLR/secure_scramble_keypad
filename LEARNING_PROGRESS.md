@@ -3,7 +3,7 @@
 - **Last updated:** December 18, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 5 — Example app, CI/CD and release
 - **Current lesson:** Lesson 21 — Example application
-- **Current sub-lesson:** 21.3 — Full-screen demo PIN login implemented locally on `6c3d0ca`. Nine of ten example tests passed. The PIN prompt still needs correction and verification.
+- **Current sub-lesson:** 21.5 — Demo transaction review and cancellation in a modal bottom sheet. Awaiting maintainer implementation and tests.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -47,6 +47,8 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Phase 4 — Headless keypad UI | Closed at `b291251`. The bare WidgetsApp suite also passed in randomized order. No Material or Cupertino imports in `lib/`. All 14 previous temporary checks and five additional checks passed, including monitoring recovery and preserving policies. The saved-callback finding is resolved. |
 | Lesson 21.1 — Example capture query | On December 18 at `cd07fa6`, both modified tests passed formatting, project-wide analysis found no issues, and 4 example widget tests and 186 package tests passed. The native channel returned a Boolean on an iPhone 17 Pro Max simulator running iOS 26.5. This verifies iOS registration and the response type. Android registration and physical recording transitions remain unverified. |
 | Lesson 21.2 — Example navigation | On December 18 at `6c3d0ca`, formatting of the example library and widget tests, project-wide analysis, all six example tests and all 186 package tests passed. The single MaterialApp and back navigation assertions passed. Two additional checks verified stream cleanup across two visits and a late query after reopening. The native capture channel test passed again on the iOS 26.5 Simulator. |
+| Lesson 21.3 — Full-screen PIN login | On December 18 at `8b619a9`, the corrected six-digit prompt, retry, success, cancellation and simulated capture passed. All 10 example tests passed in normal and shuffled order (seed 213). Formatting, analysis, 96 package widget tests and all 186 package tests passed. The iOS 26.5 Simulator capture query passed. |
+| Lesson 21.4 — Masked PIN progress indicators | On December 18 at `070cdfa`, all five new tests passed for initial display, entry and backspace, retry, capture recovery and accessible progress. Formatting and analysis passed. All 15 example tests passed in normal and shuffled order (seed 214), as did 96 package widget tests, 186 package tests and the iOS 26.5 Simulator capture query. |
 
 ## Current and pending lessons
 
@@ -55,7 +57,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 5 — Example app, CI/CD, and release | In progress. Lesson 21.2 passed. Lesson 21.3 adds a dedicated PIN login route. The PIN login, approval sheet, documentation, CI and publishing checks remain open. |
+| Phase 5 — Example app, CI/CD, and release | In progress. Lesson 21.4 passed. The approval sheet, documentation, CI and publishing checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
 
@@ -71,7 +73,7 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Finish Lesson 21.3 by removing the escape before the dollar sign in `_buildHeader()` at `example/lib/screen/pin_login_screen.dart:53`. Rerun the example tests before adding indicators in Lesson 21.4.
+Lesson 21.5 — Open a demo transaction approval sheet from the home screen. Display a fictional recipient and amount. Verify that explicit cancellation and system back both dismiss the sheet without approving. PIN authorization in the sheet will follow separately.
 
 Use `/Users/ridwan/flutter/bin/flutter` with the current package configuration. An isolated copy of the committed package sources and tests resolved offline under Flutter 3.50.0 and passed analysis of `lib/` and `test/` and all 186 package tests at `b291251`. The Flutter 3.27 floor and full example compatibility remain unverified.
 

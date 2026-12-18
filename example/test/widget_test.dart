@@ -20,6 +20,16 @@ Future<void> pumpDiagnostics(WidgetTester tester) async {
   ));
 }
 
+Future<void> openTransactionApproval(WidgetTester tester) async {
+  await tester.pumpWidget(const MyApp());
+
+  final transaction = find.text('Transaction approval');
+
+  await tester.ensureVisible(transaction);
+  await tester.tap(transaction);
+  await tester.pumpAndSettle();
+}
+
 Future<FakeLoginPlatform> openPinLogin(WidgetTester tester) async {
   final original = SecureScrambleKeypadPlatform.instance;
   final platform = FakeLoginPlatform();
@@ -199,6 +209,57 @@ void main() {
 
     expect(find.text('Developer tools'), findsOneWidget);
     expect(find.text('Query capture'), findsNothing);
+  });
+
+  testWidgets('cancelling transaction returns home', (tester) async {
+    await openTransactionApproval(tester);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Review transaction'), findsNothing);
+    expect(find.text('Developer tools'), findsOneWidget);
+    expect(find.text('Demo transaction approved'), findsNothing);
+  });
+
+  testWidgets('back dismisses transaction without approval', (tester) async {
+    await openTransactionApproval(tester);
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Developer tools'), findsOneWidget);
+    expect(find.text('Demo transaction approved'), findsNothing);
+  });
+
+  testWidgets('transaction sheet can reopen after cancellation',
+      (tester) async {
+    await openTransactionApproval(tester);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Transaction approval'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Review transaction'), findsOneWidget);
+    expect(find.text('Demo transaction approved'), findsNothing);
+  });
+
+  testWidgets('opens transaction approval sheet', (tester) async {
+    await openTransactionApproval(tester);
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Review transaction'), findsOneWidget);
+    expect(find.text('RM 250.00'), findsOneWidget);
+    expect(find.text('To: Ahmad Ibrahim'), findsOneWidget);
+    expect(find.text('Demo transaction'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
   });
 
   testWidgets('opens PIN login screen', (tester) async {

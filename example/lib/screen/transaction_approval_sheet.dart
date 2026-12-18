@@ -1,0 +1,58 @@
+import 'package:material_ui/material_ui.dart';
+
+class TransactionApprovalSheet extends StatelessWidget {
+  const TransactionApprovalSheet({super.key});
+
+  Widget _buildTransactionDetails(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      children: [
+        Text(
+          'Review transaction',
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'RM 250.00',
+          style: theme.textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'To: Ahmad Ibrahim',
+          style: theme.textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Demo transaction',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCancelButton(BuildContext context) {
+    return TextButton(
+      onPressed: () => Navigator.of(context).pop(false),
+      child: const Text('Cancel'),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildTransactionDetails(context),
+            const SizedBox(height: 24),
+            _buildCancelButton(context),
+          ],
+        ),
+      ),
+    );
+  }
+}
