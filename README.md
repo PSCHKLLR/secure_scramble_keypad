@@ -32,6 +32,67 @@ The path is relative to the app's `pubspec.yaml`. Adjust it if the checkout
 is elsewhere. Run `flutter pub get` from the app directory, then stop and
 rebuild the app so Flutter registers the native plugin.
 
+## Platform requirements and integration
+
+Flutter registers the native plugin on Android and iOS. The keypad enables
+platform protection by default. On other platforms, the package provides no
+native screen protection or capture monitoring.
+
+### Android setup
+
+- **App minimum.** Check `defaultConfig` in `android/app/build.gradle.kts` or
+  `android/app/build.gradle`. If the resolved `minSdk` is below 24, raise it to
+  24 or higher. Keep a higher minimum if your app already requires one.
+- **Build tools.** The [plugin module](android/build.gradle.kts) compiles
+  against Android SDK Platform 36 and targets Java and Kotlin bytecode
+  version 17. Install SDK Platform 36 on your build machine. Devices can
+  still run the plugin from API 24.
+- **Recording detection.** The [plugin manifest](android/src/main/AndroidManifest.xml)
+  declares [`android.permission.DETECT_SCREEN_RECORDING`](https://developer.android.com/reference/android/Manifest.permission#DETECT_SCREEN_RECORDING).
+  Android classifies it as a normal permission, so there is no runtime
+  permission prompt. If you customize manifest merging, check that the
+  permission is present in the app's merged manifest.
+
+The plugin uses the attached Activity's window for protection. The recording
+callback requires Android 15 (API 35) or later. On an older device a capture
+query returns `false` even if recording is underway.
+
+### iOS setup
+
+Set the Runner target's minimum deployment to iOS 15.0 or later in Xcode.
+Keep the same minimum across build configurations. Use the dependency
+manager configured for your Flutter app.
+
+- **Swift Package Manager.** Let Flutter integrate the plugin through its
+  [Swift package](ios/secure_scramble_keypad/Package.swift). It references
+  Flutter's generated `FlutterFramework` dependency. Follow Flutter's
+  [Swift Package Manager guide](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers)
+  if your host project needs migration.
+- **CocoaPods.** Match the deployment target in `ios/Podfile`, for example
+  `platform :ios, '15.0'`. Run `pod install` from the app's `ios/` directory
+  after changing the target. Open `Runner.xcworkspace` when building in
+  Xcode. Flutter picks up the [podspec](ios/secure_scramble_keypad.podspec)
+  from the plugin dependency.
+
+Both integrations package the same Swift source and `PrivacyInfo.xcprivacy`.
+Avoid adding a second copy of the plugin manually.
+
+### Check the example integration
+
+From the repository root, run the following with a booted iOS Simulator.
+Replace `SIMULATOR_ID` with the identifier from `flutter devices`.
+
+```sh
+cd example
+flutter pub get
+flutter devices
+flutter test integration_test/plugin_integration_test.dart -d SIMULATOR_ID
+```
+
+The [integration test](example/integration_test/plugin_integration_test.dart)
+checks that the native capture query returns a Boolean. Verify actual
+recording transitions and screen protection separately on physical devices.
+
 ## Basic usage
 
 Add this widget to your app and place `PinEntry(onSubmit: verifyPin)` in a
