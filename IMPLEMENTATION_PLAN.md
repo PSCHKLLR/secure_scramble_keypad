@@ -2,7 +2,7 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `06af10f`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `966465a`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
@@ -10,7 +10,7 @@ Keypad progress reviewed 18 December 2026 against local `main` at `06af10f`. The
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with the plugin and example deployment targets aligned at iOS 15.0. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
 | 4. Headless keypad UI | Complete at `b291251`. All privacy clear regressions and the Phase 4 exit checks passed. |
-| 5. Example, CI, and release | In progress. Lesson 21 completed at `4fbe221`. Both example flows and the iOS Simulator build metadata passed. The Lesson 22.1 threat model passed review at `614c81a`. Lesson 22.2 passed at `af24651`. Lesson 22.3 passed at `529e5ed`. Lesson 22.4 passed at `06af10f`. The Lesson 22.5 platform documentation is ready for review. Demo recordings remain pending. |
+| 5. Example, CI, and release | In progress. Lesson 21 completed at `4fbe221`. Both example flows and the iOS Simulator build metadata passed. The Lesson 22.1 threat model passed review at `614c81a`. Lesson 22.2 passed at `af24651`. Lesson 22.3 passed at `529e5ed`. Lesson 22.4 passed at `06af10f`. Lesson 22.5 passed at `966465a`. Lesson 22.6 added two Simulator recordings and completed the local README review. CI and release checks remain open. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -183,6 +183,12 @@ Lesson 22.4 passed review on December 18 at `06af10f`. The four builder examples
 Lesson 22.5 was written and checked locally on December 18 against `06af10f`. The Android plugin compiles against SDK 36 with Java and Kotlin targets of 17. Offline debug Kotlin compilation and processing the example's main manifest passed. The merged manifest contains a minimum SDK of 24 and `android.permission.DETECT_SCREEN_RECORDING`. Warnings remain for deprecated build APIs and Kotlin plugin configuration, the ignored manifest package attribute and an unnecessary safe call in the Kotlin plugin at line 136.
 
 SwiftPM and CocoaPods manifest inspection confirmed iOS 15.0 and the privacy resource for both. The example's Podfile, Runner settings and built Simulator app agree on iOS 15.0. The privacy manifest in the CocoaPods Simulator bundle matched the source. This review did not repeat the SwiftPM-only host build. The README rendered with four tables and six code blocks. All seven local links, shell syntax, whitespace and final project analysis passed. Physical-device verification remains skipped and the Phase 2 gate remains unmet.
+
+Lesson 22.5 passed review at `966465a` on December 18. Android debug Kotlin compilation and manifest merging succeeded. The example manifest declares API 24 and the recording permission. SwiftPM and CocoaPods metadata both declare iOS 15.0 and the privacy resource. The iOS 26.5 Simulator capture query passed and the compiled privacy manifest matched the source. SwiftPM-only host compilation was not repeated. Existing Android warnings and the CocoaPods Profile issue remain open.
+
+On Flutter 3.47.9, example formatting, project and package analysis, headless imports, the combined README debug bundle and Markdown checks passed. All 76 controller tests, 96 package widget tests and 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches. All 23 example tests passed in normal and shuffled order (seed 225).
+
+Lesson 22.6 was completed locally on December 18 against `966465a`. A temporary host with a separate app identifier ran the committed example on an iPhone 17 Pro Max simulator with iOS 26.5. The driver checked the rejected login, successful retry and successful fictional transaction. The two GIFs in `doc/demo/` use a 50 fps export timebase with repeated frames during static intervals. Sampled frames were visually reviewed. The README rendered with five tables, seven code blocks and both GIFs. Seven section links, seven local file links, five external references and both shell snippets passed checks. The recordings show UI behavior only. Physical-device security checks remain skipped and the Phase 2 gate remains unmet.
 
 ---
 
@@ -448,7 +454,7 @@ secure_scramble_keypad/
 
 ### Phase 5: Example App, CI/CD & `pub.dev` Polish (Days 11–14)
 - [x] Build `example/` demonstrating a banking transaction approval modal sheet and a full-screen PIN login screen.
-- [ ] Document the Android vs. iOS threat model clearly in `README.md` alongside high-FPS GIFs/recordings.
+- [x] Document the Android vs. iOS threat model clearly in `README.md` alongside high-FPS GIFs/recordings.
 - [ ] Configure `.github/workflows/ci.yml` (`dart format --set-exit-if-changed`, `flutter analyze`, `flutter test --coverage`, `dart pub publish --dry-run`).
 - [ ] Complete Dartdoc comments on all public APIs, strict `analysis_options.yaml`, `LICENSE`, and `CHANGELOG.md` targeting a 160/160 `pana` score.
 - [ ] Verify zero warnings across both Flutter 3.27+ and Flutter 3.50+ (`material_ui`).

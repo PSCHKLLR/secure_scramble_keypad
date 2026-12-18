@@ -1,8 +1,32 @@
 # secure_scramble_keypad
 
-A Flutter PIN keypad that randomizes digit positions and responds to screen
-capture signals on Android and iOS. Use it for flows such as [PIN login](example/lib/screen/pin_login_screen.dart)
-and [transaction approval](example/lib/screen/transaction_approval_sheet.dart).
+A Flutter PIN keypad with randomized digits, configurable input clearing
+and native screen privacy controls on Android and iOS.
+
+[Install](#installation) · [Platform setup](#platform-requirements-and-integration) · [Basic usage](#basic-usage) · [Controller](#controller-and-lifecycle) · [Builders](#customization-and-builders) · [Security model](#security-model)
+
+## Demos
+
+The keys move after each digit you enter. Watch the progress dots reset
+after a failed login and the transaction sheet close after approval.
+
+| [PIN login](example/lib/screen/pin_login_screen.dart) | [Transaction approval](example/lib/screen/transaction_approval_sheet.dart) |
+| :---: | :---: |
+| ![A rejected PIN clears the six dots. A second attempt succeeds.](doc/demo/login.gif) | ![A fictional RM 250 transfer is approved after six digits.](doc/demo/approval.gif) |
+
+To try either flow, run these commands from the repository root with an
+Android emulator or iOS Simulator running.
+
+```sh
+cd example
+flutter pub get
+flutter run
+```
+
+Use the demo PIN `123456`. Try `111111` first to see the retry behavior.
+The example checks the PIN locally and sends no payment. These iOS Simulator
+recordings demonstrate the UI. See [verification status](#verification-status)
+for the limits of the device testing.
 
 ## Features
 
@@ -15,8 +39,8 @@ and [transaction approval](example/lib/screen/transaction_approval_sheet.dart).
 
 ## Installation
 
-The package declares Flutter 3.27.0 or later and Dart 3.6.0 or later in the
-3.x series. The native plugin targets Android API 24+ and iOS 15.0+.
+The package declares Flutter `>=3.27.0` and Dart `>=3.6.0 <4.0.0`.
+The native plugin targets Android API 24+ and iOS 15.0+.
 
 To use a local checkout, place `secure_scramble_keypad/` beside your Flutter
 app directory. Add the following entry under `dependencies` in your app's
