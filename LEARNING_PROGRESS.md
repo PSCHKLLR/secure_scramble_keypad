@@ -3,7 +3,7 @@
 - **Last updated:** December 18, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 5 — Example app, CI/CD and release
 - **Current lesson:** Lesson 22 — Package documentation
-- **Current sub-lesson:** 22.3 — Controller API and lifecycle management written and verified locally. Awaiting maintainer review.
+- **Current sub-lesson:** 22.4 — Customization and builders written and verified locally. Awaiting maintainer review.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -54,7 +54,8 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 21.7 — Example build metadata | On December 18 at `4fbe221`, the private example declared `1.0.0+1` and the package stayed at `0.0.1`. A debug Simulator build without version overrides and the iOS 26.5 capture query passed without either metadata warning. The generated settings and Runner bundle both contained `1.0.0` and `1`. Formatting, analysis, 23 example tests in normal and shuffled order (seed 217), 96 package widget tests and all 186 package tests passed. Lesson 21 is complete. |
 | Lesson 22.1 — README introduction and threat model | Reviewed at `614c81a` on December 18. Source review, Markdown rendering, local links, formatting and analysis passed. All 23 example tests passed twice (normal order and seed 221), along with 96 package widget tests, all 186 package tests and the iOS 26.5 Simulator capture query. |
 | Lesson 22.2 — Installation and basic usage | Reviewed at `af24651` on December 18. The extracted README widget compiled in a fresh host using the local path dependency. Analysis, formatting, Markdown checks, all 76 controller tests, 96 package widget tests, 186 package tests, 23 example tests in normal and shuffled order (seed 222) and the iOS 26.5 Simulator capture query passed. |
-| Lesson 22.3 — Controller API and lifecycle management | On December 18 in the working tree at `af24651`, the controller and widget tests informed documentation of callback ownership, state, manual locks, submission, capture clearing and all three lifecycle policies. The combined README example passed formatting, analysis and a Flutter debug bundle build. Markdown rendering and both local links passed. |
+| Lesson 22.3 — Controller API and lifecycle management | Reviewed at `529e5ed` on December 18. The combined controller and lifecycle example compiled in a fresh host. Formatting, analysis, Markdown checks, 76 controller tests, 96 package widget tests, all 186 package tests, 23 example tests in normal and shuffled order (seed 223) and the iOS 26.5 Simulator capture query passed. |
+| Lesson 22.4 — Customization and builders | On December 18 in the working tree at `529e5ed`, the README added examples for all four builders, layout, feedback and semantics. The combined snippets passed formatting, analysis and debug bundle compilation in a temporary app. All four Markdown tables and five code blocks rendered, and both local links resolved. |
 
 ## Current and pending lessons
 
@@ -63,7 +64,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 5 — Example app, CI/CD, and release | In progress. Lesson 21 passed through `4fbe221`. The example flows and build metadata are complete. Lesson 22.2 passed. Controller and lifecycle documentation is ready for review. Customization documentation, demo recordings, CI, compatibility and publishing checks remain open. |
+| Phase 5 — Example app, CI/CD, and release | In progress. Lesson 21 passed through `4fbe221`. The example flows and build metadata are complete. Lesson 22.3 passed. Customization and builder documentation is ready for review. Platform requirements, demo recordings, CI, compatibility and publishing checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
 
@@ -78,7 +79,7 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-After review of Lesson 22.3, continue with Lesson 22.4 — customization and builders. Revisit the installation instructions when a hosted release becomes available.
+After review of Lesson 22.4, continue with Lesson 22.5 — platform requirements and integration. Revisit the installation instructions when a hosted release becomes available.
 
 Use `/Users/ridwan/flutter/bin/flutter` with the current package configuration. An isolated copy of the committed package sources and tests resolved offline under Flutter 3.50.0 and passed analysis of `lib/` and `test/` and all 186 package tests at `b291251`. The Flutter 3.27 floor and full example compatibility remain unverified.
 

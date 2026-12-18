@@ -2,7 +2,7 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `af24651`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `529e5ed`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
@@ -10,7 +10,7 @@ Keypad progress reviewed 18 December 2026 against local `main` at `af24651`. The
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
 | 4. Headless keypad UI | Complete at `b291251`. All privacy clear regressions and the Phase 4 exit checks passed. |
-| 5. Example, CI, and release | In progress. Lesson 21 completed at `4fbe221`. Both example flows and the iOS Simulator build metadata passed. The Lesson 22.1 threat model passed review at `614c81a`. Lesson 22.2 passed at `af24651`. The Lesson 22.3 controller and lifecycle documentation is verified locally. Customization documentation and recordings remain pending. |
+| 5. Example, CI, and release | In progress. Lesson 21 completed at `4fbe221`. Both example flows and the iOS Simulator build metadata passed. The Lesson 22.1 threat model passed review at `614c81a`. Lesson 22.2 passed at `af24651`. Lesson 22.3 passed at `529e5ed`. The Lesson 22.4 builder examples compiled locally. Platform documentation and recordings remain pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -173,6 +173,10 @@ Lesson 22.2 was written and verified locally on December 18. During review, `mai
 Lesson 22.2 passed review on December 18 at `af24651`. A fresh temporary Flutter app resolved the local path dependency offline and compiled the README widget. On Flutter 3.47.9, formatting, project and package analysis, Markdown rendering, local links, whitespace and the headless import check passed. All 76 controller tests, 96 package widget tests and 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches. All 23 example tests passed in normal and shuffled order (seed 222). The native capture query passed on the iPhone 17 Pro Max simulator running iOS 26.5.
 
 Lesson 22.3 was written and verified locally on December 18 against `af24651`. The README explains controller and callback ownership, read-only state, input management, submission locks and lifecycle clearing. The example hides progress and errors during capture. Both README Dart snippets were combined as instructed in a temporary host. Formatting, analysis, debug bundle compilation, Markdown rendering, both local links and whitespace checks passed. Physical-device verification remains skipped and the Phase 2 release gate remains open.
+
+Lesson 22.3 passed review on December 18 at `529e5ed`. The README matched the controller and widget behavior for callback ownership, locking, lifecycle changes and capture clearing. The documented path dependency resolved offline and the combined sample compiled in a temporary Flutter app. On Flutter 3.47.9, formatting, project and package analysis, Markdown rendering, local links, whitespace and the headless import check passed. All 76 controller tests, 96 package widget tests and 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches. All 23 example tests passed twice (normal order and seed 223). The native capture query passed on the iPhone 17 Pro Max simulator running iOS 26.5.
+
+Lesson 22.4 was written and verified locally on December 18 against `529e5ed`. The README demonstrates `keyBuilder`, `backspaceBuilder`, `leftActionBuilder` and `screenCapturedBuilder` with a shared key style. It explains callback handling, the Clear action, masking, haptics and layout. The combined snippets passed formatting, analysis and Flutter debug bundle compilation in the temporary host. Rendering preserved all four tables and five code blocks. Both local links and whitespace checks passed. Physical-device checks remain skipped and the Phase 2 gate remains unmet.
 
 ---
 

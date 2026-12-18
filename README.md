@@ -163,6 +163,101 @@ the default policy preserves a partial entry. Choose `onInactive` to discard
 it on that interruption. An active capture signal clears the PIN under every
 policy, including `none`.
 
+## Customization and builders
+
+You can override each part of the keypad independently. Omit a builder to
+keep its default. The grid has three columns and four rows. The last row
+holds the optional action, the last shuffled digit and backspace.
+
+| Builder | What it receives | How to use it |
+| --- | --- | --- |
+| `keyBuilder` | `context, digit, onTap, isLocked` | Display the supplied digit. Disable taps when `isLocked` is true. |
+| `backspaceBuilder` | `context, onTap` | Pass the nullable callback through. It is null when there is nothing to delete or input is disabled. |
+| `leftActionBuilder` | `context` | Supply your own action and decide when to enable it. The slot is empty by default. |
+| `screenCapturedBuilder` | `context` | Replace the entire grid with a message while capture is active. Keep sensitive details out of this message. |
+
+### Style the keys
+
+Add this helper inside `_PinEntryState`. It uses the existing Flutter widgets
+import. A null callback disables the gesture and dims the label.
+
+```dart
+Widget _key(String label, VoidCallback? onTap) {
+  return GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF0F6),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Center(
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 18,
+            color: onTap == null
+                ? const Color(0xFF64748B)
+                : const Color(0xFF172033),
+            decoration: TextDecoration.none,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+```
+
+### Connect the builders
+
+In `_buildKeypad()` above, replace the `SecureScrambleKeypad(...)` child with
+`_buildCustomKeys()`. Keep the progress display in place. Add this method
+beside `_key` in the same state class.
+
+```dart
+Widget _buildCustomKeys() {
+  return SecureScrambleKeypad(
+    controller: _controller,
+    onCompleted: widget.onSubmit,
+    scrambleAfterEveryTap: true,
+    lifecycleClearPolicy: KeypadLifecycleClearPolicy.onInactive,
+    spacing: 12,
+    childAspectRatio: 1.4,
+    keyBuilder: (context, digit, onTap, isLocked) {
+      return _key('$digit', isLocked ? null : onTap);
+    },
+    backspaceBuilder: (context, onTap) => _key('Delete', onTap),
+    leftActionBuilder: (context) {
+      final state = _controller.value;
+      final canClear = !state.isLocked && state.enteredLength > 0;
+      return Semantics(
+        button: true,
+        enabled: canClear,
+        child: _key('Clear', canClear ? _controller.clear : null),
+      );
+    },
+    screenCapturedBuilder: (context) => const Center(
+      child: Text('Screen capture detected. PIN entry hidden.'),
+    ),
+  );
+}
+```
+
+Use the current digit and backspace callbacks on every rebuild. They enforce
+the keypad's input checks and handle haptics. Calling `addDigit` or
+`backspace` yourself would bypass those widget checks. The Clear action has
+its own guard because `clear()` also works while locked.
+
+- **Layout.** `spacing` sets both gaps in logical pixels (default 8).
+  `childAspectRatio` is cell width divided by height (default 1). A value of
+  1.4 makes the cells shorter at the same width.
+- **Feedback.** `enableHaptics` defaults to true. Custom digit keys control
+  their own visual feedback. This example adds no tap highlight.
+- **Accessibility.** With `maskSemantics` enabled, the keypad replaces custom
+  digit semantics with the label `Keypad key`. If you turn masking off, supply
+  accessible digit controls. The keypad labels the delete action `Backspace`
+  even when its visible text is different.
+
 ## Security model
 
 Shuffling makes a series of tap positions harder to interpret without seeing
