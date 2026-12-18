@@ -3,7 +3,7 @@
 - **Last updated:** December 18, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 5 — Example app, CI/CD and release
 - **Current lesson:** Lesson 21 — Example application
-- **Current sub-lesson:** 21.1 — Verify the capture query in the example before building the PIN demo. Awaiting maintainer implementation.
+- **Current sub-lesson:** 21.2 — Navigation implemented locally on `cd07fa6`. Five of six example tests passed on December 18. The diagnostics screen still creates a second MaterialApp.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -11,7 +11,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 
 | Lesson or milestone | Evidence |
 | --- | --- |
-| Phase 1 scaffold and Dart platform interface | The channel implementation and tests are present under `lib/src/platform/` and `test/`. The plan records eight passing package tests and no Material or Cupertino imports in `lib/`. The example analysis warning remains open. |
+| Phase 1 scaffold and Dart platform interface | The channel implementation and tests are present under `lib/src/platform/` and `test/`. The plan records eight passing package tests and no Material or Cupertino imports in `lib/`. At `cd07fa6`, project-wide analysis passed, closing the earlier unused import warning. |
 | Lesson 7 — Android Activity lifecycle wiring | Implemented in `22fc85d` and recorded in the plan. Physical-device coverage was skipped and remains unverified at the Phase 2 gate. |
 | Android recording diagnostics | The example's start, query, and stop controls and event log are present in `example/lib/main.dart`. Commits `c2885b0` and `1e04e51` add and restore diagnostics coverage. The plan records a passing example widget test. |
 | Lesson 12 — iOS engine-detach cleanup | On the iOS 26.5 Simulator, both `publishesPluginForEngineDetach()` and `removesBlurWhenEngineIsReleased()` passed at `8131325`. |
@@ -45,6 +45,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 20.12.1 — Privacy clear regressions (red) | On December 18 at `623dffc`, formatting and analysis of `lib/` and `test/` passed. Pause, inactive and capture all cleared the PIN, then a saved digit callback changed the length from 0 to 1. All three failed at `test/widget_test.dart:1977`. The widget file had 86 passes and 3 failures. The package had 173 passes and the same 3 failures. The subsequent haptic and fresh tap assertions have yet to run. |
 | Lesson 20.12.2 — Privacy callback fix | At `b291251` on December 18, formatting of the four changed Dart files and analysis of `lib/` and `test/` passed. All 10 focused cases, 76 controller tests, 96 tests in the widget file and 186 package tests passed on Flutter 3.47.9. Controller coverage reached 111/111 lines and 56/56 branches. |
 | Phase 4 — Headless keypad UI | Closed at `b291251`. The bare WidgetsApp suite also passed in randomized order. No Material or Cupertino imports in `lib/`. All 14 previous temporary checks and five additional checks passed, including monitoring recovery and preserving policies. The saved-callback finding is resolved. |
+| Lesson 21.1 — Example capture query | On December 18 at `cd07fa6`, both modified tests passed formatting, project-wide analysis found no issues, and 4 example widget tests and 186 package tests passed. The native channel returned a Boolean on an iPhone 17 Pro Max simulator running iOS 26.5. This verifies iOS registration and the response type. Android registration and physical recording transitions remain unverified. |
 
 ## Current and pending lessons
 
@@ -53,7 +54,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 5 — Example app, CI/CD, and release | In progress. The existing example launch test passes. Lesson 21.1 addresses the placeholder integration test and capture query UI. The PIN login, approval sheet, documentation, CI and publishing checks remain open. |
+| Phase 5 — Example app, CI/CD, and release | In progress. Lesson 21.1 passed. Lesson 21.2 separates diagnostics from the app root and adds navigation. The PIN login, approval sheet, documentation, CI and publishing checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
 
@@ -61,7 +62,7 @@ The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Ma
 
 On December 13, 2026, the maintainer chose to skip all physical-device testing on Android and iOS. The implementation plan's physical-device release gate remains unmet.
 
-- **Phase 1 analysis gate.** Rechecked at `b291251`, `flutter analyze --no-pub` reported one unused import in `example/integration_test/plugin_integration_test.dart:12`. The placeholder test has no active assertions.
+- **Example iOS build metadata.** The simulator build flagged missing build name and number in the example. The private example app has no `version` in `example/pubspec.yaml`. Address this before distributing the example.
 - **Android physical-device checks — skipped.** Screenshot blocking, host `FLAG_SECURE` preservation, Activity detach and reattach, and Android 15+ recording queries, stream events, and cancellation remain unverified on physical hardware. The plan records a passing debug Kotlin compilation.
 - **iOS physical-device checks — skipped.** App-switcher blur, capture queries and stream events, cancellation, and resubscription remain unverified on physical hardware, including the legacy notification and scene trait paths.
 - **iOS CocoaPods Profile configuration.** The debug Simulator build passed, but CocoaPods still warns that the Runner Profile configuration does not include its generated Profile settings.
@@ -69,7 +70,7 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Lesson 21.1 — Replace the empty integration test with a native channel check and cover both capture query results in the example widget tests. Verify project analysis and example tests. Record simulator or emulator integration results separately from device verification.
+Finish Lesson 21.2 by returning Scaffold directly from `example/lib/screen/capture_diagnostics_screen.dart`. Keep the single-app assertion at `example/test/widget_test.dart:144` and rerun all six example tests to verify back navigation.
 
 Use `/Users/ridwan/flutter/bin/flutter` with the current package configuration. An isolated copy of the committed package sources and tests resolved offline under Flutter 3.50.0 and passed analysis of `lib/` and `test/` and all 186 package tests at `b291251`. The Flutter 3.27 floor and full example compatibility remain unverified.
 

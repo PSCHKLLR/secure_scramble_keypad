@@ -9,12 +9,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:secure_scramble_keypad_example/main.dart';
+import 'package:secure_scramble_keypad_example/screen/capture_diagnostics_screen.dart';
+
+Future<void> pumpDiagnostics(WidgetTester tester) async {
+  await tester.pumpWidget(const MaterialApp(
+    home: CaptureDiagnosticsScreen(),
+  ));
+}
 
 void main() {
-  testWidgets('Shows the three controls and an empty log on launch',
+  testWidgets('diagnostics shows three controls and an empty log',
       (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+    await pumpDiagnostics(tester);
 
     // Verify that the three controls are on screen.
     expect(
@@ -55,7 +62,7 @@ void main() {
         messenger.setMockMethodCallHandler(channel, null);
       });
 
-      await tester.pumpWidget(const MyApp());
+      await pumpDiagnostics(tester);
 
       expect(find.text('No log entries yet'), findsOneWidget);
 
@@ -100,7 +107,7 @@ void main() {
       messenger.setMockMethodCallHandler(channel, null);
     });
 
-    await tester.pumpWidget(const MyApp());
+    await pumpDiagnostics(tester);
 
     await tester.tap(find.text('Query capture'));
     await tester.pumpAndSettle();
@@ -111,5 +118,35 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows example home screen', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    expect(find.text('Secure Scramble Keypad'), findsOneWidget);
+    expect(find.text('Developer tools'), findsOneWidget);
+    expect(find.text('Capture diagnostics'), findsOneWidget);
+
+    expect(find.text('Query capture'), findsNothing);
+    expect(find.text('Start listening'), findsNothing);
+  });
+
+  testWidgets('opens diagnostics and returns home', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.tap(find.text('Capture diagnostics'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Query capture'), findsOneWidget);
+    expect(find.text('Start listening'), findsOneWidget);
+    expect(find.text('Stop listening'), findsOneWidget);
+
+    expect(find.byType(MaterialApp), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Developer tools'), findsOneWidget);
+    expect(find.text('Query capture'), findsNothing);
   });
 }
