@@ -2,15 +2,15 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `623dffc`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `b291251`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
 | 1. Scaffold and platform interface | Implemented. The previous review passed all eight Dart tests and confirmed zero Material or Cupertino imports under `lib/`. The analysis gate remains open with one unused import in the example integration test. |
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
-| 4. Headless keypad UI | The exit checks passed at `5be8277`. Three new regression tests fail at `623dffc` after privacy clears. Lesson 20.12.2 addresses callback invalidation. |
-| 5. Example, CI, and release | Pending. |
+| 4. Headless keypad UI | Complete at `b291251`. All privacy clear regressions and the Phase 4 exit checks passed. |
+| 5. Example, CI, and release | In progress. Lesson 21.1 covers the example capture query and the placeholder integration test. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -126,7 +126,13 @@ Phase 4 final verification at `5be8277`: the bare WidgetsApp suite also passed w
 
 Five extra checks passed for default and custom unmasked labels, missing and delayed platform feedback, and suppression of feedback for the left action, active capture and replaced handlers. Nine additional checks failed when directly invoking callbacks saved before a pause, an `onInactive` clear or a live capture start/stop cycle. The PIN initially cleared correctly. A saved custom digit then added one digit, and saved default and custom backspace callbacks deleted a fresh digit after restoration. Each action requested one impact. These checks used simulated events.
 
-Lesson 20.12.1 reached the expected red stage at `623dffc` on December 18. Flutter 3.47.9 formatting of the widget sources and test file and analysis of `lib/` and `test/` passed. All three focused tests confirmed the PIN was cleared, then failed at `test/widget_test.dart:1977` with length 1 instead of 0 after invoking the saved tap. The widget file had 86 passes and 3 failures. The package run with branch coverage had 173 passes and the same 3 failures. LCOV recorded 368/385 lines and 156/181 branches. Lesson 20.12.2 and a passing verification run remain pending. The physical-device gate remains unmet.
+Lesson 20.12.1 reached the expected red stage at `623dffc` on December 18. Flutter 3.47.9 formatting of the widget sources and test file and analysis of `lib/` and `test/` passed. All three focused tests confirmed the PIN was cleared, then failed at `test/widget_test.dart:1977` with length 1 instead of 0 after invoking the saved tap. The widget file had 86 passes and 3 failures. The package run with branch coverage had 173 passes and the same 3 failures. LCOV recorded 368/385 lines and 156/181 branches. The physical-device gate remains unmet.
+
+Lesson 20.12.2 passed at `b291251` on December 18. Flutter 3.47.9 formatting of the four changed Dart files, analysis of `lib/` and `test/`, 10 focused regressions, 76 controller tests, 96 tests in the widget file and 186 package tests passed. LCOV reported 379/396 lines and 159/186 branches for the package, 111/111 and 56/56 for KeypadController, 195/201 and 68/86 for SecureScrambleKeypad, and 33/34 and 11/13 for DefaultKeyButton.
+
+Phase 4 closed at `b291251`. The bare WidgetsApp suite passed again with seed 2111. No Material or Cupertino imports were found under `lib/`. All 14 independent checks from the earlier review passed. Five more passed for preserved input during default inactivity and pause under `none`, direct capture, pause and recovery after a monitoring error. An isolated Flutter 3.50.0 copy of the committed library and tests passed analysis and all 186 tests. Flutter 3.27 and physical feedback remain unverified. The Phase 2 physical-device gate remains unmet.
+
+Phase 5 baseline on December 18: the existing example launch test passed. Project-wide analysis reported one unused import at `example/integration_test/plugin_integration_test.dart:12`. Lesson 21.1 replaces the placeholder with a capture channel check and verifies the example UI with mocked capture results.
 
 ---
 

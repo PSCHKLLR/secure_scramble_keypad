@@ -1,9 +1,9 @@
 # Learning progress
 
 - **Last updated:** December 18, 2026 (Malaysia time)
-- **Current implementation phase:** Phase 4 — Headless keypad UI
-- **Current lesson:** Lesson 20 — Keypad grid and controller integration
-- **Current sub-lesson:** 20.12.2 — Fix saved digit and backspace callbacks after privacy clears. Lesson 20.12.1 reproduced all three digit failures at `623dffc`.
+- **Current implementation phase:** Phase 5 — Example app, CI/CD and release
+- **Current lesson:** Lesson 21 — Example application
+- **Current sub-lesson:** 21.1 — Verify the capture query in the example before building the PIN demo. Awaiting maintainer implementation.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -43,6 +43,8 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 20.10 — Optional left action | At `56a7d95` on December 18, formatting of both changed Dart files, analysis of `lib/` and `test/`, all 79 widget tests and all 166 package tests passed. Four new tests cover placement, PIN and layout preservation, capture visibility and a delayed query. Five additional checks passed for initial capture, live capture, stream failure, removing the builder and using Help while locked. |
 | Lesson 20.11 — Haptics | At `5be8277` on December 18, formatting of the widget sources and test file, analysis of `lib/` and `test/`, all 86 tests in the widget file and all 173 package tests passed on Flutter 3.47.9. The corrected mounted guard, default of true, documented catches and seven new tests were reviewed. Hardware feedback was not tested. |
 | Lesson 20.12.1 — Privacy clear regressions (red) | On December 18 at `623dffc`, formatting and analysis of `lib/` and `test/` passed. Pause, inactive and capture all cleared the PIN, then a saved digit callback changed the length from 0 to 1. All three failed at `test/widget_test.dart:1977`. The widget file had 86 passes and 3 failures. The package had 173 passes and the same 3 failures. The subsequent haptic and fresh tap assertions have yet to run. |
+| Lesson 20.12.2 — Privacy callback fix | At `b291251` on December 18, formatting of the four changed Dart files and analysis of `lib/` and `test/` passed. All 10 focused cases, 76 controller tests, 96 tests in the widget file and 186 package tests passed on Flutter 3.47.9. Controller coverage reached 111/111 lines and 56/56 branches. |
+| Phase 4 — Headless keypad UI | Closed at `b291251`. The bare WidgetsApp suite also passed in randomized order. No Material or Cupertino imports in `lib/`. All 14 previous temporary checks and five additional checks passed, including monitoring recovery and preserving policies. The saved-callback finding is resolved. |
 
 ## Current and pending lessons
 
@@ -51,8 +53,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 4 — Headless keypad UI | At `5be8277`, both normal and randomized widget runs passed, and `lib/` has zero Material/Cupertino imports. Extra checks passed for unmasked labels, missing and delayed haptics and rejected input. Nine temporary cases reproduced stale input after pause, inactivity or a capture cycle. See the plan for details. |
-| Phase 5 — Example app, CI/CD, and release | Pending. The current example provides recording diagnostics. The release examples, CI, documentation polish, and publishing checks remain open. |
+| Phase 5 — Example app, CI/CD, and release | In progress. The existing example launch test passes. Lesson 21.1 addresses the placeholder integration test and capture query UI. The PIN login, approval sheet, documentation, CI and publishing checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
 
@@ -60,17 +61,16 @@ The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Ma
 
 On December 13, 2026, the maintainer chose to skip all physical-device testing on Android and iOS. The implementation plan's physical-device release gate remains unmet.
 
-- **Phase 1 analysis gate.** Rechecked at `5be8277`, `flutter analyze --no-pub` reported one unused import in `example/integration_test/plugin_integration_test.dart:12`. The placeholder test has no active assertions.
+- **Phase 1 analysis gate.** Rechecked at `b291251`, `flutter analyze --no-pub` reported one unused import in `example/integration_test/plugin_integration_test.dart:12`. The placeholder test has no active assertions.
 - **Android physical-device checks — skipped.** Screenshot blocking, host `FLAG_SECURE` preservation, Activity detach and reattach, and Android 15+ recording queries, stream events, and cancellation remain unverified on physical hardware. The plan records a passing debug Kotlin compilation.
 - **iOS physical-device checks — skipped.** App-switcher blur, capture queries and stream events, cancellation, and resubscription remain unverified on physical hardware, including the legacy notification and scene trait paths.
 - **iOS CocoaPods Profile configuration.** The debug Simulator build passed, but CocoaPods still warns that the Runner Profile configuration does not include its generated Profile settings.
-- **Phase 4 review finding.** Retained digit and backspace callbacks can alter a new entry after a privacy clear. Recheck both input paths, no haptic request for stale calls and normal operation for new taps.
-- **Later release gates.** Complete widget and platform integration verification, example flows, CI, supported Flutter version checks, and zero-warning publishing dry run specified in the plan. The December 18, 2026 target remains subject to these gates.
+- **Later release gates.** Complete platform integration verification, example flows, CI, supported Flutter version checks, and zero-warning publishing dry run specified in the plan. The December 18, 2026 target remains subject to these gates.
 
 ## Next recommended lesson
 
-Lesson 20.12.2 — Invalidate old callbacks when the lifecycle policy clears input or capture starts. Cover both backspace variants, empty PINs, fresh taps, haptics and preservation policies. Rerun focused tests, both suites and branch coverage before closing the finding.
+Lesson 21.1 — Replace the empty integration test with a native channel check and cover both capture query results in the example widget tests. Verify project analysis and example tests. Record simulator or emulator integration results separately from device verification.
 
-Use `/Users/ridwan/flutter/bin/flutter` with the current package configuration. An isolated copy of the committed package sources and tests resolved offline under Flutter 3.50.0 and passed analysis of `lib/` and `test/` and all 173 package tests. The Flutter 3.27 floor and full example compatibility remain unverified.
+Use `/Users/ridwan/flutter/bin/flutter` with the current package configuration. An isolated copy of the committed package sources and tests resolved offline under Flutter 3.50.0 and passed analysis of `lib/` and `test/` and all 186 package tests at `b291251`. The Flutter 3.27 floor and full example compatibility remain unverified.
 
 Physical-device verification remains an unmet Phase 2 release gate. The older weak-reference cleanup block remains in `detachFromEngine(for:)`.
