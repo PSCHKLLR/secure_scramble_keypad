@@ -3,6 +3,9 @@ description: "A secure, randomized PIN keypad plugin for Flutter with native scr
 version: 0.0.1
 repository: https://github.com/PSCHKLLR/secure_scramble_keypad
 issue_tracker: https://github.com/PSCHKLLR/secure_scramble_keypad/issues
+documentation: https://pschkllr.github.io/docs/secure_scramble_keypad/
+homepage: https://pschkllr.github.io/
+
 topics:
   - security
   - fintech
