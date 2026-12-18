@@ -2,7 +2,7 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `ce9929d`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `87e2e4a`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
@@ -10,7 +10,7 @@ Keypad progress reviewed 18 December 2026 against local `main` at `ce9929d`. The
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
 | 4. Headless keypad UI | Complete at `b291251`. All privacy clear regressions and the Phase 4 exit checks passed. |
-| 5. Example, CI, and release | In progress. Demo PIN login, transaction review and cancellation passed through `ce9929d`. Lesson 21.6 adds PIN authorization to the transaction sheet. |
+| 5. Example, CI, and release | In progress. Both example flows passed widget tests at `87e2e4a`. Lesson 21.7 addresses example build metadata. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -155,6 +155,10 @@ The native capture query passed on the iPhone 17 Pro Max simulator running iOS 2
 Lesson 21.5 passed on December 18 at `ce9929d`. The sheet displays a fictional transfer. Cancel returns false and the home screen requires explicit true for approval. Tests covered the transaction details, cancellation, system back and reopening. PIN authorization remains pending. On Flutter 3.47.9, six example files passed formatting and both project-wide and targeted package analysis passed. All 19 example tests passed in normal and shuffled order (seed 215). All 96 package widget tests and all 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches. The headless import check passed.
 
 The native capture query passed on the iPhone 17 Pro Max simulator running iOS 26.5. The build still warns about the missing example build name and number. Physical-device verification remains skipped and the Phase 2 release gate remains open.
+
+Lesson 21.6 passed on December 18 at `87e2e4a`. Each `DemoPinEntry` owns and disposes its controller. Parents receive a verification callback without PIN data. The transaction tests covered successful approval, retry, simulated capture and cancellation followed by reopening. On Flutter 3.47.9, formatting of seven example files, project-wide analysis, targeted analysis of `lib/` and `test/` and the headless import check passed. All 23 example tests passed in normal and shuffled order (seed 216). All 96 package widget tests and all 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches.
+
+The native capture query passed on the iPhone 17 Pro Max simulator running iOS 26.5. Flutter warned about missing build name and number. The built Runner bundle contained `1.0.0` and `1` despite the absence of an explicit example version. Lesson 21.7 will verify both the build output and the resulting bundle. Physical-device verification remains skipped and the Phase 2 release gate remains unmet.
 
 ---
 
@@ -419,7 +423,7 @@ secure_scramble_keypad/
 - **Exit Gate:** All widget tests pass inside bare `WidgetsApp`; static check confirms zero Material/Cupertino imports in `lib/`.
 
 ### Phase 5: Example App, CI/CD & `pub.dev` Polish (Days 11–14)
-- [ ] Build `example/` demonstrating a banking transaction approval modal sheet and a full-screen PIN login screen.
+- [x] Build `example/` demonstrating a banking transaction approval modal sheet and a full-screen PIN login screen.
 - [ ] Document the Android vs. iOS threat model clearly in `README.md` alongside high-FPS GIFs/recordings.
 - [ ] Configure `.github/workflows/ci.yml` (`dart format --set-exit-if-changed`, `flutter analyze`, `flutter test --coverage`, `dart pub publish --dry-run`).
 - [ ] Complete Dartdoc comments on all public APIs, strict `analysis_options.yaml`, `LICENSE`, and `CHANGELOG.md` targeting a 160/160 `pana` score.
