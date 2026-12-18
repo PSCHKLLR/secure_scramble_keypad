@@ -78,11 +78,90 @@ class _PinEntryState extends State<PinEntry> {
 }
 ```
 
-Keep the controller in the widget's state so rebuilding the screen preserves
-a partial entry. The sixth digit triggers `onCompleted`. Keep the PIN as a
-string to preserve leading zeros. Return the verification future so the
-keypad stays locked until it completes. Your app decides whether to accept
-the PIN and what to show next.
+The sixth digit triggers `onCompleted`. Keep the PIN as a string to preserve
+leading zeros. Return the verification future so input stays locked until
+it completes. Your app decides whether to accept the PIN and what to show next.
+
+## Controller and lifecycle
+
+Give each independent keypad its own `KeypadController` with a positive `pinLength`.
+Keep it in the owning widget's state and dispose it when that state is removed.
+Keep the `onCompleted` callback stable too. Replacing either the controller or
+the callback clears the keypad's partial entry. For example, pass a method
+such as `verifyPin` directly instead of creating a new closure on each build.
+
+### Read progress and show errors
+
+`controller.value` is a read-only `KeypadState`. It exposes the digit layout
+(`layout`), the count of entered digits (`enteredLength`), `isLocked`,
+`isScreenCaptured` and `errorMessage`. The entered digits stay out of this
+snapshot. Use controller methods to change state.
+
+In the example above, replace the `SizedBox` child with `_buildKeypad()` and
+add this method inside `_PinEntryState`. It hides the count and any error
+during capture and clears the entry on inactive transitions.
+
+```dart
+Widget _buildKeypad() {
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ValueListenableBuilder<KeypadState>(
+        valueListenable: _controller,
+        builder: (context, state, child) {
+          if (state.isScreenCaptured) return const SizedBox.shrink();
+          return Text(
+            state.errorMessage ??
+                '${state.enteredLength} of ${_controller.pinLength} digits entered',
+          );
+        },
+      ),
+      SecureScrambleKeypad(
+        controller: _controller,
+        onCompleted: widget.onSubmit,
+        scrambleAfterEveryTap: true,
+        lifecycleClearPolicy: KeypadLifecycleClearPolicy.onInactive,
+      ),
+    ],
+  );
+}
+```
+
+### Manage an entry
+
+| Method | Effect |
+| --- | --- |
+| `backspace()` | Removes the last digit if input is unlocked and the entry has digits. |
+| `clear()` | Wipes the entry, even while locked. Keeps the layout, error message and locks. |
+| `setError(message)` | Updates the message. Pass `null` to dismiss it. The next accepted digit also clears it. |
+| `lock()` / `unlock()` | Sets or releases the manual lock. Unlocking cannot override capture or a pending submission. |
+| `reshuffle()` | Randomizes key positions without clearing the PIN. Ignored while locked. |
+
+The widget forwards digit taps to `addDigit` and requires an `onCompleted`
+callback for input. If you call `controller.addDigit(digit, onCompleted: verifyPin)`
+directly, supply a digit from 0 to 9. The controller keeps the callback from
+the first accepted digit until the entry is cleared, emptied or submitted.
+
+During submission the controller wipes its buffer before calling the handler.
+When the handler finishes, the count resets to zero. A manual lock or active
+capture keeps input locked. Clearing the entry cannot cancel a verification
+request your app has already sent.
+
+### Choose when to clear a partial PIN
+
+Set `lifecycleClearPolicy` on `SecureScrambleKeypad`. The widget forwards
+app lifecycle changes to the controller automatically.
+
+| `KeypadLifecycleClearPolicy` | States that clear the entry |
+| --- | --- |
+| `onBackground` (default) | `hidden`, `paused`, `detached` |
+| `onInactive` | All of the above, plus `inactive` |
+| `none` | No lifecycle state clears the entry. |
+
+For example, if the app goes from `inactive` straight back to `resumed`,
+the default policy preserves a partial entry. Choose `onInactive` to discard
+it on that interruption. An active capture signal clears the PIN under every
+policy, including `none`.
 
 ## Security model
 
