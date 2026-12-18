@@ -4,9 +4,12 @@
 // utility in the flutter_test package. For example, you can send tap and scroll
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 
 import 'package:secure_scramble_keypad_example/main.dart';
 import 'package:secure_scramble_keypad_example/screen/capture_diagnostics_screen.dart';
@@ -15,6 +18,54 @@ Future<void> pumpDiagnostics(WidgetTester tester) async {
   await tester.pumpWidget(const MaterialApp(
     home: CaptureDiagnosticsScreen(),
   ));
+}
+
+Future<FakeLoginPlatform> openPinLogin(WidgetTester tester) async {
+  final original = SecureScrambleKeypadPlatform.instance;
+  final platform = FakeLoginPlatform();
+
+  SecureScrambleKeypadPlatform.instance = platform;
+
+  addTearDown(() async {
+    SecureScrambleKeypadPlatform.instance = original;
+    await platform.events.close();
+  });
+
+  await tester.pumpWidget(const MyApp());
+
+  await tester.tap(find.text('PIN login'));
+  await tester.pumpAndSettle();
+
+  return platform;
+}
+
+Future<void> enterPin(
+  WidgetTester tester,
+  String pin,
+) async {
+  for (final digit in pin.split('')) {
+    final finder = find.text(digit);
+
+    await tester.ensureVisible(finder);
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+}
+
+class FakeLoginPlatform extends SecureScrambleKeypadPlatform {
+  final events = StreamController<bool>.broadcast();
+
+  @override
+  Future<void> enableScreenProtection() async {}
+
+  @override
+  Future<void> disableScreenProtection() async {}
+
+  @override
+  Future<bool> isScreenCaptured() async => false;
+
+  @override
+  Stream<bool> get onScreenCaptureChanged => events.stream;
 }
 
 void main() {
@@ -148,5 +199,78 @@ void main() {
 
     expect(find.text('Developer tools'), findsOneWidget);
     expect(find.text('Query capture'), findsNothing);
+  });
+
+  testWidgets('opens PIN login screen', (tester) async {
+    await openPinLogin(tester);
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Enter your 6-digit PIN'), findsOneWidget);
+    expect(find.byType(SecureScrambleKeypad), findsOneWidget);
+
+    for (var digit = 0; digit <= 9; digit++) {
+      expect(find.text('$digit'), findsOneWidget);
+    }
+  });
+
+  testWidgets('allows retry after incorrect PIN', (tester) async {
+    await openPinLogin(tester);
+
+    await enterPin(tester, '111111');
+
+    expect(
+      find.text('Incorrect PIN. Please try again.'),
+      findsOneWidget,
+    );
+
+    expect(find.byType(SecureScrambleKeypad), findsOneWidget);
+
+    await enterPin(tester, '123456');
+
+    expect(find.text('Developer tools'), findsOneWidget);
+    expect(find.text('Demo login successful'), findsOneWidget);
+    expect(find.byType(SecureScrambleKeypad), findsNothing);
+  });
+
+  testWidgets('cancelling login returns home', (tester) async {
+    await openPinLogin(tester);
+
+    await enterPin(tester, '12');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Developer tools'), findsOneWidget);
+    expect(find.text('Demo login successful'), findsNothing);
+    expect(find.byType(SecureScrambleKeypad), findsNothing);
+  });
+
+  testWidgets('capture clears login and hides keypad', (tester) async {
+    final platform = await openPinLogin(tester);
+
+    await enterPin(tester, '12');
+
+    final keypad = tester.widget<SecureScrambleKeypad>(
+      find.byType(SecureScrambleKeypad),
+    );
+
+    expect(keypad.controller.value.enteredLength, 2);
+
+    platform.events.add(true);
+    await tester.pumpAndSettle();
+
+    expect(keypad.controller.value.enteredLength, 0);
+    expect(keypad.controller.value.isLocked, isTrue);
+
+    expect(
+      find.text('Screen capture detected. Keypad hidden for your security.'),
+      findsOneWidget,
+    );
+
+    platform.events.add(false);
+    await tester.pumpAndSettle();
+
+    expect(keypad.controller.value.isLocked, isFalse);
+    expect(find.text('7'), findsOneWidget);
   });
 }

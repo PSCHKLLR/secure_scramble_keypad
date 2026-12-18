@@ -2,7 +2,7 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `cd07fa6`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `6c3d0ca`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
@@ -10,7 +10,7 @@ Keypad progress reviewed 18 December 2026 against local `main` at `cd07fa6`. The
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
 | 4. Headless keypad UI | Complete at `b291251`. All privacy clear regressions and the Phase 4 exit checks passed. |
-| 5. Example, CI, and release | In progress. Lesson 21.1 passed on the iOS Simulator. Lesson 21.2 introduces the example home page and navigation. |
+| 5. Example, CI, and release | In progress. Home and capture diagnostics navigation passed at `6c3d0ca`. Lesson 21.3 adds a full-screen demo PIN login. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -138,7 +138,11 @@ Lesson 21.1 passed at `cd07fa6` on December 18. On Flutter 3.47.9, both changed 
 
 The integration test passed on the iPhone 17 Pro Max simulator running iOS 26.5. The registered iOS channel returned a Boolean for `isScreenCaptured`. The build warned about a missing build name and number in `example/pubspec.yaml`. Android integration and physical capture behavior remain unverified. The Phase 2 physical-device gate remains unmet.
 
-Lesson 21.2 local review on December 18 at `cd07fa6` plus working-tree changes. Five of six example tests passed. The navigation test reached diagnostics but found two MaterialApp widgets at `example/test/widget_test.dart:144`. The back navigation assertions have yet to run.
+Lesson 21.2 local review on December 18 at `cd07fa6` plus working-tree changes. Five of six example tests passed. The navigation test reached diagnostics but found two MaterialApp widgets at `example/test/widget_test.dart:144`. The back navigation assertions did not run in that attempt.
+
+Lesson 21.2 passed on December 18 at `6c3d0ca`. The diagnostics route returns its own Scaffold under the root MaterialApp. Flutter 3.47.9 formatting of the example library and widget tests, project-wide analysis, all six example tests and 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches. Two temporary checks passed for cancellation on repeated navigation and a late query after reopening. The native channel test passed again on the iPhone 17 Pro Max simulator running iOS 26.5. Missing example build name and number warnings remain. Physical-device checks remain skipped and the Phase 2 gate remains unmet.
+
+Lesson 21.3 local review on December 18 at `6c3d0ca` plus working-tree changes. Nine of ten example tests passed, including retry, cancellation and capture. The prompt assertion at `example/test/widget_test.dart:208` failed because the header escapes the dollar sign before the PIN length. Verification after correction is pending.
 
 ---
 

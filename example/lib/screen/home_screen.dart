@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:secure_scramble_keypad_example/screen/capture_diagnostics_screen.dart';
+import 'package:secure_scramble_keypad_example/screen/pin_login_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -8,6 +9,22 @@ class HomeScreen extends StatelessWidget {
     Navigator.of(context).push<void>(MaterialPageRoute<void>(
       builder: (_) => const CaptureDiagnosticsScreen(),
     ));
+  }
+
+  Future<void> _openPinLogin(BuildContext context) async {
+    final success = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const PinLoginScreen(),
+      ),
+    );
+
+    if (!context.mounted || success != true) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Demo login successful'),
+      ),
+    );
   }
 
   @override
@@ -19,6 +36,21 @@ class HomeScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Text(
+            'Examples',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.lock_outline),
+              title: const Text('PIN login'),
+              subtitle: const Text('Try the secure randomized keypad.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openPinLogin(context),
+            ),
+          ),
+          const SizedBox(height: 24),
           Text(
             'Developer tools',
             style: Theme.of(context).textTheme.titleMedium,
