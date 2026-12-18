@@ -2,7 +2,7 @@
 
 ## Current progress
 
-Keypad progress reviewed 18 December 2026 against local `main` at `4fbe221`. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 18 December 2026 against local `main` at `91f7383`. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
@@ -10,7 +10,7 @@ Keypad progress reviewed 18 December 2026 against local `main` at `4fbe221`. The
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with deployment-target alignment pending. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
 | 4. Headless keypad UI | Complete at `b291251`. All privacy clear regressions and the Phase 4 exit checks passed. |
-| 5. Example, CI, and release | In progress. Lesson 21 completed at `4fbe221`. Both example flows and the iOS Simulator build metadata passed. The Lesson 22.1 README threat model is ready for review. Usage documentation and recordings remain pending. |
+| 5. Example, CI, and release | In progress. Lesson 21 completed at `4fbe221`. Both example flows and the iOS Simulator build metadata passed. The Lesson 22.1 threat model passed review at `614c81a`. The Lesson 22.2 installation and basic usage examples are verified locally. Further API documentation and recordings remain pending. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -165,6 +165,10 @@ Lesson 21.7 passed on December 18 at `4fbe221`. Only the private example declare
 Formatting of eight example files, project-wide analysis, targeted package analysis and the headless import check passed. All 23 example tests passed in normal and shuffled order (seed 217). All 96 package widget tests and 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches. The Simulator checks do not verify the CocoaPods Profile configuration or physical capture behavior. Physical-device checks remain skipped and the Phase 2 release gate remains unmet.
 
 Lesson 22.1 was written and checked locally on December 18 against `4fbe221`. The README covers Android window protection and recording visibility, iOS blur and active capture signals, the scope of the keypad shield, accessibility tradeoffs and completed PIN handling. Review against the Kotlin, Swift and Dart sources, GitHub-flavored Markdown rendering, both local example links, whitespace checks and project-wide Flutter analysis passed. The combined documentation and recordings checklist item remains open until the recordings are available. Physical-device verification remains pending.
+
+Lesson 22.1 passed review at `614c81a` on December 18. The README matched the native and Dart implementations. On Flutter 3.47.9, Markdown rendering, both local links, whitespace, formatting of eight example files, project-wide analysis, targeted package analysis and the headless import check passed. All 23 example tests passed twice (normal order and seed 221). All 96 package widget tests and all 186 package tests passed. LCOV recorded 379/396 lines and 159/186 branches. The iOS 26.5 Simulator capture query passed. Physical-device checks remain skipped and the Phase 2 release gate remains unmet.
+
+Lesson 22.2 was written and verified locally on December 18. During review, `main` advanced to `91f7383`, which only added homepage and documentation links to `pubspec.yaml`. Both URLs returned HTTP 200. The pub.dev package endpoint returned HTTP 404, so the README documents installation from a sibling checkout. A temporary Flutter app resolved the YAML path dependency offline to the local `0.0.1` plugin. The extracted Dart snippet passed formatting and analysis and compiled in a debug bundle with a minimal host. The README rendered with both code blocks, the threat table and both local links intact. Project analysis and whitespace checks passed. This verifies compilation on Flutter 3.47.9. The SDK floor and a hosted installation remain unverified.
 
 ---
 

@@ -13,6 +13,77 @@ and [transaction approval](example/lib/screen/transaction_approval_sheet.dart).
   without requiring Material or Cupertino widgets.
 - Configure haptics, visual tap feedback and when the app clears a partial PIN.
 
+## Installation
+
+The package declares Flutter 3.27.0 or later and Dart 3.6.0 or later in the
+3.x series. The native plugin targets Android API 24+ and iOS 15.0+.
+
+To use a local checkout, place `secure_scramble_keypad/` beside your Flutter
+app directory. Add the following entry under `dependencies` in your app's
+`pubspec.yaml`, keeping your existing Flutter SDK dependency.
+
+```yaml
+dependencies:
+  secure_scramble_keypad:
+    path: ../secure_scramble_keypad
+```
+
+The path is relative to the app's `pubspec.yaml`. Adjust it if the checkout
+is elsewhere. Run `flutter pub get` from the app directory, then stop and
+rebuild the app so Flutter registers the native plugin.
+
+## Basic usage
+
+Add this widget to your app and place `PinEntry(onSubmit: verifyPin)` in a
+screen. Supply your own `Future<void> verifyPin(String pin)` method to verify
+the PIN and handle the result.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
+
+class PinEntry extends StatefulWidget {
+  const PinEntry({super.key, required this.onSubmit});
+
+  final Future<void> Function(String pin) onSubmit;
+
+  @override
+  State<PinEntry> createState() => _PinEntryState();
+}
+
+class _PinEntryState extends State<PinEntry> {
+  final _controller = KeypadController(pinLength: 6);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        child: SizedBox(
+          width: 320,
+          child: SecureScrambleKeypad(
+            controller: _controller,
+            onCompleted: widget.onSubmit,
+            scrambleAfterEveryTap: true,
+          ),
+        ),
+      ),
+    );
+  }
+}
+```
+
+Keep the controller in the widget's state so rebuilding the screen preserves
+a partial entry. The sixth digit triggers `onCompleted`. Keep the PIN as a
+string to preserve leading zeros. Return the verification future so the
+keypad stays locked until it completes. Your app decides whether to accept
+the PIN and what to show next.
+
 ## Security model
 
 Shuffling makes a series of tap positions harder to interpret without seeing
