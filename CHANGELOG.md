@@ -25,5 +25,5 @@
 
 - iOS screenshots cannot be blocked by this plugin.
 - Capture detection is reactive; frames may be visible before the capture signal arrives.
-- The maintainer reported successful normal Android example testing on Galaxy A16 5G (Android 16 / API 36). Separate Android native fixtures and older OS/permission paths, plus physical iOS blur and capture checks remain outstanding.
+- The maintainer reported successful normal Android example testing on Galaxy A16 5G (Android 16 / API 36). Direct native API 36 host-flag/reference-count, manually driven recreation and permission-omitted fixtures passed. Full Flutter embedding/lifecycle, live capture/older OS paths and physical iOS blur and capture checks remain outstanding.
 - Completed PIN strings and authentication remain the responsibility of the consuming application.

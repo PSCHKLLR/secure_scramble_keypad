@@ -87,6 +87,12 @@ On December 19, 2026 the maintainer reported that normal Android physical-device
 
 The group report below does not establish separate per-case pass evidence, build mode, or recordings; record those in a later detailed test session.
 
+### API 36 native fixture — 2026-12-19
+
+On December 19, 2026, with the maintainer's approval, ran two disposable native fixture APKs on the physical Galaxy A16 5G (SM-A166P, Android 16/API 36). Used the release-compiled plugin classes from the maintainer's local `7681071` checkout and matching Flutter embedding/Kotlin runtime; no production source or normal installed example was modified. Both APKs were uninstalled afterward. All 22 native assertions and 10 sampled ADB screen-capture checks passed. A08 host-owned `FLAG_SECURE` stayed set after releases; A11 double-enable/first-disable retained protection and final disable cleared it when not host-owned. A09 real Android `Activity.recreate()` confirmed old/new Activity identity, `isChangingConfigurations=true`, manually dispatched ActivityAware detach/reattach, rebound Activity and new recording callback, idle state, cancellation and protection release. Full Flutter engine-driven callback dispatch and live recording during recreation remain unverified. A10 permission-omitted manifest confirmed permission absent, false query/initial stream, no registered callback, protected black sample and restored visible sample after release; API 24–34 and live recording conditions still need testing. Captures sampled the central test-only solid-color region (all visible samples green, all protected samples black); they are not exhaustive video/pixel leakage evidence. Added reproducible test-only harness under `tool/android_physical_fixture/` (excluded from published package) and [sanitized physical evidence](doc/verification/android_api36_2026-12-19.md). The portable wrapper was syntax-checked; the same fixture logic/build/ADB sequence was executed locally. iOS physical hardware is still unavailable.
+
+Reproduce with the [test-only fixture instructions](https://github.com/PSCHKLLR/secure_scramble_keypad/tree/main/tool/android_physical_fixture).
+
 - Record each device/OS, exact commit, build mode, date, result (Pass / Fail / Blocked / Not run), and a short observation with sanitized log snippets or photos/video of the dedicated demo. For a blocked screenshot, describe the OS response; a black image can also be evidence if no demo content is visible.
 - Record whether screen recording was started via system UI, which app/window was included, and whether the test involved a protected window or the unprotected diagnostics screen.
 - If a result fails or shows data exposure, open a reproducible repository issue with dummy data only. Do not attach real secrets. For security-sensitive findings, report privately to the maintainer rather than posting exploit details publicly.
@@ -101,10 +107,10 @@ The group report below does not establish separate per-case pass evidence, build
 | A05 | Galaxy A16 5G / Android 16 / API 36 | Not confirmed | Group reported successful | Normal-example group only; no separate case evidence recorded; capture-positive branch not isolated. |
 | A06 | Galaxy A16 5G / Android 16 / API 36 | Not confirmed | Group reported successful | Normal-example group only; no separate case evidence recorded. |
 | A07 | Galaxy A16 5G / Android 16 / API 36 | Not confirmed | Group reported successful | Normal-example group only; no separate case evidence recorded. |
-| A08 | | | Not run | |
-| A09 | | | Not run | |
-| A10 | | | Not run | |
-| A11 | | | Not run | |
+| A08 | Galaxy A16 5G / Android 16 / API 36 | Release-compiled native plugin fixture | Pass | Host preexisting flag preserved after both releases; sampled capture black. |
+| A09 | Galaxy A16 5G / Android 16 / API 36 | Release-compiled native plugin fixture | Partial pass | Actual Activity recreation with manually dispatched plugin lifecycle methods; flag, new callback and release checks passed. Full Flutter engine dispatch/live recording remains open. |
+| A10 | Galaxy A16 5G / Android 16 / API 36 | Release-compiled native plugin fixture | Partial pass | Permission-omitted idle query/stream/callback and screenshot protection/release passed; API 24–34 and active capture still open. |
+| A11 | Galaxy A16 5G / Android 16 / API 36 | Release-compiled native plugin fixture | Pass | Double enable, first disable, last disable and host-owned flag checks passed; sampled captures black/visible as expected. |
 | I01 | | | Not run | |
 | I02 | | | Not run | |
 | I03 | | | Not run | |

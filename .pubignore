@@ -41,3 +41,6 @@ migrate_working_dir/
 
 # GitHub-hosted demo recordings
 /doc/demo/
+# Maintainer-only release preparation and device fixture tooling
+/tool/android_physical_fixture/
+/doc/stable_release_checklist.md

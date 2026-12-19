@@ -1,0 +1,39 @@
+# v1.0.0 stable release checklist
+
+**Status: preparation underway, not eligible for stable publication yet.** Retain `0.1.0-beta.1` until the remaining acceptance criteria are met or an explicitly justified support-scope decision is approved. Do not silently waive a security requirement.
+
+## 1. Current verified evidence
+
+- [x] Dart controller/headless UI implementation, 186 package and 23 example tests on both Flutter 3.47.9/3.50.0; minimum Flutter 3.27.0/Dart 3.6.0 isolated consumer suite 187 tests.
+- [x] Beta candidate `f9a3835`: 13/13 hosted jobs, five native consumer builds, four native example builds, four iOS Simulator lifecycle tests, pana 160/160, zero-warning publish dry runs.
+- [x] Maintainer-reported normal Android example tests on A16 API 36.
+- [x] [Physical API 36 direct native fixture](verification/android_api36_2026-12-19.md): 22 assertions and 10 sampled screenshots passed, host flag and reference counting, genuine Activity recreation with manually dispatched plugin callbacks and permission-omitted idle path.
+- [x] Documentation-updated beta `e18edc9`: both regular CI jobs and pana passed.
+- [ ] Re-run package checks for subsequent documentation/test-tool changes.
+- [ ] Confirm beta publication separately (do not report as published without evidence).
+
+## 2. Essential stable acceptance
+
+| Gate | Required evidence | Status |
+|---|---|---|
+| Android A01–A07 | Case-by-case live recording and screenshot behavior, capture-positive shield, query/stream cancellation/resubscribe, background clearing | Partial: maintainer group report only |
+| Android A08/A11 | Host flag and reference-count fixture | Passed in API 36 direct native fixture; repeat on final candidate |
+| Android A09 | Actual Flutter embedding detach/reattach with retained engine, including live-capture changes and cleanup | Partial: genuine Activity recreation with manually driven native callback passed |
+| Android A10 | API 24–34 physical compatibility and permission-omitted behavior | Partial: permission-omitted idle query/stream/protection passed on API 36; older API and live-capture evidence pending |
+| iOS 17+ | Physical I01–I06: actual app-switcher blur, recording/mirroring transitions, PIN shield/clear, lifecycle and cancellation, screenshot limitation | Blocked: no physical iPhone |
+| iOS 15–16 | Same tests through legacy path (I07) on physical device | Blocked: no physical iPhone |
+| Build warnings | No actionable native warnings; remaining Flutter/Gradle/Xcode compatibility diagnostics must be resolved or explicitly accepted and documented | Open |
+| Final packages | Confirm supported SDK/API claims match verified scope; stable candidate tests and zero-warning publish dry runs | Open |
+
+Follow [physical-device verification checklist](physical_device_verification.md). Use only dedicated hardware and dummy PINs, record exact source commit, device/OS and build mode, and attach sanitized outcomes. If an OS/hardware route cannot be tested, keep it blocked or explicitly narrow/document support with maintainer approval and update compatibility tests/metadata. A green simulator build does not waive a hardware security gate. Don't claim production readiness for any unverified platform.
+
+## 3. Stable release sequence (only after acceptance)
+
+1. Review beta feedback and open security/compatibility issues. Fix regressions with tests; retain threat-model limitations including iOS screenshots, reactive detection, cameras, host security and completed PIN handling.
+2. Confirm maintainer-approved supported SDK/platform ranges and remaining third-party warning decisions. Optionally prepare a release candidate `1.0.0-rc.1` for final testing before stable.
+3. Align `pubspec.yaml`, `android/build.gradle.kts`, `ios/secure_scramble_keypad.podspec`, example dependency lockfiles and CocoaPods checksum. Preserve the independent example app version and beta changelog history. Add a new `1.0.0` heading; review README installation/status only after evidence is available (do not claim a hosted release before publication).
+4. Rerun format/analyze, complete package/example/minimum-SDK suites, native consumer/example builds plus four Simulator lifecycle tests, physical acceptance on final release code, pana, package archive review and zero-warning dry runs on both supported development SDKs.
+5. Obtain explicit final release approval; keep version unpublished until checks pass. Publish from clean root checkout using the maintainer's own authenticated pub.dev account, then verify the live package, release tag/release notes and public installation example. Never store credentials in the repository.
+6. Announce the release with verified platform scope, link to security limitations, and monitor feedback. Do not label beta or Simulator evidence as physical device certification.
+
+No stable version bump, tag or upload was performed while writing this checklist.
