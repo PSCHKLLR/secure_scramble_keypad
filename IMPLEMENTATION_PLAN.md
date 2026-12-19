@@ -10,7 +10,7 @@ Keypad progress reviewed 19 December 2026 against `main` at `067f8e0`. Source re
 | 2. Native security | Planned Android and iOS implementation present; teardown lifecycle alignment needs review | Partial. Android debug Kotlin compilation and manifest merging, iOS Simulator query and blur teardown tests, SwiftPM and CocoaPods debug builds/manifest packaging passed previously. No physical-device acceptance tests performed; the phase exit gate is **unmet**. |
 | 3. Dart controller and security logic | Complete | Passed. Latest recorded controller coverage is 111/111 lines and 56/56 branches at `b291251`; package tests pass at `067f8e0`. |
 | 4. Headless keypad UI | Complete | Passed at `b291251`, including privacy callback regression checks and bare WidgetsApp suite; package tests pass at `067f8e0`. Physical haptics remain unverified. |
-| 5. Example, CI, and release | In progress; Lessons 21–25 complete | Latest hosted CI passed on Flutter 3.47.9 and 3.50.0 at `067f8e0`. License, changelog, archive review, SDK floor, native warnings and final release acceptance remain open. |
+| 5. Example, CI, and release | In progress; Lessons 21–25 complete; Lesson 26.1 changelog implemented | Latest verified CI passed on Flutter 3.47.9 and 3.50.0 at `067f8e0`. Changelog validation, license, archive review, SDK floor, native warnings and final release acceptance remain open. |
 
 ### Latest verification — 19 December 2026
 
@@ -29,13 +29,15 @@ Latest recorded local coverage (Lesson 25): 379/396 lines (95.7%) and 159/186 br
 
 ### Remaining work before release
 
-- **Lesson 26 — release packaging:** Replace the placeholder `CHANGELOG.md`; choose and add the actual license to `LICENSE`; review the pub package archive and exclude development-only mentoring/progress documents as appropriate. Align release versions and replace placeholder CocoaPods homepage/author metadata without using a private email.
+- **Lesson 26 — release packaging:** The initial changelog is drafted under `Unreleased`, with implemented features, platform security behavior and limitations. Validate the changelog in hosted CI; review the pub package archive and exclude development-only mentoring/progress documents as appropriate (26.2); choose and add the actual license to `LICENSE` (26.3); align release versions and replace placeholder CocoaPods homepage/author metadata without using a private email (26.4).
 - **Compatibility:** Test the declared Flutter 3.27 / Dart 3.6 floor (including dependency resolution for `flutter_lints`), retain the 3.47.9/3.50.0 checks, and verify the intended host-app integration. Native builds on 3.50.0 remain unverified.
 - **Native follow-up:** Resolve or document Android Gradle/Kotlin/manifest warnings and the CocoaPods Runner Profile configuration warning. Reconcile the iOS observer cleanup specification with the implementation; lifecycle notifications are registered for the plugin lifetime, whereas scene trait registration is tied to the stream and blur removal to protection count. Review duplicate detach cleanup and test the relevant transitions before closing native acceptance.
 - **Physical-device gate:** Android screenshot blocking, existing host flag preservation, Activity rotation/reattachment and recording transitions; iOS app-switcher blur, capture/mirroring transitions, legacy and current capture paths, cancellation and resubscription. These were skipped by the maintainer and remain unverified; simulator and fake-platform tests are not equivalent.
 - **Release verification:** Run package quality scoring, repeat the final clean-candidate CI and publish dry run, confirm the intended version (currently `0.0.1`, plan target `1.0.0`), and obtain a release decision on the unmet Phase 2 gate. The original 18 December target has passed.
 
-**Next recommended lesson:** Lesson 26 — changelog and package contents. The license choice remains with the maintainer.
+**Next recommended lesson:** Lesson 26.2 — package archive review and `.pubignore`, after Lesson 26.1 dry-run verification. The license and release version choices remain with the maintainer.
+
+**Lesson 26.1 — December 19, 2026:** `CHANGELOG.md` now documents the initial feature set, platform behavior and known limitations. The local isolated dry run was attempted but the SDK cache was not writable and offline dependency resolution for the example was incomplete. Await a hosted CI result before marking verification passed. The package version remains `0.0.1`; `Unreleased` is used until the actual release version is chosen.
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -513,7 +515,9 @@ secure_scramble_keypad/
 - [x] Complete Dartdoc comments on all public APIs and validate generated links.
 - [x] Configure strict analysis for the package and example and verify the rules on both CI SDKs.
 - [x] Verify the Lesson 25 commit in hosted CI on Flutter 3.47.9 and 3.50.0 (format, analysis, 186 package tests, 23 example tests, LCOV upload and zero-warning publish dry run).
-- [ ] Complete `LICENSE` (maintainer must choose a license) and `CHANGELOG.md`.
+- [x] Replace the placeholder `CHANGELOG.md` with an accurate unreleased feature and limitation summary (Lesson 26.1 implementation).
+- [ ] Verify the updated changelog in the publish dry run and align its release heading with the final chosen package version.
+- [ ] Complete `LICENSE` (maintainer must choose a license).
 - [ ] Review release package archive, remove development-only files as appropriate, and align release metadata.
 - [ ] Verify package quality targeting a 160/160 `pana` score.
 - [ ] Verify zero warnings across the declared Flutter 3.27 / Dart 3.6 floor and Flutter 3.50+ (`material_ui` host compatibility); only the current CI SDKs are verified.
