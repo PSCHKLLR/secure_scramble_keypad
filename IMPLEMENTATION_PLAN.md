@@ -2,6 +2,9 @@
 
 ## Current progress
 
+- Patch implementation (#7, #8) cancels stale digit and backspace gestures and defers monitoring opt-out during reported capture.
+- Local verification on Flutter 3.50.0 passed analysis, 204 package tests and 23 example tests. Capture transitions used a fake platform. The hardware checks below remain open.
+
 Keypad progress reviewed 19 December 2026 against `main` at `10a9e5f`. Source review was cross-checked with the latest hosted CI job logs and recorded local build/verification evidence. Implementation checkmarks indicate that the planned code is present; they do not certify physical-device behavior. The original hardware acceptance criteria remain unmet and are retained as verification follow-up; the maintainer elected to release the stable API version with these limitations disclosed (Lesson 29.5).
 
 | Phase | Implementation | Verification / exit gate |

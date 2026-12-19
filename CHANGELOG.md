@@ -1,3 +1,8 @@
+## 1.0.1
+
+- Cancel held digit and backspace presses when the controller, completion handler, entry or displayed digit changes. Unrelated rebuilds still accept the original press ([#7](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/7)).
+- Keep the capture shield and listener active when protection is switched off during detected capture. Once capture ends, release protection and preserve any manual or pending submission lock ([#8](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/8)).
+
 ## 1.0.0
 
 First stable public API version of the keypad. The implementation and public API are unchanged from `0.1.0-beta.1`; the Dart, Android and CocoaPods package versions and example dependency metadata are aligned.

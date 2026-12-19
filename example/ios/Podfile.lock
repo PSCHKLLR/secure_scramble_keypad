@@ -2,7 +2,7 @@ PODS:
   - Flutter (1.0.0)
   - integration_test (0.0.1):
     - Flutter
-  - secure_scramble_keypad (1.0.0):
+  - secure_scramble_keypad (1.0.1):
     - Flutter
 
 DEPENDENCIES:
@@ -21,7 +21,7 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
-  secure_scramble_keypad: 730ad669ca1db55f021c28b7ac458394436951b8
+  secure_scramble_keypad: 7927a11623008f7d50b9d715d8981bf073eaa880
 
 PODFILE CHECKSUM: ce2a4dd764e1c7aeed6a7cdc5e61d092b6dc6d32
 

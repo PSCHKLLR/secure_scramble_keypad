@@ -20,7 +20,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
   bool _isSubmitting = false;
   int _privacyRevision = 0;
 
-  /// Increases when capture begins or a lifecycle policy clears the entry.
+  /// Increases when entry ends, capture begins or a lifecycle policy clears input.
   ///
   /// A key built before that change must ignore taps from its old callback,
   /// even if the entry was already empty.
@@ -111,13 +111,12 @@ final class KeypadController extends ValueNotifier<KeypadState> {
             state == AppLifecycleState.inactive;
 
     if (isBackground || shouldClearOnInactive) {
-      _privacyRevision++;
-
-      final wasEmpty = value.enteredLength == 0;
-
-      clear();
-
-      if (wasEmpty) notifyListeners();
+      if (value.enteredLength == 0) {
+        _privacyRevision++;
+        notifyListeners();
+      } else {
+        clear();
+      }
     }
   }
 
@@ -220,6 +219,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
       return;
     }
 
+    _privacyRevision++;
     super.value =
         value.copyWith(isLocked: shouldRemainLocked, enteredLength: 0);
   }
@@ -236,6 +236,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     _pinBuffer[index] = 0;
 
     if (index == 0) {
+      _privacyRevision++;
       _completionCallback = null;
     }
 
@@ -270,6 +271,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
 
     if (value.enteredLength == 0) return;
 
+    _privacyRevision++;
     super.value = value.copyWith(enteredLength: 0);
   }
 
