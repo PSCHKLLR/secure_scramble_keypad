@@ -1,4 +1,15 @@
-# v1.0.0 stable release checklist
+# v1.0.1 patch release checklist
+
+[Version 1.0.0](https://pub.dev/packages/secure_scramble_keypad/versions/1.0.0) is published. The patch addresses #7 and #8. The example app keeps its independent version. The physical verification items below remain open under #12 and #13.
+
+- [x] Confirm the package, Android, podspec and example dependency versions agree. Verify the CocoaPods checksum.
+- [ ] Check the exact candidate on both development SDKs, minimum SDK, package quality and native builds. Review the archive and require a clean publish dry run.
+- [ ] After release approval, verify the final commit and registry state before uploading. Confirm the public version and clean consumer installation, then complete the matching tag and GitHub Release.
+- [ ] Update the public documentation with verified links and release status.
+
+# v1.0.0 historical checklist
+
+The status and upload instructions below record the original preparation of 1.0.0 and are superseded by its published listing.
 
 **Status: maintainer-approved first stable API release, candidate checks passed; authenticated upload pending.** On December 19, 2026 the maintainer explicitly elected to release `1.0.0` with the unverified hardware scope disclosed. The hardware security acceptance criteria below remain unmet; stable API versioning is not security certification or production verification. No hardware check is marked passed solely because the package is stable.
 
