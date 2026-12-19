@@ -37,7 +37,7 @@ jobs:
           - flutter: '3.27.0'
             os: ubuntu-24.04
             platform: android
-            integration: Android
+            integration: Android (API 36-compatible host)
           - flutter: '3.50.0'
             os: ubuntu-24.04
             platform: android
@@ -166,14 +166,44 @@ jobs:
 
           flutter pub get
 
+      # The Flutter 3.27 template predates API 36-compatible Android tooling.
+      # Keep Flutter/Dart at their declared floor; upgrade only the host tools.
+      - name: Select API 36-compatible Android host toolchain
+        if: matrix.platform == 'android' && matrix.flutter == '3.27.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CONSUMER"
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings = Path('android/settings.gradle')
+          text = settings.read_text()
+          for old, new in [
+              ('id "com.android.application" version "8.1.0"',
+               'id "com.android.application" version "8.10.1"'),
+              ('id "org.jetbrains.kotlin.android" version "1.8.22"',
+               'id "org.jetbrains.kotlin.android" version "2.2.21"'),
+          ]:
+              assert text.count(old) == 1, f'Unexpected Flutter 3.27 template: {old}'
+              text = text.replace(old, new)
+          settings.write_text(text)
+
+          wrapper = Path('android/gradle/wrapper/gradle-wrapper.properties')
+          text = wrapper.read_text()
+          assert text.count('gradle-8.3-all.zip') == 1, 'Unexpected Gradle wrapper'
+          wrapper.write_text(text.replace('gradle-8.3-all.zip', 'gradle-8.11.1-all.zip'))
+          PY
+
       - name: Apply documented Android SDK requirements
         if: matrix.platform == 'android'
         shell: bash
         run: |
           set -euo pipefail
           cd "$CONSUMER"
-          # Adjust only SDK levels, not the Flutter-generated AGP/Kotlin/Gradle
-          # versions. A toolchain incompatibility should remain visible.
+          # Apply the plugin's documented SDK requirements. The modern host
+          # retains its generated toolchain; the floor uses the explicit
+          # supported API 36 toolchain selected above.
           python3 - <<'PY'
           from pathlib import Path
           import re

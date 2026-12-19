@@ -69,8 +69,14 @@ native screen protection or capture monitoring.
   24 or higher. Keep a higher minimum if your app already requires one.
 - **Build tools.** The [plugin module](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/android/build.gradle.kts) compiles
   against Android SDK Platform 36 and targets Java and Kotlin bytecode
-  version 17. Install SDK Platform 36 on your build machine. Devices can
-  still run the plugin from API 24.
+  version 17. Install SDK Platform 36 and JDK 17 on your build machine. Use
+  a host app with Android Gradle Plugin 8.9.1 or newer (see the [Android
+  build-tool compatibility table](https://developer.android.com/build/releases/about-agp))
+  and compatible Gradle and Kotlin versions. The stock Flutter 3.27.0
+  Android template uses AGP 8.1.0, which is not supported for compileSdk 36;
+  upgrade the Android host build tools if using that Flutter SDK. The native
+  compatibility workflow tests the floor SDK with AGP 8.10.1, Gradle 8.11.1,
+  and Kotlin 2.2.21. Devices can still run the plugin from API 24.
 - **Recording detection.** The [plugin manifest](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/android/src/main/AndroidManifest.xml)
   declares [`android.permission.DETECT_SCREEN_RECORDING`](https://developer.android.com/reference/android/Manifest.permission#DETECT_SCREEN_RECORDING).
   Android classifies it as a normal permission, so there is no runtime

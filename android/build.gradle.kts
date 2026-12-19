@@ -1,19 +1,8 @@
 group = "dev.pschkllr.secure_scramble_keypad"
 version = "0.0.1"
 
-buildscript {
-    val kotlinVersion = "2.4.20"
-    repositories {
-        google()
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath("com.android.tools.build:gradle:9.3.1")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
-    }
-}
-
+// The consuming Android app supplies AGP and Kotlin on its build classpath.
+// Keeping one toolchain avoids incompatible AGP classes in the library DSL.
 allprojects {
     repositories {
         google()
