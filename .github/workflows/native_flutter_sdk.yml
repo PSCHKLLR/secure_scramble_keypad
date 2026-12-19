@@ -58,7 +58,6 @@ jobs:
       EXPECTED_FLUTTER: ${{ matrix.flutter }}
       PLATFORM: ${{ matrix.platform }}
       INTEGRATION: ${{ matrix.integration }}
-      CONSUMER: ${{ runner.temp }}/keypad-native-consumer
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,6 +73,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          echo "CONSUMER=$RUNNER_TEMP/keypad-native-consumer" >> "$GITHUB_ENV"
           flutter --version
           flutter --version --machine | python3 -c 'import json, os, sys; v = json.load(sys.stdin); assert v["frameworkVersion"] == os.environ["EXPECTED_FLUTTER"], v'
           if [[ "$PLATFORM" == android ]]; then
@@ -158,10 +158,10 @@ jobs:
 
       - name: Apply documented Android SDK requirements
         if: matrix.platform == 'android'
-        working-directory: ${{ env.CONSUMER }}
         shell: bash
         run: |
           set -euo pipefail
+          cd "$CONSUMER"
           # Adjust only SDK levels, not the Flutter-generated AGP/Kotlin/Gradle
           # versions. A toolchain incompatibility should remain visible.
           python3 - <<'PY'
@@ -188,20 +188,20 @@ jobs:
 
       - name: Build Android debug APK
         if: matrix.platform == 'android'
-        working-directory: ${{ env.CONSUMER }}
         shell: bash
         run: |
           set -euo pipefail
+          cd "$CONSUMER"
           flutter build apk --debug --target-platform android-arm64 --no-pub
           test -s build/app/outputs/flutter-apk/app-debug.apk
           grep -q 'SecureScrambleKeypadPlugin' android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 
       - name: Apply documented iOS deployment target
         if: matrix.platform == 'ios'
-        working-directory: ${{ env.CONSUMER }}
         shell: bash
         run: |
           set -euo pipefail
+          cd "$CONSUMER"
           if [[ "$INTEGRATION" == CocoaPods && ! -f ios/Podfile ]]; then
             flutter_root="$(python3 -c 'import os, shutil; print(os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("flutter")))))')"
             cp "$flutter_root/packages/flutter_tools/templates/cocoapods/Podfile-ios" ios/Podfile
@@ -227,10 +227,10 @@ jobs:
 
       - name: Build unsigned iOS Simulator app
         if: matrix.platform == 'ios'
-        working-directory: ${{ env.CONSUMER }}
         shell: bash
         run: |
           set -euo pipefail
+          cd "$CONSUMER"
           flutter build ios --simulator --debug --no-codesign --no-pub
           test -d build/ios/iphonesimulator/Runner.app
           grep -q 'SecureScrambleKeypadPlugin' ios/Runner/GeneratedPluginRegistrant.m
