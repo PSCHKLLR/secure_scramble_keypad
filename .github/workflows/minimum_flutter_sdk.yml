@@ -1,0 +1,126 @@
+name: Minimum Flutter SDK compatibility
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/minimum_flutter_sdk.yml'
+  pull_request:
+    paths:
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/minimum_flutter_sdk.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  consumer:
+    name: Flutter 3.27.0 consumer smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: '3.27.0'
+
+      - name: Verify the declared minimum SDK
+        run: |
+          set -euo pipefail
+          flutter --version
+          dart --version
+          flutter --version --machine | python3 -c 'import json, sys; v = json.load(sys.stdin); assert v["frameworkVersion"] == "3.27.0", v; assert v["dartSdkVersion"].split()[0] == "3.6.0", v'
+
+      # Deliberately resolve the plugin as a dependency rather than running
+      # pub get at the plugin root, which would include newer dev dependencies.
+      - name: Test a minimal consumer of the public package API
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$(mktemp -d "$RUNNER_TEMP/keypad-consumer.XXXXXX")"
+          mkdir -p "$consumer/test"
+
+          cat > "$consumer/pubspec.yaml" <<EOF
+          name: keypad_floor_consumer
+          publish_to: none
+          environment:
+            sdk: '>=3.6.0 <4.0.0'
+            flutter: '>=3.27.0'
+          dependencies:
+            flutter:
+              sdk: flutter
+            secure_scramble_keypad:
+              path: "$GITHUB_WORKSPACE"
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
+          EOF
+
+          cat > "$consumer/test/keypad_smoke_test.dart" <<'EOF'
+          import 'package:flutter/widgets.dart';
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
+
+          void main() {
+            testWidgets('public keypad API renders and submits on the SDK floor',
+                (tester) async {
+              final controller = KeypadController(pinLength: 4);
+              addTearDown(controller.dispose);
+              String? submitted;
+
+              await tester.pumpWidget(
+                WidgetsApp(
+                  color: const Color(0xFFFFFFFF),
+                  builder: (context, child) => Center(
+                    child: SizedBox(
+                      width: 300,
+                      child: SecureScrambleKeypad(
+                        controller: controller,
+                        enablePlatformSecurity: false,
+                        enableHaptics: false,
+                        scrambleAfterEveryTap: true,
+                        onCompleted: (pin) {
+                          submitted = pin;
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              );
+
+              expect(controller.value.layout.toSet(),
+                  equals({0, 1, 2, 3, 4, 5, 6, 7, 8, 9}));
+              for (var digit = 0; digit < 10; digit++) {
+                expect(find.text('$digit'), findsOneWidget);
+              }
+
+              for (final digit in ['0', '1', '2', '3']) {
+                await tester.tap(find.text(digit));
+                await tester.pump();
+              }
+              await tester.pumpAndSettle();
+              expect(submitted, '0123');
+              expect(controller.value.enteredLength, 0);
+              expect(controller.value.isLocked, isFalse);
+
+              await tester.pumpWidget(const SizedBox.shrink());
+            });
+          }
+          EOF
+
+          cd "$consumer"
+          flutter pub get
+          flutter test --no-pub --reporter expanded
