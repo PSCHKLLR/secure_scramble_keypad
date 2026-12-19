@@ -1,0 +1,75 @@
+---
+title: PIN entry example
+description: Connect the keypad controller to a host application verification callback.
+---
+
+## Basic usage
+
+**Unreleased documentation:** this example targets the reviewed 1.0.0 candidate API.
+
+Mount this widget inside a Flutter screen, supplying your own asynchronous PIN verification method as `onSubmit`. Keep the callback and controller stable across rebuilds to avoid clearing partial entries.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
+
+/// A PIN entry screen component that delegates verification to its host.
+class PinEntry extends StatefulWidget {
+  /// Creates a keypad with the host's verification callback.
+  const PinEntry({super.key, required this.onSubmit});
+
+  /// Verifies the completed PIN; the keypad waits for this future.
+  final Future<void> Function(String pin) onSubmit;
+
+  @override
+  State<PinEntry> createState() => _PinEntryState();
+}
+
+class _PinEntryState extends State<PinEntry> {
+  final _controller = KeypadController(pinLength: 6);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        child: SizedBox(
+          width: 320,
+          child: SecureScrambleKeypad(
+            controller: _controller,
+            onCompleted: widget.onSubmit,
+            scrambleAfterEveryTap: true,
+          ),
+        ),
+      ),
+    );
+  }
+}
+```
+
+The sixth accepted digit completes entry. Returning the verification future keeps input locked until completion. A PIN is a string to preserve leading zeros, not an integer. The app must implement actual authentication and handle rejection; never log or retain real PINs in analytics or crash reports.
+
+## Controller and display
+
+Use one controller per independent keypad and dispose it with its owning state. `controller.value` exposes a read-only `KeypadState` with the shuffled layout, entered digit count, lock, capture and error state, not the digit buffer. Use `setError` for expected rejection, `clear` to discard entry and `lock` or `unlock` for manual input control. The default lifecycle policy clears on background transitions; choose `KeypadLifecycleClearPolicy.onInactive` to clear on inactive transitions too.
+
+The keypad's capture shield does not cover your surrounding indicators, errors or account details. Hide sensitive surrounding UI separately when capture is reported.
+
+## Run the demo
+
+From the reviewed repository checkout, run with an Android emulator or iOS Simulator:
+
+```sh
+cd example
+flutter pub get
+flutter run
+```
+
+The demo uses the fixed dummy PIN `123456`. Try `111111` to see rejected-entry retry feedback. The [login screen](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/a422fe615a7904c06ed74c4f26c4dd3f4ea4e819/example/lib/screen/pin_login_screen.dart) and [transaction approval sheet](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/a422fe615a7904c06ed74c4f26c4dd3f4ea4e819/example/lib/screen/transaction_approval_sheet.dart) share the [demo PIN widget](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/a422fe615a7904c06ed74c4f26c4dd3f4ea4e819/example/lib/widgets/demo_pin_entry.dart). No real authentication or payment occurs.
+
+See [installation](installation.md) and [platform support and limitations](platform-support.md).
