@@ -1,9 +1,9 @@
 # Learning progress
 
-- **Last updated:** December 18, 2026 (Malaysia time)
+- **Last updated:** December 19, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 5 — Example app, CI/CD and release
-- **Current lesson:** Lesson 23 — Continuous integration
-- **Current sub-lesson:** 23 — GitHub Actions workflow configured and validated locally. Hosted verification is pending.
+- **Current lesson:** Lesson 24 — Public API documentation
+- **Current sub-lesson:** 24 — Dartdoc and README links verified locally. Awaiting commit review and hosted CI for these changes.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -58,7 +58,8 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 22.4 — Customization and builders | Reviewed at `06af10f` on December 18. The combined builder example compiled in a fresh Flutter host. Formatting, analysis, Markdown checks, 76 controller tests, 96 package widget tests, all 186 package tests, 23 example tests in normal and shuffled order (seed 224) and the iOS 26.5 Simulator capture query passed. |
 | Lesson 22.5 — Platform requirements and integration | Reviewed at `966465a` on December 18. Android compilation and manifest merging, iOS manifest inspection, the Simulator capture query and privacy file comparison passed. README compilation, formatting, analysis, 76 controller tests, 96 package widget tests, all 186 package tests and 23 example tests in normal and shuffled order (seed 225) passed. |
 | Lesson 22.6 — Demonstrations and final README review | Reviewed at `7f3809b` on December 18. Both committed GIFs decoded and showed the expected outcomes. README rendering, links, snippets, formatting, analysis, all 186 package tests, 23 example tests in normal and shuffled order (seed 226), Android compilation and the iOS 26.5 Simulator query passed. Lesson 22 is complete. |
-| Lesson 23 — CI configuration and local verification | On December 18 at `7f3809b` plus the working-tree workflow, actionlint 1.7.12 passed. Clean local runs of the YAML commands on Flutter 3.47.9 and 3.50.0 each passed formatting, analysis, 186 package tests, 23 example tests, LCOV checks and a publish dry run with zero warnings. GitHub runner execution and artifact delivery are pending. |
+| Lesson 23 — Continuous integration | Reviewed `c7c3ad3` on December 18–19. Actionlint and [Flutter CI run 1](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50307230881) passed. Both Flutter 3.47.9 and 3.50.0 jobs passed every step, including both test suites, LCOV upload and the publish dry run. Both coverage archives were available for this SHA. Local package, example, Android build and iOS Simulator checks passed. |
+| Lesson 24 — Public API documentation | Verified locally on December 19 against `c7c3ad3` plus documentation edits. All 54 Dartdoc index entries have descriptions. Link validation produced zero warnings and errors. The temporary documentation lint check passed. Verified seven source links and both demo GIFs. Both SDKs passed formatting, analysis, 186 package tests, 23 example tests and zero-warning publish dry runs in temporary copies. The checkout dry run flagged the uncommitted Lesson 24 changes. Coverage stayed at 379/396 lines and 159/186 branches. |
 
 ## Current and pending lessons
 
@@ -67,7 +68,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 5 — Example app, CI/CD, and release | In progress. Lesson 21 passed through `4fbe221`. The example flows and build metadata are complete. Lesson 22 passed at `7f3809b`. The workflow is configured locally. Hosted CI, public API documentation, compatibility and release checks remain open. |
+| Phase 5 — Example app, CI/CD, and release | In progress. Lessons 21–23 passed through `c7c3ad3`. Lesson 24 passed locally. Strict analysis settings, SDK compatibility and release checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
 
@@ -79,12 +80,12 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 - **iOS physical-device checks — skipped.** App-switcher blur, capture queries and stream events, cancellation, and resubscription remain unverified on physical hardware, including the legacy notification and scene trait paths.
 - **Android build warnings.** The December 18 build reported deprecated Gradle and Kotlin plugin APIs, an ignored manifest package attribute and an unnecessary safe call in `SecureScrambleKeypadPlugin.kt` at line 136. The debug compilation succeeded. Warning cleanup remains open.
 - **iOS CocoaPods Profile configuration.** The debug Simulator build passed, but CocoaPods still warns that the Runner Profile configuration does not include its generated Profile settings.
-- **Package contents.** The dry run includes the project mentoring and progress files. Review the archive contents and package exclusions before publishing. Replace the placeholder LICENSE and CHANGELOG.md and complete public API documentation.
-- **Later release gates.** Verify hosted CI, platform integration and the Flutter SDK floor. Repeat the zero-warning dry run on the final release candidate. The December 18, 2026 target remains subject to these gates.
+- **Package contents.** The dry run includes the project mentoring and progress files. Review the archive contents and package exclusions before publishing. Replace the placeholder LICENSE and CHANGELOG.md before release.
+- **Later release gates.** Finish strict analysis settings and package scoring, verify platform integration and the Flutter SDK floor, then repeat CI and the zero-warning dry run on the final candidate. The original December 18, 2026 release target has passed.
 
 ## Next recommended lesson
 
-Review the committed Lesson 23 workflow and its first GitHub Actions run, including both LCOV artifacts. After CI review, continue with public API documentation. Revisit installation instructions when a hosted release becomes available.
+Review the Lesson 24 commit and its hosted CI results. If green, continue to Lesson 25 — strict analysis settings. Revisit installation instructions when a hosted release becomes available.
 
 Use `/Users/ridwan/flutter/bin/flutter` for Flutter 3.47.9 in this checkout. Flutter 3.50.0 passed the workflow commands, including example widget tests, in a separate clean copy. Native builds on that SDK and the Flutter 3.27 floor remain unverified.
 

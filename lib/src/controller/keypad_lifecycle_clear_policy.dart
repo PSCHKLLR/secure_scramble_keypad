@@ -1,11 +1,11 @@
 /// Defines when the keypad clears its PIN during app lifecycle changes.
 enum KeypadLifecycleClearPolicy {
-  /// Never automatically clear the PIN on lifecycle changes.
+  /// Keep the entry through lifecycle changes. Capture still clears it.
   none,
 
-  /// Clear the PIN when the application enters the background.
+  /// Clear on hidden, paused or detached transitions. This is the default.
   onBackground,
 
-  /// Also clear the PIN when the application becomes inactive.
+  /// Clear on all [onBackground] transitions and on temporary inactivity.
   onInactive,
 }

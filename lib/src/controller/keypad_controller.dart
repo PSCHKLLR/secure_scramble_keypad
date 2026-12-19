@@ -5,7 +5,13 @@ import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'package:secure_scramble_keypad/src/controller/secure_shuffler.dart';
 import 'dart:ui' show AppLifecycleState;
 
+/// Manages one PIN entry and exposes its [KeypadState] to listeners.
+///
+/// Read [value] for the shuffled layout, count, locks and errors. The digits
+/// stay in a private buffer until submission. Use a separate controller for
+/// each independent entry and call [dispose] when its owner is removed.
 final class KeypadController extends ValueNotifier<KeypadState> {
+  /// Number of accepted digits needed to complete an entry.
   final int pinLength;
   final List<int> _pinBuffer;
 
@@ -14,9 +20,16 @@ final class KeypadController extends ValueNotifier<KeypadState> {
   bool _isSubmitting = false;
   int _privacyRevision = 0;
 
+  /// Increases when capture begins or a lifecycle policy clears the entry.
+  ///
+  /// A key built before that change must ignore taps from its old callback,
+  /// even if the entry was already empty.
   int get privacyRevision => _privacyRevision;
   FutureOr<void> Function(String)? _completionCallback;
 
+  /// Starts with an empty entry and a randomly shuffled digit layout.
+  ///
+  /// Throws [ArgumentError] if [pinLength] is less than one.
   KeypadController({required this.pinLength})
       : _pinBuffer = _createBuffer(pinLength),
         super(
@@ -34,6 +47,9 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     return List<int>.filled(length, 0, growable: false);
   }
 
+  /// Blocks digit entry, backspace and shuffling until [unlock] is called.
+  ///
+  /// The current entry is preserved. Use [clear] to discard it.
   void lock() {
     if (_isDisposed || _isManuallyLocked) return;
 
@@ -44,6 +60,9 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(isLocked: true);
   }
 
+  /// Releases the manual lock set by [lock].
+  ///
+  /// Capture and pending submission each keep input locked independently.
   void unlock() {
     if (_isDisposed || !_isManuallyLocked) return;
 
@@ -54,6 +73,10 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(isLocked: false);
   }
 
+  /// Updates capture state and clears the entry when capture begins.
+  ///
+  /// Input stays locked during capture. Ending capture preserves any manual
+  /// or submission lock. The keypad forwards native events automatically.
   void handleScreenCaptureChanged(bool captured) {
     if (_isDisposed || value.isScreenCaptured == captured) return;
 
@@ -69,6 +92,10 @@ final class KeypadController extends ValueNotifier<KeypadState> {
         enteredLength: captured ? 0 : value.enteredLength);
   }
 
+  /// Clears the entry if [state] matches [policy].
+  ///
+  /// The default clears on hidden, paused and detached transitions. A matching
+  /// transition also invalidates old key callbacks when the entry is empty.
   void handleAppLifecycleChanged(AppLifecycleState state,
       {KeypadLifecycleClearPolicy policy =
           KeypadLifecycleClearPolicy.onBackground}) {
@@ -94,6 +121,10 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     }
   }
 
+  /// Sets the error shown by consumers of [KeypadState.errorMessage].
+  ///
+  /// Pass null to dismiss it. The next accepted digit also clears the error.
+  /// Keep the PIN out of the message.
   void setError(String? message) {
     if (_isDisposed) return;
     if (value.errorMessage == message) return;
@@ -102,6 +133,9 @@ final class KeypadController extends ValueNotifier<KeypadState> {
         value.copyWith(errorMessage: message, clearError: message == null);
   }
 
+  /// Randomizes digit positions without changing the entry.
+  ///
+  /// Ignored while input is locked. A digit may stay in its previous position.
   void reshuffle() {
     if (_isDisposed) return;
     if (value.isLocked || value.isScreenCaptured) return;
@@ -111,6 +145,20 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(layout: layout);
   }
 
+  /// Appends [digit] and optionally reshuffles after each accepted digit.
+  ///
+  /// Calls while locked, captured, full or disposed are ignored. Otherwise
+  /// a digit outside 0 through 9 completes the future with a [RangeError].
+  ///
+  /// The first accepted digit selects [onCompleted] for the entire entry.
+  /// Without a callback, the full entry remains until edited or cleared.
+  /// With a callback, reaching [pinLength] locks input and wipes the buffer
+  /// before handing the PIN to the callback. A listener that replaces the
+  /// completion state before dispatch prevents delivery.
+  ///
+  /// The returned future waits for the callback and propagates its errors.
+  /// Submission cleanup resets the count and releases the submission lock
+  /// even on failure. Avoid logging or retaining the immutable PIN string.
   Future<void> addDigit(
     int digit, {
     FutureOr<void> Function(String)? onCompleted,
@@ -176,6 +224,9 @@ final class KeypadController extends ValueNotifier<KeypadState> {
         value.copyWith(isLocked: shouldRemainLocked, enteredLength: 0);
   }
 
+  /// Overwrites and removes the last digit if input is enabled.
+  ///
+  /// Removing the first digit also releases the entry's completion callback.
   void backspace() {
     if (_isDisposed) return;
     if (value.isLocked || value.isScreenCaptured) return;
@@ -193,6 +244,10 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(enteredLength: index);
   }
 
+  /// Clears the entry only if [callback] is identical to its first handler.
+  ///
+  /// This lets a departing keypad release its entry without clearing a newer
+  /// entry owned by a different handler.
   void clearIfOwnedBy(FutureOr<void> Function(String) callback) {
     if (_isDisposed) return;
     if (!identical(_completionCallback, callback)) return;
@@ -200,6 +255,10 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     clear();
   }
 
+  /// Overwrites the digit buffer and releases the callback, even when locked.
+  ///
+  /// Preserves the layout, error and locks. A submission already handed to
+  /// the app continues running.
   void clear() {
     if (_isDisposed) return;
 
@@ -214,6 +273,9 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     super.value = value.copyWith(enteredLength: 0);
   }
 
+  /// Rejects direct assignment with [UnsupportedError].
+  ///
+  /// Use controller methods to keep the visible count and digit buffer in sync.
   @override
   set value(KeypadState newValue) {
     throw UnsupportedError('Use KeypadController methods to update state.');
@@ -224,6 +286,7 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     _completionCallback = null;
   }
 
+  /// Wipes the buffer and releases the callback and listeners.
   @override
   void dispose() {
     if (_isDisposed) return;

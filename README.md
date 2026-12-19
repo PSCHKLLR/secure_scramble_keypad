@@ -10,9 +10,9 @@ and native screen privacy controls on Android and iOS.
 The keys move after each digit you enter. Watch the progress dots reset
 after a failed login and the transaction sheet close after approval.
 
-| [PIN login](example/lib/screen/pin_login_screen.dart) | [Transaction approval](example/lib/screen/transaction_approval_sheet.dart) |
+| [PIN login](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/lib/screen/pin_login_screen.dart) | [Transaction approval](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/lib/screen/transaction_approval_sheet.dart) |
 | :---: | :---: |
-| ![A rejected PIN clears the six dots. A second attempt succeeds.](doc/demo/login.gif) | ![A fictional RM 250 transfer is approved after six digits.](doc/demo/approval.gif) |
+| ![A rejected PIN clears the six dots. A second attempt succeeds.](https://raw.githubusercontent.com/PSCHKLLR/secure_scramble_keypad/main/doc/demo/login.gif) | ![A fictional RM 250 transfer is approved after six digits.](https://raw.githubusercontent.com/PSCHKLLR/secure_scramble_keypad/main/doc/demo/approval.gif) |
 
 To try either flow, run these commands from the repository root with an
 Android emulator or iOS Simulator running.
@@ -67,11 +67,11 @@ native screen protection or capture monitoring.
 - **App minimum.** Check `defaultConfig` in `android/app/build.gradle.kts` or
   `android/app/build.gradle`. If the resolved `minSdk` is below 24, raise it to
   24 or higher. Keep a higher minimum if your app already requires one.
-- **Build tools.** The [plugin module](android/build.gradle.kts) compiles
+- **Build tools.** The [plugin module](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/android/build.gradle.kts) compiles
   against Android SDK Platform 36 and targets Java and Kotlin bytecode
   version 17. Install SDK Platform 36 on your build machine. Devices can
   still run the plugin from API 24.
-- **Recording detection.** The [plugin manifest](android/src/main/AndroidManifest.xml)
+- **Recording detection.** The [plugin manifest](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/android/src/main/AndroidManifest.xml)
   declares [`android.permission.DETECT_SCREEN_RECORDING`](https://developer.android.com/reference/android/Manifest.permission#DETECT_SCREEN_RECORDING).
   Android classifies it as a normal permission, so there is no runtime
   permission prompt. If you customize manifest merging, check that the
@@ -88,14 +88,14 @@ Keep the same minimum across build configurations. Use the dependency
 manager configured for your Flutter app.
 
 - **Swift Package Manager.** Let Flutter integrate the plugin through its
-  [Swift package](ios/secure_scramble_keypad/Package.swift). It references
+  [Swift package](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/ios/secure_scramble_keypad/Package.swift). It references
   Flutter's generated `FlutterFramework` dependency. Follow Flutter's
   [Swift Package Manager guide](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers)
   if your host project needs migration.
 - **CocoaPods.** Match the deployment target in `ios/Podfile`, for example
   `platform :ios, '15.0'`. Run `pod install` from the app's `ios/` directory
   after changing the target. Open `Runner.xcworkspace` when building in
-  Xcode. Flutter picks up the [podspec](ios/secure_scramble_keypad.podspec)
+  Xcode. Flutter picks up the [podspec](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/ios/secure_scramble_keypad.podspec)
   from the plugin dependency.
 
 Both integrations package the same Swift source and `PrivacyInfo.xcprivacy`.
@@ -113,7 +113,7 @@ flutter devices
 flutter test integration_test/plugin_integration_test.dart -d SIMULATOR_ID
 ```
 
-The [integration test](example/integration_test/plugin_integration_test.dart)
+The [integration test](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/integration_test/plugin_integration_test.dart)
 checks that the native capture query returns a Boolean. Verify actual
 recording transitions and screen protection separately on physical devices.
 

@@ -5,6 +5,11 @@ import 'package:flutter/widgets.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'package:secure_scramble_keypad/src/widgets/default_key_button.dart';
 
+/// Builds a key for the displayed digit.
+///
+/// Use the current onTap callback on every rebuild. Set the control's tap
+/// handler to null when isLocked is true, including when the keypad has no
+/// completion handler. Calling the controller directly bypasses widget guards.
 typedef KeypadKeyBuilder = Widget Function(
   BuildContext context,
   int digit,
@@ -12,27 +17,113 @@ typedef KeypadKeyBuilder = Widget Function(
   bool isLocked,
 );
 
+/// Builds the delete key using the supplied nullable tap callback.
+///
+/// Pass the callback through unchanged. It is null when the entry is empty
+/// or input is disabled. The keypad supplies the Backspace semantics label.
 typedef KeypadBackspaceBuilder = Widget Function(
   BuildContext context,
   VoidCallback? onTap,
 );
 
+/// A three-column PIN keypad with shuffled digits and optional native protection.
+///
+/// Keep [controller] and [onCompleted] stable across rebuilds. Replacing either
+/// or removing the keypad schedules cleanup of its partial entry. Listen to
+/// [KeypadController.value] to draw a separate masked indicator or error label.
+///
+/// The app verifies the PIN. The keypad handles input, lifecycle changes and
+/// capture signals. See [enablePlatformSecurity] for platform limits.
 class SecureScrambleKeypad extends StatefulWidget {
+  /// Controller owned by the caller. Dispose it when its owner is removed.
   final KeypadController controller;
+
+  /// Horizontal and vertical gap in logical pixels. Defaults to 8.
+  ///
+  /// Must be finite and nonnegative.
   final double spacing;
+
+  /// Cell width divided by height. Defaults to 1 for square cells.
+  ///
+  /// Must be finite and positive. Larger values make cells shorter.
   final double childAspectRatio;
+
+  /// Whether built-in digit keys briefly highlight after a tap.
+  ///
+  /// Defaults to false. Custom keys provide their own visual feedback.
   final bool enableVisualTapFeedback;
+
+  /// Whether to request a light impact when a digit or deletion changes state.
+  ///
+  /// Defaults to true. Missing haptic support does not interrupt entry.
   final bool enableHaptics;
+
+  /// Whether each accepted digit triggers a fresh shuffle. Defaults to false.
+  ///
+  /// Backspace preserves the layout.
   final bool scrambleAfterEveryTap;
+
+  /// Whether to request native protection and monitor capture. Defaults to true.
+  ///
+  /// The grid stays hidden during setup and the initial capture query. A failed
+  /// setup, failed query or interrupted capture stream can keep the grid hidden.
+  /// An active capture signal replaces it with [screenCapturedBuilder] or the
+  /// built-in message.
+  ///
+  /// Android requests window protection. Recording signals require Android 15
+  /// or later. iOS provides app-switcher blur and reactive capture detection.
+  /// iOS screenshots remain possible. Unsupported platforms can return an
+  /// uncaptured state without providing protection.
+  ///
+  /// Disabling this option leaves [lifecycleClearPolicy] in effect.
   final bool enablePlatformSecurity;
+
+  /// When lifecycle changes clear the entry.
+  ///
+  /// Defaults to [KeypadLifecycleClearPolicy.onBackground]. Capture still
+  /// clears the entry under every policy.
   final KeypadLifecycleClearPolicy lifecycleClearPolicy;
+
+  /// Whether to replace digit semantics with the generic label "Keypad key".
+  ///
+  /// Defaults to true, so screen readers cannot distinguish digits by label.
+  /// When false, built-in keys announce their digits and custom keys supply
+  /// their own semantics. The visible digits remain unchanged.
   final bool maskSemantics;
+
+  /// Verifies a completed PIN while input is locked.
+  ///
+  /// A null handler disables digits and backspace. Use a stable method or
+  /// callback to preserve a partial entry across rebuilds. If the current
+  /// handler throws an [Exception], the controller reports "Unable to verify
+  /// PIN". Use [KeypadController.setError] for an expected rejection.
+  ///
+  /// The PIN is an immutable string. Avoid logging or storing it.
   final FutureOr<void> Function(String)? onCompleted;
+
+  /// Builds a replacement for the entire grid while capture is reported.
+  ///
+  /// Defaults to a warning message. Keep sensitive content out of this widget.
   final WidgetBuilder? screenCapturedBuilder;
+
+  /// Builds each digit key. Omit to use the built-in buttons.
+  ///
+  /// Use the supplied callback to preserve input checks and haptics. See
+  /// [maskSemantics] for how the keypad handles custom accessibility labels.
   final KeypadKeyBuilder? keyBuilder;
+
+  /// Builds the bottom-right delete control. Defaults to a backspace symbol.
   final KeypadBackspaceBuilder? backspaceBuilder;
+
+  /// Builds the optional bottom-left action. The cell is empty by default.
+  ///
+  /// The app controls whether this action is enabled. Check the controller
+  /// state before allowing an action such as [KeypadController.clear].
   final WidgetBuilder? leftActionBuilder;
 
+  /// Creates a keypad bound to [controller].
+  ///
+  /// Supply [onCompleted] to enable entry and give the grid a bounded width.
   const SecureScrambleKeypad({
     super.key,
     required this.controller,

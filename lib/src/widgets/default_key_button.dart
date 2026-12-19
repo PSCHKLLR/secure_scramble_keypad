@@ -2,12 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+/// Built-in digit control with optional feedback and a single semantics node.
 class DefaultKeyButton extends StatefulWidget {
+  /// Decimal digit displayed on the key.
   final int digit;
+
+  /// Action for a tap or accessibility activation, or null to disable the key.
   final VoidCallback? onTap;
+
+  /// Whether to announce a generic key label instead of the visible digit.
   final bool maskSemantics;
+
+  /// Whether to briefly highlight the key after a tap.
   final bool enableVisualTapFeedback;
 
+  /// Creates a key for a [digit] from 0 through 9.
   const DefaultKeyButton({
     super.key,
     required this.digit,

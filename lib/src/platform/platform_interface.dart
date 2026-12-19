@@ -19,7 +19,7 @@ abstract class SecureScrambleKeypadPlatform extends PlatformInterface {
 
   /// The default instance of [SecureScrambleKeypadPlatform] to use.
   ///
-  /// Defaults to [MethodChannelSecureScrambleKeypad].
+  /// Defaults to the package's method and event channel implementation.
   static SecureScrambleKeypadPlatform get instance => _instance;
 
   /// Sets the active platform implementation.
@@ -50,16 +50,22 @@ abstract class SecureScrambleKeypadPlatform extends PlatformInterface {
     );
   }
 
-  /// Returns `true` if the screen is currently being recorded or mirrored.
+  /// Returns true when the platform reports active capture.
   ///
-  /// Returns `false` on platforms or OS versions that do not expose capture
-  /// state.
+  /// The default implementation also returns false when capture state is
+  /// unavailable. A false result cannot rule out recording or screenshots.
   Future<bool> isScreenCaptured() {
     throw UnimplementedError(
       'isScreenCaptured() has not been implemented.',
     );
   }
 
+  /// Whether the keypad should subscribe to [onScreenCaptureChanged].
+  ///
+  /// The default channel implementation opts in on Android and iOS. An
+  /// expected stream that ends unexpectedly makes the keypad hide its grid.
+  /// Returning false skips the subscription and still allows the initial
+  /// [isScreenCaptured] query.
   bool get expectsCaptureEvents => true;
 
   /// A broadcast stream emitting `true` when screen recording or mirroring
