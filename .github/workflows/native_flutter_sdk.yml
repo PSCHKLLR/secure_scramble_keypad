@@ -1,0 +1,260 @@
+name: Native Flutter SDK compatibility
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'ios/**'
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/native_flutter_sdk.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'ios/**'
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/native_flutter_sdk.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: Flutter ${{ matrix.flutter }} / ${{ matrix.integration }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flutter: '3.27.0'
+            os: ubuntu-latest
+            platform: android
+            integration: Android
+          - flutter: '3.50.0'
+            os: ubuntu-latest
+            platform: android
+            integration: Android
+          - flutter: '3.27.0'
+            os: macos-latest
+            platform: ios
+            integration: CocoaPods
+          - flutter: '3.50.0'
+            os: macos-latest
+            platform: ios
+            integration: CocoaPods
+          - flutter: '3.50.0'
+            os: macos-latest
+            platform: ios
+            integration: SwiftPM
+    env:
+      EXPECTED_FLUTTER: ${{ matrix.flutter }}
+      PLATFORM: ${{ matrix.platform }}
+      INTEGRATION: ${{ matrix.integration }}
+      CONSUMER: ${{ runner.temp }}/keypad-native-consumer
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ matrix.flutter }}
+
+      - name: Verify Flutter SDK and native tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter --version
+          flutter --version --machine | python3 -c 'import json, os, sys; v = json.load(sys.stdin); assert v["frameworkVersion"] == os.environ["EXPECTED_FLUTTER"], v'
+          if [[ "$PLATFORM" == android ]]; then
+            # JDK 17 is compatible with the old and new Gradle host templates.
+            test -d "${JAVA_HOME_17_X64:?GitHub runner must provide JDK 17}"
+            flutter config --jdk-dir "$JAVA_HOME_17_X64"
+            export JAVA_HOME="$JAVA_HOME_17_X64"
+            "$JAVA_HOME/bin/java" -version
+            echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+            sdkmanager "platforms;android-36"
+          else
+            xcodebuild -version
+            xcodebuild -showsdks
+            pod --version
+            if [[ "$INTEGRATION" == SwiftPM ]]; then
+              flutter config --enable-swift-package-manager
+            else
+              flutter config --no-enable-swift-package-manager
+            fi
+          fi
+
+      - name: Generate a fresh downstream app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter create --no-pub --platforms="$PLATFORM" --project-name keypad_native_consumer "$CONSUMER"
+          cd "$CONSUMER"
+
+          cat > pubspec.yaml <<EOF
+          name: keypad_native_consumer
+          publish_to: none
+          version: 1.0.0+1
+          environment:
+            sdk: '>=3.6.0 <4.0.0'
+            flutter: '>=3.27.0'
+          dependencies:
+            flutter:
+              sdk: flutter
+            secure_scramble_keypad:
+              path: "$GITHUB_WORKSPACE"
+          EOF
+
+          cat > lib/main.dart <<'EOF'
+          import 'package:flutter/widgets.dart';
+          import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
+
+          void main() => runApp(const NativeConsumer());
+
+          class NativeConsumer extends StatefulWidget {
+            const NativeConsumer({super.key});
+
+            @override
+            State<NativeConsumer> createState() => _NativeConsumerState();
+          }
+
+          class _NativeConsumerState extends State<NativeConsumer> {
+            final controller = KeypadController(pinLength: 4);
+
+            @override
+            void dispose() {
+              controller.dispose();
+              super.dispose();
+            }
+
+            @override
+            Widget build(BuildContext context) => WidgetsApp(
+              color: const Color(0xFFFFFFFF),
+              builder: (context, child) => Center(
+                child: SizedBox(
+                  width: 300,
+                  child: SecureScrambleKeypad(
+                    controller: controller,
+                    onCompleted: (_) {},
+                  ),
+                ),
+              ),
+            );
+          }
+          EOF
+
+          flutter pub get
+
+      - name: Apply documented Android SDK requirements
+        if: matrix.platform == 'android'
+        working-directory: ${{ env.CONSUMER }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Adjust only SDK levels, not the Flutter-generated AGP/Kotlin/Gradle
+          # versions. A toolchain incompatibility should remain visible.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          app = Path('android/app')
+          files = [p for p in (app / 'build.gradle.kts', app / 'build.gradle') if p.is_file()]
+          assert len(files) == 1, files
+          path = files[0]
+          text = path.read_text()
+          compile_expression = ('maxOf(36, flutter.compileSdkVersion)'
+                                if path.suffix == '.kts'
+                                else 'Math.max(36, flutter.compileSdkVersion)')
+          for name, value in [('minSdk', '24'), ('compileSdk', compile_expression)]:
+              text, count = re.subn(
+                  rf'(?m)^(\s*{name}(?:Version)?\s*(?:=\s*)?)flutter\.{name}Version\b',
+                  lambda m: m.group(1) + value, text)
+              assert count == 1, f'{name}: expected one Flutter template setting, got {count}'
+          path.write_text(text)
+          print(text)
+          PY
+          cat android/settings.gradle* android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Build Android debug APK
+        if: matrix.platform == 'android'
+        working-directory: ${{ env.CONSUMER }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter build apk --debug --target-platform android-arm64 --no-pub
+          test -s build/app/outputs/flutter-apk/app-debug.apk
+          grep -q 'SecureScrambleKeypadPlugin' android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+
+      - name: Apply documented iOS deployment target
+        if: matrix.platform == 'ios'
+        working-directory: ${{ env.CONSUMER }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$INTEGRATION" == CocoaPods && ! -f ios/Podfile ]]; then
+            flutter_root="$(python3 -c 'import os, shutil; print(os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("flutter")))))')"
+            cp "$flutter_root/packages/flutter_tools/templates/cocoapods/Podfile-ios" ios/Podfile
+          fi
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+
+          project = Path('ios/Runner.xcodeproj/project.pbxproj')
+          text, count = re.subn(r'IPHONEOS_DEPLOYMENT_TARGET = [\d.]+;', 'IPHONEOS_DEPLOYMENT_TARGET = 15.0;', project.read_text())
+          assert count > 0, 'No deployment target found'
+          project.write_text(text)
+
+          if os.environ['INTEGRATION'] == 'CocoaPods':
+              podfile = Path('ios/Podfile')
+              text, count = re.subn(r"(?m)^\s*#?\s*platform\s+:ios,\s*['\"][\d.]+['\"]\s*$",
+                                    "platform :ios, '15.0'", podfile.read_text())
+              assert count == 1, 'Podfile platform setting not found'
+              podfile.write_text(text + '\n' if not text.endswith('\n') else text)
+          PY
+
+      - name: Build unsigned iOS Simulator app
+        if: matrix.platform == 'ios'
+        working-directory: ${{ env.CONSUMER }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter build ios --simulator --debug --no-codesign --no-pub
+          test -d build/ios/iphonesimulator/Runner.app
+          grep -q 'SecureScrambleKeypadPlugin' ios/Runner/GeneratedPluginRegistrant.m
+
+          # Verify the selected native integration was actually used.
+          if [[ "$INTEGRATION" == CocoaPods ]]; then
+            grep -q 'secure_scramble_keypad' ios/Podfile.lock
+          else
+            test -z "$(find ios -name Podfile.lock -print)"
+            grep -q 'secure_scramble_keypad' ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Package.swift
+          fi
+
+          # The compiled plugin's privacy manifest must be present in the host.
+          python3 - <<'PY'
+          import os
+          import plistlib
+          from pathlib import Path
+
+          app = Path('build/ios/iphonesimulator/Runner.app')
+          source = Path(os.environ['GITHUB_WORKSPACE']) / 'ios/secure_scramble_keypad/Sources/secure_scramble_keypad/PrivacyInfo.xcprivacy'
+          expected = plistlib.loads(source.read_bytes())
+          manifests = [p for p in app.rglob('PrivacyInfo.xcprivacy')
+                       if 'secure_scramble_keypad' in str(p.relative_to(app)).lower()]
+          assert manifests, 'Plugin privacy manifest missing from the built app'
+          assert any(plistlib.loads(p.read_bytes()) == expected for p in manifests), manifests
+          print('Verified plugin privacy manifest:', manifests)
+          PY
