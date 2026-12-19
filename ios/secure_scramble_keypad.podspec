@@ -9,9 +9,9 @@ Pod::Spec.new do |s|
   s.description      = <<-DESC
 A secure, randomized PIN keypad plugin for Flutter with native screen-privacy protection.
                        DESC
-  s.homepage         = 'http://example.com'
-  s.license          = { :file => '../LICENSE' }
-  s.author           = { 'Your Company' => 'email@example.com' }
+  s.homepage = 'https://github.com/PSCHKLLR/secure_scramble_keypad'
+  s.license = { :type => 'MIT', :file => '../LICENSE' }
+  s.author = 'Muhammad Ridwan (PSCHKLLR)'
   s.source           = { :path => '.' }
   s.source_files = 'secure_scramble_keypad/Sources/secure_scramble_keypad/**/*.swift'
   s.resource_bundles = {
