@@ -6,11 +6,13 @@ on:
     branches: [main]
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'pubspec.yaml'
       - '.github/workflows/minimum_flutter_sdk.yml'
   pull_request:
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'pubspec.yaml'
       - '.github/workflows/minimum_flutter_sdk.yml'
 
@@ -23,7 +25,7 @@ concurrency:
 
 jobs:
   consumer:
-    name: Flutter 3.27.0 consumer smoke test
+    name: Flutter 3.27.0 consumer tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -46,7 +48,7 @@ jobs:
 
       # Deliberately resolve the plugin as a dependency rather than running
       # pub get at the plugin root, which would include newer dev dependencies.
-      - name: Test a minimal consumer of the public package API
+      - name: Test public API and package test suite in an isolated consumer
         shell: bash
         run: |
           set -euo pipefail
@@ -120,6 +122,10 @@ jobs:
             });
           }
           EOF
+
+          # Reuse the actual package tests without resolving the package's
+          # development dependencies or its newer example application.
+          cp -R "$GITHUB_WORKSPACE/test/." "$consumer/test/"
 
           cd "$consumer"
           flutter pub get
