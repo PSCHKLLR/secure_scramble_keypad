@@ -394,6 +394,12 @@ capture signal, it clears the partial PIN, locks input and replaces the keys
 with a privacy shield. **The shield covers only the keypad.** Your app must
 separately protect nearby content such as account details or transfer amounts.
 
+If you turn off `enablePlatformSecurity` while the keypad is monitoring an
+active capture, it keeps the shield and listener until capture ends. Manual
+and submission locks remain in effect. If the stream fails or your platform
+only supports queries, re-enable protection to check again on the same
+controller.
+
 #### Android
 
 The plugin applies [`FLAG_SECURE`](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SECURE)

@@ -75,7 +75,10 @@ class SecureScrambleKeypad extends StatefulWidget {
   /// iOS screenshots remain possible. Unsupported platforms can return an
   /// uncaptured state without providing protection.
   ///
-  /// Disabling this option leaves [lifecycleClearPolicy] in effect.
+  /// If this keypad has detected active capture, disabling protection waits
+  /// for the stream to confirm capture has ended. If monitoring fails, enable
+  /// protection again to request a fresh check. Disabling this option leaves
+  /// [lifecycleClearPolicy] in effect.
   final bool enablePlatformSecurity;
 
   /// When lifecycle changes clear the entry.
@@ -157,6 +160,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   StreamSubscription<bool>? _captureSubscription;
   int _captureRevision = 0;
   bool _captureStreamFailed = false;
+  bool _reportedCapture = false;
 
   @override
   void initState() {
@@ -280,7 +284,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     if (!isCurrent()) return;
 
     if (revision == _captureRevision || captured) {
-      widget.controller.handleScreenCaptureChanged(captured);
+      _reportCapture(captured);
     }
 
     setState(() {
@@ -288,13 +292,20 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     });
   }
 
+  void _reportCapture(bool captured) {
+    _reportedCapture = captured;
+    widget.controller.handleScreenCaptureChanged(captured);
+  }
+
   void _handleCaptureEvent(bool captured) {
     if (!mounted || _activePlatform == null) return;
     if (_captureStreamFailed) return;
 
     _captureRevision++;
-
-    widget.controller.handleScreenCaptureChanged(captured);
+    _reportCapture(captured);
+    if (!captured && !widget.enablePlatformSecurity) {
+      _updateProtection(false);
+    }
   }
 
   void _handleCaptureError(Object error, StackTrace stack) {
@@ -395,6 +406,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     _activePlatform = null;
     _captureReady = false;
     _captureStreamFailed = false;
+    _reportedCapture = false;
     unawaited(_cancelCaptureSubscription());
 
     if (previous != null) unawaited(_disabledProtection(previous));
@@ -521,11 +533,23 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   }
 
   List<Widget> _buildKeys(List<int> layout) {
+    // Dispose the gesture recognizer when its entry or cell changes. A
+    // recognizer reused across a rebuild would dispatch to the new callback.
+    Widget cell(int index, Widget child) => KeyedSubtree(
+          key: ValueKey((
+            _inputVersion,
+            widget.controller.privacyRevision,
+            index,
+            index < layout.length ? layout[index] : null
+          )),
+          child: child,
+        );
+
     return [
-      for (final digit in layout.take(9)) _buildDigit(digit),
+      for (var i = 0; i < 9; i++) cell(i, _buildDigit(layout[i])),
       widget.leftActionBuilder?.call(context) ?? const SizedBox.shrink(),
-      _buildDigit(layout.last),
-      _buildBackspace()
+      cell(9, _buildDigit(layout.last)),
+      cell(10, _buildBackspace()),
     ];
   }
 
@@ -574,17 +598,31 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   void didUpdateWidget(covariant SecureScrambleKeypad oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    final changedController = oldWidget.controller != widget.controller;
     if (oldWidget.enablePlatformSecurity != widget.enablePlatformSecurity) {
-      _updateProtection(widget.enablePlatformSecurity);
-    } else if (oldWidget.controller != widget.controller &&
+      if (!widget.enablePlatformSecurity &&
+          !changedController &&
+          _reportedCapture &&
+          widget.controller.value.isScreenCaptured &&
+          _captureSubscription != null &&
+          !_captureStreamFailed) {
+        // Ignore outstanding queries but retain this session until capture ends.
+        _protectionVersion++;
+      } else {
+        _updateProtection(widget.enablePlatformSecurity);
+      }
+    } else if (changedController &&
+        !widget.enablePlatformSecurity &&
         _activePlatform != null) {
+      _updateProtection(false);
+    } else if (changedController && _activePlatform != null) {
+      _reportedCapture = false;
       final version = ++_protectionVersion;
 
       unawaited(_queryCapture(_activePlatform!, version));
     }
 
-    if (oldWidget.controller != widget.controller ||
-        oldWidget.onCompleted != widget.onCompleted) {
+    if (changedController || oldWidget.onCompleted != widget.onCompleted) {
       _inputVersion++;
       _releaseEntry(oldWidget.controller);
     }
