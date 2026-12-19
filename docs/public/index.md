@@ -17,4 +17,4 @@ The consuming app owns PIN verification, retry limits, authentication and transa
 - [Example](examples.md) — controller ownership, callbacks and the demo app.
 - [Platform support and limitations](platform-support.md) — protection mechanisms and verification scope.
 
-The package is maintained by [PSCHKLLR](https://github.com/PSCHKLLR/secure_scramble_keypad) and licensed under the [MIT license](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/a422fe615a7904c06ed74c4f26c4dd3f4ea4e819/LICENSE).
+The package is maintained by Muhammad Ridwan ([PSCHKLLR](https://github.com/PSCHKLLR/secure_scramble_keypad)) and licensed under the [MIT license](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/a422fe615a7904c06ed74c4f26c4dd3f4ea4e819/LICENSE).

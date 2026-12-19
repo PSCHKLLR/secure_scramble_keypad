@@ -13,9 +13,12 @@ Mount this widget inside a Flutter screen, supplying your own asynchronous PIN v
 import 'package:flutter/widgets.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 
+/// A PIN entry screen component that delegates verification to its host.
 class PinEntry extends StatefulWidget {
+  /// Creates a keypad with the host's verification callback.
   const PinEntry({super.key, required this.onSubmit});
 
+  /// Verifies the completed PIN; the keypad waits for this future.
   final Future<void> Function(String pin) onSubmit;
 
   @override
