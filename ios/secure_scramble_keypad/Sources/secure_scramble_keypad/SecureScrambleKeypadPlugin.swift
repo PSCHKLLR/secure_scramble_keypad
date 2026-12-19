@@ -40,13 +40,12 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
   public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
     unregisterObservers()
     unregisterCaptureObserver()
-    DispatchQueue.main.async { [weak self] in
-      self?.removeBlurOverlay()
-    }
     activeProtectionCount = 0
     eventSink = nil
     lastEmittedCaptureState = nil
 
+    // Retain only the overlay until main-thread removal, even if the engine
+    // releases the plugin before the queued block runs.
     guard let overlay = blurView else { return }
     blurView = nil
     DispatchQueue.main.async {
