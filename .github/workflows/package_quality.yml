@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      PANA_VERSION: '0.23.19'
+      PANA_VERSION: '0.23.20'
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,7 +63,6 @@ jobs:
         run: |
           flutter --version
           dart pub global activate pana "$PANA_VERSION"
-          dart pub global run pana --help
 
       - name: Score a clean copy of the candidate
         shell: bash
