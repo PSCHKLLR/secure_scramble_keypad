@@ -2,7 +2,7 @@
 
 ## Current progress
 
-Keypad progress reviewed 19 December 2026 against `main` at `fa0878a`. Source review was cross-checked with the latest hosted CI job logs and recorded local build/verification evidence. Implementation checkmarks indicate that the planned code is present; they do not certify physical-device behavior. The original release acceptance criteria remain in force.
+Keypad progress reviewed 19 December 2026 against `main` at `8f1180a`. Source review was cross-checked with the latest hosted CI job logs and recorded local build/verification evidence. Implementation checkmarks indicate that the planned code is present; they do not certify physical-device behavior. The original release acceptance criteria remain in force.
 
 | Phase | Implementation | Verification / exit gate |
 |---|---|---|
@@ -10,11 +10,11 @@ Keypad progress reviewed 19 December 2026 against `main` at `fa0878a`. Source re
 | 2. Native security | Planned Android and iOS implementation present; teardown lifecycle alignment needs review | Partial. Android debug Kotlin compilation and manifest merging, iOS Simulator query and blur teardown tests, SwiftPM and CocoaPods debug builds/manifest packaging passed previously. No physical-device acceptance tests performed; the phase exit gate is **unmet**. |
 | 3. Dart controller and security logic | Complete | Passed. Latest recorded controller coverage is 111/111 lines and 56/56 branches at `b291251`; package tests pass at `067f8e0`. |
 | 4. Headless keypad UI | Complete | Passed at `b291251`, including privacy callback regression checks and bare WidgetsApp suite; package tests pass at `067f8e0`. Physical haptics remain unverified. |
-| 5. Example, CI, and release | In progress; Lessons 21–26 complete; Lesson 27.1 compatibility test implemented | Latest verified CI passed on Flutter 3.47.9 and 3.50.0 at `fa0878a`. Changelog, exclusions, MIT license and development metadata verified. Minimum SDK smoke test awaits hosted run; native builds, warnings, scoring and final release acceptance remain open. |
+| 5. Example, CI, and release | In progress; Lessons 21–26 and 27.1 complete | At `8f1180a`, Flutter 3.27.0/Dart 3.6.0 consumer smoke test and full Flutter 3.47.9/3.50.0 CI passed. Changelog, exclusions, MIT license and development metadata verified. Native SDK integration, extended minimum-SDK coverage, warnings, scoring and final release acceptance remain open. |
 
 ### Latest verification — 19 December 2026
 
-[Flutter CI run 10](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50425321979) for `fa0878a` completed successfully. Both SDK jobs reported:
+[Flutter CI run 11](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50425810798) for `8f1180a` completed successfully. Both SDK jobs reported:
 
 | Check | Flutter 3.47.9 | Flutter 3.50.0 |
 |---|---|---|
@@ -30,12 +30,12 @@ Latest recorded local coverage (Lesson 25): 379/396 lines (95.7%) and 159/186 br
 ### Remaining work before release
 
 - **Lesson 26 — release packaging (complete):** Changelog verification passed at `7f52616` (26.1). `.pubignore` excludes internal project files and duplicate hosted demo GIFs at `4b4521a` (26.2), MIT license added at `e8bb1a8` (26.3), and native development metadata aligned at `fa0878a` (26.4). Hosted CI run 9 verified the archive dropped from about 1 MB to 78 KB, retaining the library, Android/iOS files including the privacy manifest, tests, example and license. Run 10 passed both SDKs and zero-warning publish dry runs with the aligned metadata. Final public release version remains undecided.
-- **Lesson 27 — compatibility:** (27.1) Run a separate Flutter 3.27.0/Dart 3.6.0 minimum SDK consumer smoke test that resolves the plugin as a dependency, renders the headless keypad and completes a reshuffled PIN entry. This avoids the newer root lint dependency and Material UI example dependencies. Workflow implemented; hosted verification pending. (27.2) Investigate and correct any incompatible APIs or dependency requirements. (27.3) Check Android/iOS native build integration. (27.4) Document evidence-backed floors and limitations. Retain the 3.47.9/3.50.0 full-suite jobs; native builds on 3.50.0 and the floor remain unverified.
+- **Lesson 27 — compatibility:** (27.1) Run a separate Flutter 3.27.0/Dart 3.6.0 minimum SDK consumer smoke test that resolves the plugin as a dependency, renders the headless keypad and completes a reshuffled PIN entry. This avoids the newer root lint dependency and Material UI example dependencies. [Minimum SDK CI run 1](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50425810763) passed at `8f1180a`. Logs confirmed Flutter 3.27.0/Dart 3.6.0, dependency resolution and one successful public-API widget test (all ten digits, leading-zero PIN submission across per-tap reshuffles, cleared entry and unlocked state). This is a consumer smoke test, not the full package suite or native integration. (27.2) No incompatibility was found by the smoke test; review broader minimum-SDK coverage and address any findings. (27.3) Check Android/iOS native build integration. (27.4) Document evidence-backed floors and limitations. Retain the 3.47.9/3.50.0 full-suite jobs; native builds on 3.50.0 and the floor remain unverified.
 - **Native follow-up:** Resolve or document Android Gradle/Kotlin/manifest warnings and the CocoaPods Runner Profile configuration warning. Reconcile the iOS observer cleanup specification with the implementation; lifecycle notifications are registered for the plugin lifetime, whereas scene trait registration is tied to the stream and blur removal to protection count. Review duplicate detach cleanup and test the relevant transitions before closing native acceptance.
 - **Physical-device gate:** Android screenshot blocking, existing host flag preservation, Activity rotation/reattachment and recording transitions; iOS app-switcher blur, capture/mirroring transitions, legacy and current capture paths, cancellation and resubscription. These were skipped by the maintainer and remain unverified; simulator and fake-platform tests are not equivalent.
 - **Release verification:** Run package quality scoring, repeat the final clean-candidate CI and publish dry run, confirm the intended version (currently `0.0.1`, plan target `1.0.0`), and obtain a release decision on the unmet Phase 2 gate. The original 18 December target has passed.
 
-**Current lesson:** Lesson 27.1 — run the isolated minimum-SDK consumer workflow. Next: address findings in Lesson 27.2; the public release version remains with the maintainer.
+**Next recommended lesson:** Lesson 27.2 — review the scope of the passing minimum-SDK consumer smoke test and any remaining Dart API coverage; then 27.3 native integration. The public release version remains with the maintainer.
 
 **Lesson 26.1 — December 19, 2026:** `CHANGELOG.md` now documents the initial feature set, platform behavior and known limitations. The local isolated dry run was attempted but the SDK cache was not writable and offline dependency resolution for the example was incomplete. Verification was deferred to hosted CI. Hosted [CI run 5](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50422760755) passed formatting, analysis, package tests and example tests on both SDKs but the publish validator rejected the `Unreleased` heading because it omitted `0.0.1`. The heading now matches the current development version and explicitly identifies it as unreleased. The package version is unchanged, and the actual public release version still needs a decision. The corrected changelog passed [Flutter CI run 6](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50423033827) at `7f52616`: both SDKs formatted 23 files with no changes, reported clean analysis, passed 186 package and 23 example tests, uploaded LCOV, and included `CHANGELOG.md` in a zero-warning publish dry run. Lesson 26.1 is complete. No package was published.
 
@@ -521,10 +521,11 @@ secure_scramble_keypad/
 - [x] Complete `LICENSE` with the selected MIT license (`e8bb1a8`).
 - [x] Review development-version package archive and exclude development-only files (`4b4521a`, verified by CI run 9).
 - [x] Replace placeholder native metadata and align development versions to `0.0.1` (`fa0878a`); Ruby syntax and hosted CI passed.
-- [x] Implement the separate minimum Flutter 3.27.0 consumer smoke-test workflow (Lesson 27.1; hosted verification pending).
-- [ ] Verify consumer smoke test on Flutter 3.27.0 / Dart 3.6.0 and investigate findings.
+- [x] Implement the separate minimum Flutter 3.27.0 consumer smoke-test workflow (Lesson 27.1).
+- [x] Verify consumer smoke test on Flutter 3.27.0 / Dart 3.6.0 in hosted CI (`8f1180a`).
+- [ ] Review broader minimum-SDK API coverage and verify native host integration; the smoke test alone does not establish full platform compatibility.
 - [ ] Align all metadata with the final chosen release version.
 - [ ] Verify package quality targeting a 160/160 `pana` score.
-- [ ] Verify zero warnings across the declared Flutter 3.27 / Dart 3.6 floor and Flutter 3.50+ (`material_ui` host compatibility); only the current CI SDKs are verified.
+- [ ] Verify zero warnings across the declared Flutter 3.27 / Dart 3.6 floor and Flutter 3.50+ (`material_ui` host compatibility); the minimum SDK consumer smoke test passed, but the full suite, warning-free builds and native integration at the floor remain unverified.
 - [ ] Close or explicitly revisit the native acceptance gate before release; repeat green CI and a zero-warning publish dry run on the final release candidate.
 - **Exit Gate: PARTIAL.** Latest CI is green and both current SDKs pass `dart pub publish --dry-run` with zero warnings. Development packaging and licensing are complete; final release version, compatibility, scoring and native acceptance remain open; not yet ready for v1.0.0 release.

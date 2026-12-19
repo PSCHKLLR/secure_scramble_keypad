@@ -3,7 +3,7 @@
 - **Last updated:** December 19, 2026 (Malaysia time)
 - **Current implementation phase:** Phase 5 — Example app, CI/CD and release
 - **Current lesson:** Lesson 27 — SDK compatibility
-- **Current sub-lesson:** 27.1 — Minimum SDK consumer workflow implemented; hosted verification pending.
+- **Current sub-lesson:** 27.1 — Minimum SDK consumer test implemented and verified; ready for 27.2 compatibility review.
 
 Initialized from local `main` at `2ed9382`, its working-tree diff, and the [implementation plan](IMPLEMENTATION_PLAN.md). Lesson 11 was the initial checkpoint. The observer implementation is present in the checkout, and Lesson 11 source review and the idle diagnostic check are recorded below. Physical-device verification was skipped.
 
@@ -65,7 +65,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 26.2 — Package exclusions | `4b4521a`: `.pubignore` preserves existing ignore rules and excludes four internal docs and hosted demo recordings. CI run 8 was cancelled by a later push; [CI run 9](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50424814735) included the change and confirmed the 78 KB archive (previously about 1 MB), with all required library/native files, tests and examples retained and zero warnings. |
 | Lesson 26.3 — Licensing | `e8bb1a8`: added the selected MIT license, verified in CI run 9 on both SDKs. |
 | Lesson 26.4 — Package metadata | `fa0878a`: synchronized Android and iOS development metadata at `0.0.1`, replaced placeholder podspec metadata, and specified MIT and an author name without email. Ruby syntax verification and [CI run 10](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50425321979) passed; both SDKs passed 186 package tests, 23 example tests, and a zero-warning 78 KB publish dry run. Lesson 26 complete. |
-| Lesson 27.1 — Minimum SDK consumer test | December 19: Added independent `.github/workflows/minimum_flutter_sdk.yml` using Flutter 3.27.0/Dart 3.6.0 and a minimal temporary host. It verifies public API rendering and PIN submission without Material UI or native capture/haptics. YAML and shell syntax checks passed; hosted SDK-floor execution pending. Native build compatibility remains separate. |
+| Lesson 27.1 — Minimum SDK consumer test | December 19: Added independent `.github/workflows/minimum_flutter_sdk.yml` using Flutter 3.27.0/Dart 3.6.0 and a minimal temporary host. It verifies public API rendering and PIN submission without Material UI or native capture/haptics. YAML and shell syntax checks passed. [Minimum SDK CI run 1](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50425810763) at `8f1180a` verified Flutter 3.27.0 / Dart 3.6.0, dependency resolution and the consumer widget test: all ten digits rendered, the reshuffled sequence submitted `0123`, and the controller reset and unlocked. The existing [Flutter CI run 11](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50425810798) also passed both full test suites and zero-warning publish dry runs. Lesson 27.1 complete. Full SDK-floor package suite and native builds remain unverified. |
 
 ## Current and pending lessons
 
@@ -74,7 +74,7 @@ Initialized from local `main` at `2ed9382`, its working-tree diff, and the [impl
 | Lesson 8 — Android recording observer lifecycle | Callback ownership and stale callback guards are implemented in `60b381e` and recorded as source-reviewed. Runtime verification remains open. |
 | Lesson 9 — Android recording stream subscription | Implemented in `fde5693` and corrected in `26e7eea`. The plan records source review of the one-shot query and initial state. Runtime verification remains open. |
 | Lesson 11 — iOS scene capture observation | `7faa72b` and `12598aa` add the observer and stream lifecycle integration. `2ed9382` changes the example's CocoaPods integration. The Swift fixes for scene selection, registration, and cleanup are committed in `47393e6`. The plan records a passing debug simulator build and eight passing package tests on December 13. The working-tree Swift changes were source-reviewed and passed Swift 5 type-checking for an arm64 iOS 15.0 device target. Physical-device verification was skipped. |
-| Phase 5 — Example app, CI/CD, and release | In progress. Lessons 21–25 complete, including hosted CI for `067f8e0`. Lessons 26.1–26.4 complete through `fa0878a`. Lesson 27.1 minimum-SDK workflow implemented; SDK verification and final release checks remain open. |
+| Phase 5 — Example app, CI/CD, and release | In progress. Lessons 21–25 complete, including hosted CI for `067f8e0`. Lessons 26.1–26.4 complete through `fa0878a`. Lesson 27.1 minimum-SDK consumer smoke test verified at `8f1180a`. Broader/native SDK verification and final release checks remain open. |
 
 The December 13 diagnostic clip shows the example running in an iPhone 17 Pro Max window labeled iOS 26.5. The log shows `Query: false`, an initial `Stream: false`, `Stopped listening`, and a fresh `Stream: false` after resubscribing. This verifies the idle app-level flow. Active recording transitions and native observer removal remain unverified.
 
@@ -91,7 +91,7 @@ On December 13, 2026, the maintainer chose to skip all physical-device testing o
 
 ## Next recommended lesson
 
-Verify the Lesson 27.1 hosted minimum-SDK consumer smoke test. Lesson 27.2 addresses any findings; Lesson 27.3 covers native SDK integration and Lesson 27.4 records verified compatibility. The maintainer still needs to choose the public release version. Revisit installation instructions when a hosted release becomes available.
+Lesson 27.1 consumer smoke test passed. Lesson 27.2 reviews broader minimum-SDK Dart API coverage and addresses any findings; Lesson 27.3 covers native SDK integration and Lesson 27.4 records verified compatibility. The maintainer still needs to choose the public release version. Revisit installation instructions when a hosted release becomes available.
 
 Use `/Users/ridwan/flutter/bin/flutter` for Flutter 3.47.9 in this checkout. Flutter 3.50.0 passed the workflow commands, including example widget tests, in a separate clean copy. Native builds on that SDK and the Flutter 3.27 floor remain unverified.
 
