@@ -3,7 +3,7 @@
 A Flutter PIN keypad with randomized digits, configurable input clearing
 and native screen privacy controls on Android and iOS.
 
-> **1.0.0 — first stable API version.** Stable versioning does not certify
+> **1.0.1 — keypad input and capture fixes.** Stable versioning does not certify
 > the native privacy controls or imply a security audit. Physical-device
 > verification is incomplete (especially on iOS). Do not rely on the native
 > privacy controls for production security until verified on your target devices.
@@ -60,11 +60,11 @@ passed all five builds. These checks establish build and package compatibility,
 not runtime security behavior on physical devices or compatibility of the
 newer development and example dependencies with the minimum Flutter SDK.
 
-Install the stable version from [pub.dev](https://pub.dev/packages/secure_scramble_keypad) once it is available:
+For the held-tap and capture fixes, check that [pub.dev](https://pub.dev/packages/secure_scramble_keypad) lists 1.0.1 or later, then add the following dependency. You can also use the local checkout below.
 
 ```yaml
 dependencies:
-  secure_scramble_keypad: ^1.0.0
+  secure_scramble_keypad: ^1.0.1
 ```
 
 Run `flutter pub get` and rebuild the app. Alternatively, to use a local checkout, place `secure_scramble_keypad/` beside your Flutter
