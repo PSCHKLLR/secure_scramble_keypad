@@ -35,11 +35,11 @@ jobs:
       matrix:
         include:
           - flutter: '3.27.0'
-            os: ubuntu-latest
+            os: ubuntu-24.04
             platform: android
             integration: Android
           - flutter: '3.50.0'
-            os: ubuntu-latest
+            os: ubuntu-24.04
             platform: android
             integration: Android
           - flutter: '3.27.0'
@@ -83,7 +83,17 @@ jobs:
             export JAVA_HOME="$JAVA_HOME_17_X64"
             "$JAVA_HOME/bin/java" -version
             echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
-            sdkmanager "platforms;android-36"
+            android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            test -d "$android_sdk"
+            echo "ANDROID_HOME=$android_sdk" >> "$GITHUB_ENV"
+            if [[ ! -f "$android_sdk/platforms/android-36/android.jar" ]]; then
+              sdkmanager="$(command -v sdkmanager || true)"
+              if [[ -z "$sdkmanager" ]]; then
+                sdkmanager="$(find "$android_sdk/cmdline-tools" -path "*/bin/sdkmanager" -type f | sort -V | tail -n 1)"
+              fi
+              test -x "$sdkmanager"
+              "$sdkmanager" --sdk_root="$android_sdk" "platforms;android-36"
+            fi
           else
             xcodebuild -version
             xcodebuild -showsdks
