@@ -1,0 +1,137 @@
+name: Native example builds
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'example/**'
+      - 'android/**'
+      - 'ios/**'
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/native_example.yml'
+  pull_request:
+    paths:
+      - 'example/**'
+      - 'android/**'
+      - 'ios/**'
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/native_example.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Flutter ${{ matrix.flutter }} / ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flutter: '3.47.9'
+            platform: Android
+            os: ubuntu-24.04
+          - flutter: '3.50.0'
+            platform: Android
+            os: ubuntu-24.04
+          - flutter: '3.47.9'
+            platform: iOS CocoaPods
+            os: macos-latest
+          - flutter: '3.50.0'
+            platform: iOS CocoaPods
+            os: macos-latest
+    env:
+      PLATFORM: ${{ matrix.platform }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ matrix.flutter }}
+
+      - name: Verify native tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter --version
+          if [[ "$PLATFORM" == Android ]]; then
+            test -d "${JAVA_HOME_17_X64:?GitHub runner must provide JDK 17}"
+            flutter config --jdk-dir "$JAVA_HOME_17_X64"
+            echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+            "$JAVA_HOME_17_X64/bin/java" -version
+            android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            test -d "$android_sdk/platforms"
+            echo "ANDROID_HOME=$android_sdk" >> "$GITHUB_ENV"
+          else
+            xcodebuild -version
+            pod --version
+            flutter config --no-enable-swift-package-manager
+          fi
+
+      - name: Resolve the actual example app
+        working-directory: example
+        run: flutter pub get
+
+      - name: Build native example and capture diagnostics
+        working-directory: example
+        shell: bash
+        env:
+          GRADLE_OPTS: '-Dorg.gradle.warning.mode=all'
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/native-example-build.log"
+          status=0
+          if [[ "$PLATFORM" == Android ]]; then
+            flutter build apk --debug --target-platform android-arm64 --no-pub --verbose > "$log" 2>&1 || status=$?
+          else
+            flutter build ios --simulator --debug --no-codesign --no-pub --verbose > "$log" 2>&1 || status=$?
+          fi
+
+          # Preserve the full verbose build log and surface diagnostics in CI.
+          grep -Eai 'warning:|warning\]|deprecated|unnecessary safe call|CocoaPods did not set|^w:|^e:|error:|FAILURE:|Built build/' "$log" | tail -n 150 || true
+          tail -n 40 "$log"
+          if (( status != 0 )); then
+            exit "$status"
+          fi
+
+          if [[ "$PLATFORM" == Android ]]; then
+            test -s build/app/outputs/flutter-apk/app-debug.apk
+            grep -q 'SecureScrambleKeypadPlugin' android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+          else
+            test -d build/ios/iphonesimulator/Runner.app
+            grep -q 'SecureScrambleKeypadPlugin' ios/Runner/GeneratedPluginRegistrant.m
+            grep -q 'secure_scramble_keypad' ios/Podfile.lock
+          fi
+
+      - name: Inspect iOS Profile configuration without a device build
+        if: matrix.platform == 'iOS CocoaPods'
+        working-directory: example/ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Profile mode is not supported by the simulator. Inspect the real
+          # device SDK's settings without compiling, signing or running an app.
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Profile \
+            -sdk iphoneos -showBuildSettings > "$RUNNER_TEMP/native-example-profile.log" 2>&1
+          grep -E ' (CONFIGURATION|PODS_ROOT|FLUTTER_ROOT|OTHER_LDFLAGS) = ' "$RUNNER_TEMP/native-example-profile.log"
+
+      - name: Retain native build diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-example-${{ matrix.flutter }}-${{ matrix.platform }}
+          path: ${{ runner.temp }}/native-example-*.log
+          if-no-files-found: ignore
+          retention-days: 14
