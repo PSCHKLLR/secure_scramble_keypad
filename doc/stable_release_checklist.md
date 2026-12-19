@@ -1,6 +1,6 @@
 # v1.0.0 stable release checklist
 
-**Status: maintainer-approved first stable API release, candidate checks and upload pending.** On December 19, 2026 the maintainer explicitly elected to release `1.0.0` with the unverified hardware scope disclosed. The hardware security acceptance criteria below remain unmet; stable API versioning is not security certification or production verification. No hardware check is marked passed solely because the package is stable.
+**Status: maintainer-approved first stable API release, candidate checks passed; authenticated upload pending.** On December 19, 2026 the maintainer explicitly elected to release `1.0.0` with the unverified hardware scope disclosed. The hardware security acceptance criteria below remain unmet; stable API versioning is not security certification or production verification. No hardware check is marked passed solely because the package is stable.
 
 ## 1. Current verified evidence
 
@@ -9,7 +9,7 @@
 - [x] Maintainer-reported normal Android example tests on A16 API 36.
 - [x] [Physical API 36 direct native fixture](verification/android_api36_2026-12-19.md): 22 assertions and 10 sampled screenshots passed, host flag and reference counting, genuine Activity recreation with manually dispatched plugin callbacks and permission-omitted idle path.
 - [x] Documentation-updated beta `e18edc9`: both regular CI jobs and pana passed.
-- [ ] Re-run package checks for subsequent documentation/test-tool changes.
+- [x] Final `1.0.0` candidate automated verification: All 13 hosted candidate jobs passed at `9b1fe01`: [Flutter CI](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50458857344), [minimum SDK](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50458857338), [package quality](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50458857327) (160/160), [native consumer builds](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50458857365) and [native example builds/lifecycle tests](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50458857399). Local dry run passed (87 KB compressed, zero warnings). The authenticated upload was attempted but Dart could not refresh credentials in the restricted workspace; pub.dev still returned only `0.1.0-beta.1`. Maintainer's authenticated terminal upload and public version confirmation remain pending.
 - [x] Confirmed `0.1.0-beta.1` live via the pub.dev package API on December 19, 2026.
 
 ## 2. Outstanding physical security acceptance and compatibility follow-up
@@ -36,4 +36,4 @@ Follow [physical-device verification checklist](physical_device_verification.md)
 5. Maintainer approved stable API publication; keep version unpublished until the final automated checks pass. Publish from clean root checkout using the maintainer's own authenticated pub.dev account, then verify the live package, release tag/release notes and public installation example. Never store credentials in the repository.
 6. Announce the release with verified platform scope, link to security limitations, and monitor feedback. Do not label beta or Simulator evidence as physical device certification.
 
-The version and documentation have been aligned to `1.0.0`. Final automated checks, publication, tag/release notes and external physical verification are tracked separately.
+The exact candidate at `9b1fe01` has passed final automated checks. Publication is blocked by the sandbox-protected credential file; the maintainer can upload from that checkout using `flutter pub publish`. Confirm the registry before tagging or creating release notes. Hardware follow-up remains separate.
