@@ -1,0 +1,40 @@
+---
+title: Platform support and privacy limitations
+description: Native screen privacy capabilities, verification scope and remaining gaps.
+---
+
+## Screen privacy
+
+**Unreleased documentation:** describes the reviewed 1.0.0 candidate; stable API versioning does not establish security certification or production readiness.
+
+Platform protection is enabled by default. During initial native setup and capture query the grid is hidden; failed setup, queries or interrupted capture streams can keep it hidden. An active reported capture clears the partial PIN, locks input and replaces the keypad with a shield. Surrounding content is the host application's responsibility.
+
+| Capability | Android | iOS |
+| --- | --- | --- |
+| Native window protection | Requests reference-counted FLAG_SECURE, preserving a pre-existing host flag | App-switcher blur when the app resigns active |
+| Recording detection | Android 15/API 35+ with DETECT_SCREEN_RECORDING permission | Active recording or mirroring detection |
+| Screenshots | FLAG_SECURE requests exclusion from screenshots and non-secure displays | Cannot block screenshots |
+| Older OS behavior | API 24–34 lacks the recording callback; a false query is not proof capture is absent | iOS 15–16 uses the legacy capture path |
+
+Unsupported platforms do not provide native protection or capture monitoring. Capture detection is reactive; frames may be visible before the signal reaches the app. An external camera or an observer who sees both the layout and taps is outside these mechanisms.
+
+## Verification scope
+
+| Compatibility check | Verified scope |
+| --- | --- |
+| Flutter 3.27.0 / Dart 3.6.0 | Isolated consumer tests, Android build with upgraded toolchain, iOS CocoaPods Simulator build |
+| Flutter 3.50.0 | Android build and iOS CocoaPods and SwiftPM Simulator builds |
+| iOS Simulator | Four lifecycle tests including engine-release blur removal, reference counting and idle capture stream behavior |
+| Physical Galaxy A16 5G, Android 16/API 36 | Maintainer-reported normal demo behavior; direct native fixture checks for host flag preservation, reference counting, Activity recreation with manual plugin callbacks, and permission-omitted protection |
+
+Evidence: [minimum SDK checks](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50426337259), [native consumer builds](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50428864000), [simulator lifecycle checks](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50454021112).
+
+Full Android Flutter embedding lifecycle, live capture transitions, API 24–34 hardware behavior, and physical iOS screenshot/blur/capture behavior remain unverified. Do not rely on native privacy controls for production security until the relevant behavior is verified on target devices.
+
+## PIN handling
+
+The controller overwrites its mutable digit buffer on clear, submission and disposal. It cannot erase the immutable string delivered to the completion callback, or copies made by the host. The app owns authentication, retries, authorization and safe handling of completed PINs.
+
+Generic accessibility labels mask digit semantics by default, so screen readers cannot distinguish the digits by those labels. Disabling masking exposes default digit labels; custom controls must supply appropriate semantics. Evaluate accessibility and privacy trade-offs for your app.
+
+See [installation](installation.md) for native setup and [example](examples.md) for host responsibilities.
