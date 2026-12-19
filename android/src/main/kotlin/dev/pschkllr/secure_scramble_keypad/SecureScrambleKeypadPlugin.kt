@@ -133,7 +133,7 @@ class SecureScrambleKeypadPlugin :
         } else {
             isScreenRecorded = false
         }
-        events?.success(currentActivity != null && isScreenRecorded)
+        events.success(currentActivity != null && isScreenRecorded)
     }
 
     override fun onCancel(arguments: Any?) {
