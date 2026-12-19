@@ -419,6 +419,10 @@ uses a fixed demo PIN solely to illustrate navigation and retry behavior.
 ## Verification status
 
 Automated tests cover PIN entry, simulated capture events and both example
-flows. The iOS Simulator test checks that the native capture query returns a
-Boolean. **Physical-device verification is pending** for Android window
-protection, iOS app switcher blur and recording transitions on both platforms.
+flows. Four [iOS Simulator lifecycle tests](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50454021112)
+passed, covering plugin publication, engine-release blur removal, reference-counted
+protection and re-enabling, and idle capture queries plus stream cancellation and
+resubscription. **Physical-device verification is pending** for Android window
+protection, iOS app-switcher blur and live recording transitions on both platforms.
+Do not rely on the native privacy controls for production security until you
+have verified the relevant behavior on your target devices.
