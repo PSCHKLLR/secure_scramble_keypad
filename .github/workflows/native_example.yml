@@ -101,7 +101,7 @@ jobs:
 
           # Preserve the full verbose build log and surface diagnostics in CI.
           grep -Eai 'warning:|warning\]|deprecated|unnecessary safe call|CocoaPods did not set|^w:|^e:|error:|FAILURE:|Built build/' "$log" | tail -n 150 || true
-          grep -Eai 'CocoaPods did not set the base configuration|UNNECESSARY_SAFE_CALL|unnecessary safe call|setting the namespace via the package attribute' "$log" || true
+          grep -Ea -i -B 3 -A 2 'CocoaPods did not set the base configuration|UNNECESSARY_SAFE_CALL|unnecessary safe call|setting the namespace via the package attribute' "$log" || true
           tail -n 40 "$log"
           if (( status != 0 )); then
             exit "$status"
@@ -114,7 +114,22 @@ jobs:
             test -x "$aapt"
             "$aapt" dump permissions build/app/outputs/flutter-apk/app-debug.apk | tee "$RUNNER_TEMP/native-example-permissions.log"
             grep -q 'android.permission.DETECT_SCREEN_RECORDING' "$RUNNER_TEMP/native-example-permissions.log"
-            if grep -Eqi 'UNNECESSARY_SAFE_CALL|unnecessary safe call|setting the namespace via the package attribute' "$log"; then
+            # Dependencies (including Flutter's integration_test) may still
+            # declare a legacy package attribute. Validate our own manifests.
+            python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          for root in (Path("../android/src"), Path("android/app/src")):
+              manifests = sorted(root.rglob("AndroidManifest.xml"))
+              if not manifests:
+                  raise SystemExit(f"No Android manifests under {root}")
+              for manifest in manifests:
+                  if "package" in ET.parse(manifest).getroot().attrib:
+                      raise SystemExit(f"Unexpected package attribute: {manifest}")
+                  print(f"Manifest namespace check passed: {manifest}")
+          PY
+            if grep -Eqi 'UNNECESSARY_SAFE_CALL|unnecessary safe call' "$log"; then
               echo "Unexpected Android source warning"
               exit 1
             fi
