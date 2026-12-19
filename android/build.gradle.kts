@@ -1,5 +1,5 @@
 group = "dev.pschkllr.secure_scramble_keypad"
-version = "0.0.1"
+version = "0.1.0-beta.1"
 
 // The consuming Android app supplies AGP and Kotlin on its build classpath.
 // Keeping one toolchain avoids incompatible AGP classes in the library DSL.

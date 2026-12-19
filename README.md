@@ -3,6 +3,11 @@
 A Flutter PIN keypad with randomized digits, configurable input clearing
 and native screen privacy controls on Android and iOS.
 
+> **Beta — `0.1.0-beta.1`.** This prerelease is for evaluation and feedback.
+> Automated tests and Simulator builds pass, but physical-device screen privacy
+> verification is incomplete. Do not rely on the native privacy controls for
+> production security until verified on your target devices.
+
 [Install](#installation) · [Platform setup](#platform-requirements-and-integration) · [Basic usage](#basic-usage) · [Controller](#controller-and-lifecycle) · [Builders](#customization-and-builders) · [Security model](#security-model)
 
 ## Demos
@@ -55,7 +60,14 @@ passed all five builds. These checks establish build and package compatibility,
 not runtime security behavior on physical devices or compatibility of the
 newer development and example dependencies with the minimum Flutter SDK.
 
-To use a local checkout, place `secure_scramble_keypad/` beside your Flutter
+For the public beta, once `0.1.0-beta.1` appears on [pub.dev](https://pub.dev/packages/secure_scramble_keypad), pin the prerelease explicitly:
+
+```yaml
+dependencies:
+  secure_scramble_keypad: 0.1.0-beta.1
+```
+
+Run `flutter pub get` and rebuild the app. Alternatively, to use a local checkout, place `secure_scramble_keypad/` beside your Flutter
 app directory. Add the following entry under `dependencies` in your app's
 `pubspec.yaml`, keeping your existing Flutter SDK dependency.
 
@@ -426,3 +438,5 @@ resubscription. **Physical-device verification is pending** for Android window
 protection, iOS app-switcher blur and live recording transitions on both platforms.
 Do not rely on the native privacy controls for production security until you
 have verified the relevant behavior on your target devices.
+See the [physical-device verification checklist](doc/physical_device_verification.md)
+for reproducible test cases and evidence requirements.

@@ -1,0 +1,108 @@
+# Physical-device verification
+
+Target: reproducible evidence for the native security acceptance gate. A green build, a simulated Dart event, or a Simulator test is not physical-device evidence. Run with dummy data only; the example uses demo PIN `123456` and sends no payments.
+
+## Setup
+
+1. Check out the exact candidate commit and record `git rev-parse HEAD`, Flutter version, device model, OS/build, API level (Android), and app build mode.
+2. Use a dedicated Android test phone (Galaxy A16 5G is suitable). Enable Developer options and USB debugging, connect by USB, and accept the trust prompt. Check:
+   ```sh
+   adb devices
+   adb shell getprop ro.build.version.release
+   adb shell getprop ro.build.version.sdk
+   flutter devices
+   ```
+3. From the repository, run the bundled demo. Repeat security-critical cases in a release build on the same hardware.
+   ```sh
+   cd example
+   flutter pub get
+   flutter run -d <device-id>
+   # For the release-mode pass:
+   flutter run --release -d <device-id>
+   ```
+4. For Android, capture sanitized lifecycle logs with `adb logcat -s SecureScrambleKeypad`. For iOS, connect a physical iPhone to Xcode, enable Developer Mode if needed, select your own signing team for Runner, trust the device, and use `flutter devices` and the same run commands with the iPhone ID. Do not change the committed signing settings for a personal device. Device or signing unavailable: mark **Blocked**, not passed.
+
+Test the PIN login and transaction approval examples separately. To test recording state without a secure window, open **Capture diagnostics**; it provides **Start listening**, **Query capture**, and **Stop listening** without enabling window protection. Check the Android API level first: the screen recording visibility callback is only supported on API 35+.
+
+## Android physical device
+
+| ID | Scenario / steps | Expected result |
+|---|---|---|
+| A01 | On unprotected demo home, take a screenshot. Open PIN login, enter two dummy digits, try a hardware screenshot. Repeat with approval sheet. | Home screenshot works; protected window is blocked or the captured image contains no protected pixels. |
+| A02 | Start an OS screen recording that includes the app; navigate from home into PIN login and approval sheet, then out. Review the saved clip. Repeat with recording started while the keypad is mounted, if supported. | Protected window content is not visible in the recording; unprotected home can be recorded. Record any transition leakage. |
+| A03 | On API 35+, open Capture diagnostics, Query capture and Start listening while idle. Start a real OS MediaProjection recording that includes the diagnostics screen, return to the app, query, then stop recording and query again. Repeat with recording already active before Start listening. | Initial query/stream reflect visibility (normally false when idle); true while the app is visible in the recording; false after stopping. No duplicate consecutive events without state changes. |
+| A04 | On API 35+, Stop listening, start/stop recording, then Start listening again while a recording is active. Query before and after. | No stream events after cancellation; a new subscription emits current visibility. Query independently returns current visibility. No crash or stale events. |
+| A05 | With recording active open the protected keypad. Try entering digits when the platform reports capture. Stop recording. | If the OS reports visible capture, the shield replaces keys, partial PIN clears and input locks until capture ends. A secure window may be invisible to the recording, so false visibility does not by itself imply failure or prove the shield; separately inspect the recorded pixels and diagnostics. |
+| A06 | Enter a partial PIN, press Home, reopen from Recents; repeat for approval. | Default background policy clears partial PIN. Keypad is usable with a fresh entry. |
+| A07 | Close the PIN screen and approval sheet; take a screenshot of home, then reopen the keypad and try again. Repeat several times. | Protection is released after the last protected keypad is disposed, and reapplied on reopening. No stuck secure flag, crash or residual PIN. |
+| A08 | Test the host's existing `FLAG_SECURE` using the temporary fixture below. | Host flag remains set before mounting and after disposing the plugin; screenshots still blocked on home. |
+| A09 | Exercise actual Activity config-change detach/reattach using the temporary fixture below; rotate while protected, test screenshot and open/close the keypad. Also exercise destruction/recreation (e.g. Don't keep activities on the test phone). | Protection and callbacks reattach correctly, no stale Activity callbacks, no crash, no unexpected screenshot exposure; confirm lifecycle callbacks occurred, not just UI rotation. |
+| A10 | On an API 24–34 physical device, repeat A01/A02/A07. On an API 35+ test fixture with recording permission intentionally removed, repeat A01/A07 and query. | Window protection remains functional; no recording callbacks are promised below API 35 or with permission removed. Query safely returns false. |
+| A11 | Temporary reference-count fixture: enable native protection twice, disable once, then disable again. Verify each stage with a screenshot; repeat with the host flag present. | Remains protected after first disable; clears after final disable only when host did not own protection. |
+
+**Recording note:** not all Samsung models expose a built-in recorder. If the test device cannot start a legitimate MediaProjection recording that includes this app, mark A02–A05 as Blocked and use a suitable test device/recorder later. ADB screenrecord alone is not a substitute for verifying the API 35 recording-visibility callback. Never use real banking screens or PINs.
+
+### Temporary Android fixtures (not release changes)
+
+For A08, on a disposable local test branch only, modify `example/android/app/src/main/kotlin/dev/pschkllr/secure_scramble_keypad_example/MainActivity.kt` so the host owns the secure flag before mounting any keypad:
+
+```kotlin
+import android.os.Bundle
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterActivity
+
+class MainActivity : FlutterActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+}
+```
+
+Keep the existing package declaration. Confirm the flag using a screenshot on the demo home page **before** mounting, then **after** disposing the keypad. Revert the fixture afterward; do not ship it as default behavior.
+
+For A09, the normal Flutter example manifest consumes orientation changes via `android:configChanges`. To verify actual configuration-change detachment, temporarily remove orientation and screen-size entries from the example Activity's configChanges (in the disposable branch); add debug-only lifecycle logging at the plugin's `onDetachedFromActivityForConfigChanges`, `onReattachedToActivityForConfigChanges`, `onDetachedFromActivity` and `onAttachedToActivity`. Do not log PINs. Rotate or otherwise force the relevant lifecycle event and confirm the callbacks occurred. If the engine is recreated instead, record that separately. Restore the manifest and logging afterward. Turn off Don't keep activities after testing.
+
+For A10, use a temporary manifest overlay removing the plugin's permission only in the test build. For A11, create test-only buttons that call `SecureScrambleKeypadPlatform.instance.enableScreenProtection()` and `disableScreenProtection()` separately; await each call, then take the screenshot. Ensure every successful enable is balanced with a disable, and revert the fixture. If no fixture is used, these cases remain pending.
+
+## iOS physical device
+
+An iOS Simulator pass is not a substitute for these tests. Use a borrowed or dedicated physical iPhone; if you only have Android hardware, mark these cases Blocked until a physical iOS device is available.
+
+| ID | Scenario / steps | Expected result |
+|---|---|---|
+| I01 | Open PIN login, enter two demo digits, open the real app switcher. Repeat with approval sheet. | Preview obscures protected window contents (including nearby transaction details), with no readable PIN keypad or sensitive content. Repeat several times. |
+| I02 | Return to the app; close/reopen keypad and switch apps again. | Blur removed on activation, no stuck overlay, partial PIN cleared after background, and subsequent protection works. |
+| I03 | In Capture diagnostics on a real iPhone, query/start listening idle, then start Control Center screen recording, return to app, query, stop, return and query. Repeat by starting recording before subscribing. | Query and stream reflect the real capture state; initial and transition events match the OS. |
+| I04 | Start recording or supported mirroring before opening the protected keypad. Try the keypad, stop capture, return; repeat by starting capture after entering partial PIN. | When active capture is detected the keypad shields, partial PIN clears, input locks, and entry works again after capture ends. Record any delay or exposed frames (reactive detection cannot guarantee zero exposure). |
+| I05 | Stop diagnostics subscription, toggle recording/mirroring, then resubscribe while active. | No new events after cancellation; fresh initial state on resubscription; no stale callbacks. |
+| I06 | Take a normal screenshot while using the keypad, using only dummy data. | iOS screenshots are not blocked by the plugin. Document this expected limitation; never claim screenshot prevention. |
+| I07 | Repeat I01–I05 on both an iOS 15–16 device (legacy path) and iOS 17+ device (scene-trait path). | Behavior matches the relevant API path. If one OS range cannot be tested, mark that range Blocked. |
+
+## Evidence and acceptance
+
+- Record each device/OS, exact commit, build mode, date, result (Pass / Fail / Blocked / Not run), and a short observation with sanitized log snippets or photos/video of the dedicated demo. For a blocked screenshot, describe the OS response; a black image can also be evidence if no demo content is visible.
+- Record whether screen recording was started via system UI, which app/window was included, and whether the test involved a protected window or the unprotected diagnostics screen.
+- If a result fails or shows data exposure, open a reproducible repository issue with dummy data only. Do not attach real secrets. For security-sensitive findings, report privately to the maintainer rather than posting exploit details publicly.
+- Do not mark the physical-device gate complete until every required case and OS path is passed or an explicit, documented support-scope decision has been made. Preview release status and the existing Simulator/build evidence do not waive that gate.
+
+| Test ID | Device / OS / API | Build mode | Result | Observation / sanitized evidence |
+|---|---|---|---|---|
+| A01 | | | Not run | |
+| A02 | | | Not run | |
+| A03 | | | Not run | |
+| A04 | | | Not run | |
+| A05 | | | Not run | |
+| A06 | | | Not run | |
+| A07 | | | Not run | |
+| A08 | | | Not run | |
+| A09 | | | Not run | |
+| A10 | | | Not run | |
+| A11 | | | Not run | |
+| I01 | | | Not run | |
+| I02 | | | Not run | |
+| I03 | | | Not run | |
+| I04 | | | Not run | |
+| I05 | | | Not run | |
+| I06 | | | Not run | |
+| I07 | | | Not run | |

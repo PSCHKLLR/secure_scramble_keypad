@@ -1,6 +1,6 @@
-## 0.0.1
+## 0.1.0-beta.1
 
-> Unreleased development version; the initial public release version has not been chosen.
+> Initial public prerelease candidate for evaluation and feedback. Physical-device security verification remains incomplete; do not rely on its native privacy controls for production security until verified on your target devices.
 
 ### Added
 
