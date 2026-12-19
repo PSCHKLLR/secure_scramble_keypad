@@ -25,6 +25,12 @@ plugins {
     id("com.android.library")
 }
 
+// AGP 8 hosts need the Kotlin Gradle plugin; AGP 9 has built-in Kotlin.
+val agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.substringBefore('.').toInt()
+if (agpMajor < 9) {
+    apply(plugin = "org.jetbrains.kotlin.android")
+}
+
 android {
     namespace = "dev.pschkllr.secure_scramble_keypad"
 
@@ -65,10 +71,10 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-    }
+// Task-level compiler options are available on both Kotlin 1.8 and 2.x.
+// Match the Java bytecode target without requiring the newer project DSL.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
 }
 
 dependencies {
