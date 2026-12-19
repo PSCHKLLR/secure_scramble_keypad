@@ -1,6 +1,6 @@
 name: secure_scramble_keypad
 description: "A secure, randomized PIN keypad plugin for Flutter with native screen-privacy protection."
-version: 0.1.0-beta.1
+version: 1.0.0
 repository: https://github.com/PSCHKLLR/secure_scramble_keypad
 issue_tracker: https://github.com/PSCHKLLR/secure_scramble_keypad/issues
 documentation: https://pschkllr.github.io/docs/secure_scramble_keypad/

@@ -1,3 +1,13 @@
+## 1.0.0
+
+First stable public API version of the keypad. The implementation and public API are unchanged from `0.1.0-beta.1`; the Dart, Android and CocoaPods package versions and example dependency metadata are aligned.
+
+- Includes the configurable randomized PIN controller, headless widgets, lifecycle clearing, customization, and Android/iOS native privacy integrations introduced in the beta.
+- Documents physical Android API 36 fixture results and provides reproducible verification instructions.
+- Retains the declared Flutter/Dart and native build compatibility ranges from the beta.
+
+**Security verification scope:** Stable versioning is not a security certification. Full Android embedding lifecycle, live recording, older Android hardware, and physical iOS capture and blur verification remain incomplete. iOS screenshots cannot be blocked, capture detection is reactive, and authentication/completed PIN handling is the host application's responsibility. Verify native privacy behavior on the target devices before production reliance.
+
 ## 0.1.0-beta.1
 
 > Initial public prerelease candidate for evaluation and feedback. Physical-device security verification remains incomplete; do not rely on its native privacy controls for production security until verified on your target devices.
