@@ -2,15 +2,40 @@
 
 ## Current progress
 
-Keypad progress reviewed 19 December 2026 against local `main` at `e076c68` and the Lesson 25 analyzer settings. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 19 December 2026 against `main` at `067f8e0`. Source review was cross-checked with the latest hosted CI job logs and recorded local build/verification evidence. Implementation checkmarks indicate that the planned code is present; they do not certify physical-device behavior. The original release acceptance criteria remain in force.
 
-| Phase | Status |
-|---|---|
-| 1. Scaffold and platform interface | Complete at `cd07fa6`. Project-wide analysis and the package suite passed. No Material or Cupertino imports were found under `lib/`. |
-| 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with the plugin and example deployment targets aligned at iOS 15.0. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
-| 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
-| 4. Headless keypad UI | Complete at `b291251`. All privacy clear regressions and the Phase 4 exit checks passed. |
-| 5. Example, CI, and release | In progress. Lesson 21 completed at `4fbe221`. Both example flows and the iOS Simulator build metadata passed. The Lesson 22.1 threat model passed review at `614c81a`. Lesson 22.2 passed at `af24651`. Lesson 22.3 passed at `529e5ed`. Lesson 22.4 passed at `06af10f`. Lesson 22.5 passed at `966465a`. Lesson 22.6 passed at `7f3809b`. Lesson 23 passed hosted CI at `c7c3ad3`. Lesson 24 passed hosted CI at `e076c68`. Lesson 25 passed locally on both SDKs. Packaging, compatibility and release verification remain open. |
+| Phase | Implementation | Verification / exit gate |
+|---|---|---|
+| 1. Scaffold and platform interface | Complete | Passed at `cd07fa6`; analysis, channel tests and headless imports verified. |
+| 2. Native security | Planned Android and iOS implementation present; teardown lifecycle alignment needs review | Partial. Android debug Kotlin compilation and manifest merging, iOS Simulator query and blur teardown tests, SwiftPM and CocoaPods debug builds/manifest packaging passed previously. No physical-device acceptance tests performed; the phase exit gate is **unmet**. |
+| 3. Dart controller and security logic | Complete | Passed. Latest recorded controller coverage is 111/111 lines and 56/56 branches at `b291251`; package tests pass at `067f8e0`. |
+| 4. Headless keypad UI | Complete | Passed at `b291251`, including privacy callback regression checks and bare WidgetsApp suite; package tests pass at `067f8e0`. Physical haptics remain unverified. |
+| 5. Example, CI, and release | In progress; Lessons 21–25 complete | Latest hosted CI passed on Flutter 3.47.9 and 3.50.0 at `067f8e0`. License, changelog, archive review, SDK floor, native warnings and final release acceptance remain open. |
+
+### Latest verification — 19 December 2026
+
+[Flutter CI run 3](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50417529519) for `067f8e0` completed successfully. Both SDK jobs reported:
+
+| Check | Flutter 3.47.9 | Flutter 3.50.0 |
+|---|---|---|
+| Format (23 Dart files) | Passed, 0 changed | Passed, 0 changed |
+| Analysis | No issues found | No issues found |
+| Package tests | 186 passed | 186 passed |
+| Example widget tests | 23 passed | 23 passed |
+| LCOV upload | Passed | Passed |
+| Publish dry run | 0 warnings | 0 warnings |
+
+Latest recorded local coverage (Lesson 25): 379/396 lines (95.7%) and 159/186 branches (85.5%) for the package. This review verified CI logs rather than rerunning local or native suites. CI does not build native targets or verify device security.
+
+### Remaining work before release
+
+- **Lesson 26 — release packaging:** Replace the placeholder `CHANGELOG.md`; choose and add the actual license to `LICENSE`; review the pub package archive and exclude development-only mentoring/progress documents as appropriate. Align release versions and replace placeholder CocoaPods homepage/author metadata without using a private email.
+- **Compatibility:** Test the declared Flutter 3.27 / Dart 3.6 floor (including dependency resolution for `flutter_lints`), retain the 3.47.9/3.50.0 checks, and verify the intended host-app integration. Native builds on 3.50.0 remain unverified.
+- **Native follow-up:** Resolve or document Android Gradle/Kotlin/manifest warnings and the CocoaPods Runner Profile configuration warning. Reconcile the iOS observer cleanup specification with the implementation; lifecycle notifications are registered for the plugin lifetime, whereas scene trait registration is tied to the stream and blur removal to protection count. Review duplicate detach cleanup and test the relevant transitions before closing native acceptance.
+- **Physical-device gate:** Android screenshot blocking, existing host flag preservation, Activity rotation/reattachment and recording transitions; iOS app-switcher blur, capture/mirroring transitions, legacy and current capture paths, cancellation and resubscription. These were skipped by the maintainer and remain unverified; simulator and fake-platform tests are not equivalent.
+- **Release verification:** Run package quality scoring, repeat the final clean-candidate CI and publish dry run, confirm the intended version (currently `0.0.1`, plan target `1.0.0`), and obtain a release decision on the unmet Phase 2 gate. The original 18 December target has passed.
+
+**Next recommended lesson:** Lesson 26 — changelog and package contents. The license choice remains with the maintainer.
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -206,7 +231,9 @@ Lesson 24 passed review on December 19 at `e076c68`. [Flutter CI run 2](https://
 
 Lesson 25 was implemented locally on December 19. The package and example share Flutter lints, strict casts, strict inference, strict raw types and checks for dynamic calls, unresolved documentation references and unawaited futures. The package also requires public API documentation. The unpublished example app inherits the shared configuration with only that documentation rule disabled. Neither the Dart files nor the workflow changed.
 
-On Flutter 3.47.9 in the checkout and 3.50.0 in a temporary copy, formatting, project analysis, separate example analysis, 186 package tests and 23 example tests passed. Each SDK recorded 379/396 lines and 159/186 branches. The checkout also passed targeted analysis, 76 controller tests, 96 widget tests and the shuffled example suite (seed 25). In isolated samples, both SDKs reported exactly seven expected diagnostics in the library and six in the example. Hosted CI for Lesson 25 awaits a commit.
+On Flutter 3.47.9 in the checkout and 3.50.0 in a temporary copy, formatting, project analysis, separate example analysis, 186 package tests and 23 example tests passed. Each SDK recorded 379/396 lines and 159/186 branches. The checkout also passed targeted analysis, 76 controller tests, 96 widget tests and the shuffled example suite (seed 25). In isolated samples, both SDKs reported exactly seven expected diagnostics in the library and six in the example. Hosted CI for Lesson 25 was pending at the time of this local check.
+
+Lesson 25 passed review on December 19 at `067f8e0`. [Flutter CI run 3](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50417529519) passed every step on Flutter 3.47.9 and 3.50.0. Job logs confirm 23 Dart files formatted with no changes, clean analysis, 186 package tests, 23 example tests, successful LCOV uploads and zero publish dry-run warnings on each SDK. The strict analysis configuration is committed; Lesson 25 is complete. No physical-device checks, native builds or Flutter 3.27 checks were performed by this CI run.
 
 ---
 
@@ -430,19 +457,28 @@ secure_scramble_keypad/
 - [x] Implement `SecureScrambleKeypadPlatform` and `MethodChannelSecureScrambleKeypad` covering `MethodChannel('secure_scramble_keypad/methods')`, `EventChannel('secure_scramble_keypad/events')`, and graceful `MissingPluginException` fallbacks.
 - [x] Re-export `SecureScrambleKeypadPlatform` from `lib/secure_scramble_keypad.dart`.
 - [x] Write `test/method_channel_test.dart` using `TestDefaultBinaryMessengerBinding`.
-- **Exit Gate:** Channel tests pass; `flutter analyze` is clean; zero `material.dart` / `cupertino.dart` imports exist in `lib/`.
+- **Exit Gate: PASSED.** Channel tests pass; `flutter analyze` is clean; zero `material.dart` / `cupertino.dart` imports exist in `lib/`.
 
 ### Phase 2: Native Security Implementations (Days 3–5)
-- [ ] **Android (`SecureScrambleKeypadPlugin.kt`):**
-  - [ ] Implement `FlutterPlugin`, `ActivityAware`, `MethodCallHandler`, and `EventChannel.StreamHandler`.
-  - [ ] Implement reference-counted `enableScreenProtection` / `disableScreenProtection` with `wasSecureBeforePlugin` preservation on the UI thread.
-  - [ ] Handle `onReattachedToActivityForConfigChanges` and clean teardown on `onDetachedFromActivity`.
-  - [ ] Wire Android 15+ (API 35+) `WindowManager.addScreenRecordingCallback` into the `EventChannel`.
-- [ ] **iOS (`SecureScrambleKeypadPlugin.swift`):**
-  - [ ] Implement reference-counted `UIVisualEffectView` blur overlay hooked into `willResignActive` / `didBecomeActive` via `connectedScenes`.
-  - [ ] Implement `isScreenCaptured` and `EventChannel` streaming using `sceneCaptureState` (iOS 17+) with `UIScreen.capturedDidChangeNotification` fallback (iOS 15–16).
-  - [ ] Verify clean builds under both SwiftPM and CocoaPods.
-- **Exit Gate:** Verified on physical Android & iOS devices (screenshots blocked on Android; app-switcher blurred and recording events stream reliably on iOS; host `FLAG_SECURE` preserved).
+- [x] **Android (`SecureScrambleKeypadPlugin.kt`) — implementation present:**
+  - [x] Implement `FlutterPlugin`, `ActivityAware`, `MethodCallHandler`, and `EventChannel.StreamHandler`.
+  - [x] Implement reference-counted `enableScreenProtection` / `disableScreenProtection` with `wasSecureBeforePlugin` preservation on the default main-thread channel.
+  - [x] Handle `onReattachedToActivityForConfigChanges` and teardown on `onDetachedFromActivity`.
+  - [x] Wire Android 15+ (API 35+) `WindowManager.addScreenRecordingCallback` into the `EventChannel`.
+  - [x] Declare `DETECT_SCREEN_RECORDING` permission and provide the one-shot query, initial stream state, callback removal and stale-event guards.
+- [x] **iOS (`SecureScrambleKeypadPlugin.swift`) — implementation present:**
+  - [x] Implement reference-counted `UIVisualEffectView` blur overlay hooked into `willResignActive` / `didBecomeActive` via `connectedScenes`.
+  - [x] Implement `isScreenCaptured` and `EventChannel` streaming using `sceneCaptureState` (iOS 17+) with `UIScreen.capturedDidChangeNotification` fallback (iOS 15–16).
+  - [x] Publish the plugin instance for engine detach and remove the retained blur on detach (Simulator regression test passed at `8131325`).
+  - [x] Verify successful debug Simulator builds under both SwiftPM and CocoaPods and package the privacy manifest (recorded at `4537fe2` and `5830312`).
+- **Verification / follow-up (not complete):**
+  - [x] Android debug Kotlin compilation and merged-manifest verification.
+  - [x] iOS Simulator native query and idle subscription flow.
+  - [ ] Verify clean (warning-free) native builds; Android warnings and CocoaPods Profile configuration remain open.
+  - [ ] Reconcile iOS observer lifetime/cleanup with the architectural acceptance criteria; review duplicate detach cleanup.
+  - [ ] Verify Android physical-device screenshots/recordings, host `FLAG_SECURE` preservation, Activity detach/reattach and Android 15+ recording stream/query/cancellation.
+  - [ ] Verify iOS physical-device app-switcher blur, active recording/mirroring, legacy and scene capture paths, cancellation and resubscription.
+- **Exit Gate: UNMET.** Required: verification on physical Android & iOS devices (screenshots blocked on Android; app-switcher blurred and recording events stream reliably on iOS; host `FLAG_SECURE` preserved). All physical-device testing was skipped. Implementation and successful debug builds alone do not close this gate.
 
 ### Phase 3: Core Dart Controller & Security Logic (Days 6–7)
 - [x] Implement `SecureShuffler` using `Random.secure()` with distribution sanity tests.
@@ -451,7 +487,7 @@ secure_scramble_keypad/
   - [x] Mutable `List<int>` PIN buffer with explicit zero-fill on `clear()` and `dispose()`.
   - [x] Strict lock and length guards preventing double-submission and post-dispose mutations.
 - [x] Write `test/shuffler_test.dart` and `test/controller_test.dart`.
-- **Exit Gate:** 100% unit test coverage on controller state transitions, buffer zeroing, locking, and shuffle integrity.
+- **Exit Gate: PASSED.** 100% unit test coverage on controller state transitions, buffer zeroing, locking, and shuffle integrity. Latest recorded controller coverage: 111/111 lines and 56/56 branches.
 
 ### Phase 4: Headless UI Layer (`widgets.dart` Only) (Days 8–10)
 - [x] Build `DefaultKeyButton` with explicit `TextDecoration.none` typography, configurable `enableVisualTapFeedback` (default `false`), and `maskSemantics` (default `true`).
@@ -468,7 +504,7 @@ secure_scramble_keypad/
   - [x] Expose `leftActionBuilder`.
   - [x] Expose `enableHaptics`.
 - [x] Write `test/widget_test.dart` mounted inside a bare `WidgetsApp` (no `MaterialApp`) covering rendering, scrambling after tap, locked state, lifecycle policies (`onBackground` vs. `onInactive`), screen-capture shield toggling, and custom builders.
-- **Exit Gate:** All widget tests pass inside bare `WidgetsApp`; static check confirms zero Material/Cupertino imports in `lib/`.
+- **Exit Gate: PASSED.** All widget tests pass inside bare `WidgetsApp`; static check confirms zero Material/Cupertino imports in `lib/`.
 
 ### Phase 5: Example App, CI/CD & `pub.dev` Polish (Days 11–14)
 - [x] Build `example/` demonstrating a banking transaction approval modal sheet and a full-screen PIN login screen.
@@ -476,6 +512,10 @@ secure_scramble_keypad/
 - [x] Configure `.github/workflows/ci.yml` (`dart format --set-exit-if-changed`, `flutter analyze`, `flutter test --coverage`, `dart pub publish --dry-run`).
 - [x] Complete Dartdoc comments on all public APIs and validate generated links.
 - [x] Configure strict analysis for the package and example and verify the rules on both CI SDKs.
-- [ ] Complete `LICENSE` and `CHANGELOG.md` and verify package quality targeting a 160/160 `pana` score.
-- [ ] Verify zero warnings across both Flutter 3.27+ and Flutter 3.50+ (`material_ui`).
-- **Exit Gate:** CI green, `dart pub publish --dry-run` passes with zero warnings, ready for v1.0.0 release.
+- [x] Verify the Lesson 25 commit in hosted CI on Flutter 3.47.9 and 3.50.0 (format, analysis, 186 package tests, 23 example tests, LCOV upload and zero-warning publish dry run).
+- [ ] Complete `LICENSE` (maintainer must choose a license) and `CHANGELOG.md`.
+- [ ] Review release package archive, remove development-only files as appropriate, and align release metadata.
+- [ ] Verify package quality targeting a 160/160 `pana` score.
+- [ ] Verify zero warnings across the declared Flutter 3.27 / Dart 3.6 floor and Flutter 3.50+ (`material_ui` host compatibility); only the current CI SDKs are verified.
+- [ ] Close or explicitly revisit the native acceptance gate before release; repeat green CI and a zero-warning publish dry run on the final release candidate.
+- **Exit Gate: PARTIAL.** Latest CI is green and both current SDKs pass `dart pub publish --dry-run` with zero warnings. Licensing, packaging, compatibility, scoring and native acceptance are not yet complete; not yet ready for v1.0.0 release.
