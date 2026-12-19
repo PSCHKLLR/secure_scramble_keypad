@@ -434,8 +434,10 @@ Automated tests cover PIN entry, simulated capture events and both example
 flows. Four [iOS Simulator lifecycle tests](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50454021112)
 passed, covering plugin publication, engine-release blur removal, reference-counted
 protection and re-enabling, and idle capture queries plus stream cancellation and
-resubscription. **Physical-device verification is pending** for Android window
-protection, iOS app-switcher blur and live recording transitions on both platforms.
+resubscription. Normal example behavior was reported successful by the maintainer
+on a physical Galaxy A16 5G (Android 16 / API 36). **Physical-device verification
+is incomplete:** Android native host/lifecycle/reference-count fixtures, older
+OS and permission variants, and iOS hardware capture/blur remain unverified.
 Do not rely on the native privacy controls for production security until you
 have verified the relevant behavior on your target devices.
 See the [physical-device verification checklist](doc/physical_device_verification.md)

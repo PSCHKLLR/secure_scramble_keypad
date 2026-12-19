@@ -81,6 +81,12 @@ An iOS Simulator pass is not a substitute for these tests. Use a borrowed or ded
 
 ## Evidence and acceptance
 
+### Maintainer report — 2026-12-19
+
+On December 19, 2026 the maintainer reported that normal Android physical-device example testing worked as expected on a Samsung Galaxy A16 5G (SM-A166P), Android 16 / API 36. Read-only ADB device properties corroborated the model and OS/API, and the local checkout was `7681071` (same package sources as `f9a3835`). The maintainer confirmed only normal example tests were performed; per-case logs, exact tested build mode, recording-positive shield transition, and native fixture cases were not independently verified. Record A01–A07 as a maintainer-reported normal-example group result, not a certification of each condition. A08 host `FLAG_SECURE` preservation, A09 actual Activity config-change detach/reattach, A10 older Android and permission-removed paths, A11 reference counting, and all iOS physical cases remain open. The stable physical-device acceptance gate is unmet.
+
+The group report below does not establish separate per-case pass evidence, build mode, or recordings; record those in a later detailed test session.
+
 - Record each device/OS, exact commit, build mode, date, result (Pass / Fail / Blocked / Not run), and a short observation with sanitized log snippets or photos/video of the dedicated demo. For a blocked screenshot, describe the OS response; a black image can also be evidence if no demo content is visible.
 - Record whether screen recording was started via system UI, which app/window was included, and whether the test involved a protected window or the unprotected diagnostics screen.
 - If a result fails or shows data exposure, open a reproducible repository issue with dummy data only. Do not attach real secrets. For security-sensitive findings, report privately to the maintainer rather than posting exploit details publicly.
@@ -88,13 +94,13 @@ An iOS Simulator pass is not a substitute for these tests. Use a borrowed or ded
 
 | Test ID | Device / OS / API | Build mode | Result | Observation / sanitized evidence |
 |---|---|---|---|---|
-| A01 | | | Not run | |
-| A02 | | | Not run | |
-| A03 | | | Not run | |
-| A04 | | | Not run | |
-| A05 | | | Not run | |
-| A06 | | | Not run | |
-| A07 | | | Not run | |
+| A01 | Galaxy A16 5G / Android 16 / API 36 | Not confirmed | Group reported successful | Normal-example group only; no separate case evidence recorded. |
+| A02 | Galaxy A16 5G / Android 16 / API 36 | Not confirmed | Group reported successful | Normal-example group only; no separate case evidence recorded. |
+| A03 | Galaxy A16 5G / Android 16 / API 36 | Not confirmed | Group reported successful | Normal-example group only; no separate case evidence recorded. |
+| A04 | Galaxy A16 5G / Android 16 / API 36 | Not confirmed | Group reported successful | Normal-example group only; no separate case evidence recorded. |
+| A05 | Galaxy A16 5G / Android 16 / API 36 | Not confirmed | Group reported successful | Normal-example group only; no separate case evidence recorded; capture-positive branch not isolated. |
+| A06 | Galaxy A16 5G / Android 16 / API 36 | Not confirmed | Group reported successful | Normal-example group only; no separate case evidence recorded. |
+| A07 | Galaxy A16 5G / Android 16 / API 36 | Not confirmed | Group reported successful | Normal-example group only; no separate case evidence recorded. |
 | A08 | | | Not run | |
 | A09 | | | Not run | |
 | A10 | | | Not run | |

@@ -25,5 +25,5 @@
 
 - iOS screenshots cannot be blocked by this plugin.
 - Capture detection is reactive; frames may be visible before the capture signal arrives.
-- Physical-device verification of window protection, blur and live capture behavior remains pending.
+- The maintainer reported successful normal Android example testing on Galaxy A16 5G (Android 16 / API 36). Separate Android native fixtures and older OS/permission paths, plus physical iOS blur and capture checks remain outstanding.
 - Completed PIN strings and authentication remain the responsibility of the consuming application.
