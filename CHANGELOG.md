@@ -1,4 +1,6 @@
-## Unreleased
+## 0.0.1
+
+> Unreleased development version; the initial public release version has not been chosen.
 
 ### Added
 
