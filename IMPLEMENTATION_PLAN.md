@@ -2,7 +2,7 @@
 
 ## Current progress
 
-Keypad progress reviewed 19 December 2026 against local `main` at `c7c3ad3` and the Lesson 24 documentation changes. The checklists farther down retain the original acceptance criteria.
+Keypad progress reviewed 19 December 2026 against local `main` at `e076c68` and the Lesson 25 analyzer settings. The checklists farther down retain the original acceptance criteria.
 
 | Phase | Status |
 |---|---|
@@ -10,7 +10,7 @@ Keypad progress reviewed 19 December 2026 against local `main` at `c7c3ad3` and 
 | 2. Native security | In progress. Android Lesson 7 Activity attachment and cleanup are implemented. Lesson 8 recording observer lifecycle is open. iOS blur, capture queries, and scene trait observation are implemented, with the plugin and example deployment targets aligned at iOS 15.0. Android debug Kotlin compilation and the iOS example simulator build passed. All physical-device checks were skipped. The Phase 2 exit gate remains unmet. |
 | 3. Dart controller and security logic | At `2f78051`, controller coverage reached 106/106 lines and 54/54 branches. |
 | 4. Headless keypad UI | Complete at `b291251`. All privacy clear regressions and the Phase 4 exit checks passed. |
-| 5. Example, CI, and release | In progress. Lesson 21 completed at `4fbe221`. Both example flows and the iOS Simulator build metadata passed. The Lesson 22.1 threat model passed review at `614c81a`. Lesson 22.2 passed at `af24651`. Lesson 22.3 passed at `529e5ed`. Lesson 22.4 passed at `06af10f`. Lesson 22.5 passed at `966465a`. Lesson 22.6 passed at `7f3809b`. Lesson 23 passed hosted CI at `c7c3ad3`. Lesson 24 passed locally. Strict analysis settings, compatibility and release verification remain open. |
+| 5. Example, CI, and release | In progress. Lesson 21 completed at `4fbe221`. Both example flows and the iOS Simulator build metadata passed. The Lesson 22.1 threat model passed review at `614c81a`. Lesson 22.2 passed at `af24651`. Lesson 22.3 passed at `529e5ed`. Lesson 22.4 passed at `06af10f`. Lesson 22.5 passed at `966465a`. Lesson 22.6 passed at `7f3809b`. Lesson 23 passed hosted CI at `c7c3ad3`. Lesson 24 passed hosted CI at `e076c68`. Lesson 25 passed locally on both SDKs. Packaging, compatibility and release verification remain open. |
 
 Android Lesson 8 callback ownership is committed in `60b381e` and checked by source review. Registration stores the callback before adding it, removal invalidates it before removing it, and queued events must match both the current Activity and callback. Runtime verification remains open.
 
@@ -200,7 +200,13 @@ Lesson 23 passed review on December 18–19 at `c7c3ad3`. [Flutter CI run 1](htt
 
 Lesson 24 documented the public API locally on December 19. The comments explain controller ownership, completion and cleanup, lock and capture behavior, lifecycle policy, builders and accessibility. The generated README page now uses GitHub links for seven source files and both demo images. All nine returned HTTP 200. `dart doc --validate-links` produced one public library, zero warnings and zero errors. All 54 index entries have descriptions. An isolated audit with `public_member_api_docs` and `comment_references` passed. The library diff contains only documentation and blank lines. No application or test files changed.
 
-The checkout on Flutter 3.47.9 passed formatting, project and targeted analysis, 76 controller tests, 96 widget tests, all 186 package tests and all 23 example tests in normal and shuffled order (seed 24). A temporary copy with Flutter 3.50.0 passed formatting, analysis and both full suites. Both SDKs recorded 379/396 lines and 159/186 branches. The checkout publish dry run reported one warning for the uncommitted changes. Temporary copies of the same files passed with zero warnings on both SDKs. Hosted CI for Lesson 24 awaits a commit. The Flutter 3.27 floor and physical-device checks remain open.
+The checkout on Flutter 3.47.9 passed formatting, project and targeted analysis, 76 controller tests, 96 widget tests, all 186 package tests and all 23 example tests in normal and shuffled order (seed 24). A temporary copy with Flutter 3.50.0 passed formatting, analysis and both full suites. Both SDKs recorded 379/396 lines and 159/186 branches. The checkout publish dry run reported one warning for the uncommitted changes. Temporary copies of the same files passed with zero warnings on both SDKs. The Flutter 3.27 floor and physical-device checks remain open.
+
+Lesson 24 passed review on December 19 at `e076c68`. [Flutter CI run 2](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50416755810) passed every step on Flutter 3.47.9 and 3.50.0. Each coverage artifact identified the reviewed commit. The checkout passed actionlint, formatting, analysis, the controller and widget suites, 186 package tests and 23 example tests in normal and shuffled order (seed 24). Dartdoc verified 54 descriptions and targets with zero warnings and errors. All seven section links, seven source links and both GIFs passed. The clean checkout publish dry run reported zero warnings. Android debug compilation and manifest merging, SwiftPM and CocoaPods manifest inspection, the iOS 26.5 Simulator capture query and the built privacy manifest comparison passed.
+
+Lesson 25 was implemented locally on December 19. The package and example share Flutter lints, strict casts, strict inference, strict raw types and checks for dynamic calls, unresolved documentation references and unawaited futures. The package also requires public API documentation. The unpublished example app inherits the shared configuration with only that documentation rule disabled. Neither the Dart files nor the workflow changed.
+
+On Flutter 3.47.9 in the checkout and 3.50.0 in a temporary copy, formatting, project analysis, separate example analysis, 186 package tests and 23 example tests passed. Each SDK recorded 379/396 lines and 159/186 branches. The checkout also passed targeted analysis, 76 controller tests, 96 widget tests and the shuffled example suite (seed 25). In isolated samples, both SDKs reported exactly seven expected diagnostics in the library and six in the example. Hosted CI for Lesson 25 awaits a commit.
 
 ---
 
@@ -469,6 +475,7 @@ secure_scramble_keypad/
 - [x] Document the Android vs. iOS threat model clearly in `README.md` alongside high-FPS GIFs/recordings.
 - [x] Configure `.github/workflows/ci.yml` (`dart format --set-exit-if-changed`, `flutter analyze`, `flutter test --coverage`, `dart pub publish --dry-run`).
 - [x] Complete Dartdoc comments on all public APIs and validate generated links.
-- [ ] Complete strict `analysis_options.yaml`, `LICENSE`, and `CHANGELOG.md` targeting a 160/160 `pana` score.
+- [x] Configure strict analysis for the package and example and verify the rules on both CI SDKs.
+- [ ] Complete `LICENSE` and `CHANGELOG.md` and verify package quality targeting a 160/160 `pana` score.
 - [ ] Verify zero warnings across both Flutter 3.27+ and Flutter 3.50+ (`material_ui`).
 - **Exit Gate:** CI green, `dart pub publish --dry-run` passes with zero warnings, ready for v1.0.0 release.
