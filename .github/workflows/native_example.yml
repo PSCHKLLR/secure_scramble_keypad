@@ -45,11 +45,11 @@ jobs:
             os: ubuntu-24.04
           - flutter: '3.47.9'
             platform: iOS CocoaPods
-            os: macos-latest
+            os: macos-26-intel
           - flutter: '3.50.0'
             integration: true
             platform: iOS CocoaPods
-            os: macos-latest
+            os: macos-26-intel
     env:
       PLATFORM: ${{ matrix.platform }}
 
