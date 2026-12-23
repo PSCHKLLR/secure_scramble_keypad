@@ -45,11 +45,11 @@ jobs:
             os: ubuntu-24.04
           - flutter: '3.47.9'
             platform: iOS CocoaPods
-            os: macos-26-intel
+            os: macos-latest
           - flutter: '3.50.0'
             integration: true
             platform: iOS CocoaPods
-            os: macos-26-intel
+            os: macos-latest
     env:
       PLATFORM: ${{ matrix.platform }}
 
@@ -189,7 +189,7 @@ jobs:
 
       - name: Boot iPhone Simulator
         if: matrix.platform == 'iOS CocoaPods' && matrix.integration
-        timeout-minutes: 5
+        timeout-minutes: 12
         shell: bash
         run: |
           set -euo pipefail
