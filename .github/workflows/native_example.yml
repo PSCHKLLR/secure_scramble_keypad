@@ -29,9 +29,9 @@ concurrency:
 
 jobs:
   build:
-    name: Flutter ${{ matrix.flutter }} / ${{ matrix.platform }}
+    name: Flutter ${{ matrix.flutter }} / ${{ matrix.platform }}${{ matrix.integration && ' / plugin_integration_test.dart' || '' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -40,12 +40,14 @@ jobs:
             platform: Android
             os: ubuntu-24.04
           - flutter: '3.50.0'
+            integration: true
             platform: Android
             os: ubuntu-24.04
           - flutter: '3.47.9'
             platform: iOS CocoaPods
             os: macos-latest
           - flutter: '3.50.0'
+            integration: true
             platform: iOS CocoaPods
             os: macos-latest
     env:
@@ -160,9 +162,34 @@ jobs:
           grep -q ' FLUTTER_ROOT = ' "$RUNNER_TEMP/native-example-profile.log"
           grep -E ' (CONFIGURATION|PODS_ROOT|FLUTTER_ROOT|OTHER_LDFLAGS) = ' "$RUNNER_TEMP/native-example-profile.log"
 
-      - name: Run native lifecycle tests on iOS Simulator
-        if: matrix.platform == 'iOS CocoaPods' && matrix.flutter == '3.50.0'
-        working-directory: example/ios
+      - name: Boot Android API 35 emulator
+        if: matrix.platform == 'Android' && matrix.integration
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/keypad-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chown "$USER" /dev/kvm
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager 'platform-tools' 'emulator' "$image"
+          avdmanager create avd --name keypad --device pixel --package "$image" <<< no
+          device=emulator-5554
+          echo "INTEGRATION_DEVICE=$device" >> "$GITHUB_ENV"
+          adb start-server
+          emulator -avd keypad -port 5554 -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/native-example-emulator.log" 2>&1 &
+          pid=$!
+          until [[ "$(adb -s "$device" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+            kill -0 "$pid" || { tail -n 100 "$RUNNER_TEMP/native-example-emulator.log"; exit 1; }
+            sleep 2
+          done
+          adb -s "$device" shell input keyevent 82
+
+      - name: Boot iPhone Simulator
+        if: matrix.platform == 'iOS CocoaPods' && matrix.integration
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
@@ -188,9 +215,18 @@ jobs:
               raise SystemExit("No available iPhone Simulator")
           PY
           )"
-          xcrun simctl bootstatus "$udid" -b
+          echo "INTEGRATION_DEVICE=$udid" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$udid" -b 2>&1 | tee "$RUNNER_TEMP/native-example-boot.log"
+
+      - name: Run native lifecycle tests on iOS Simulator
+        if: matrix.platform == 'iOS CocoaPods' && matrix.integration
+        working-directory: example/ios
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
           xcodebuild test -workspace Runner.xcworkspace -scheme Runner -configuration Debug \
-            -destination "platform=iOS Simulator,id=$udid" -parallel-testing-enabled NO \
+            -destination "platform=iOS Simulator,id=$INTEGRATION_DEVICE" -parallel-testing-enabled NO \
             -only-testing:RunnerTests \
             -resultBundlePath "$RUNNER_TEMP/native-example-lifecycle.xcresult" \
             > "$RUNNER_TEMP/native-example-lifecycle.log" 2>&1 || {
@@ -199,7 +235,42 @@ jobs:
             }
           tail -n 100 "$RUNNER_TEMP/native-example-lifecycle.log"
 
-      - name: Retain native build diagnostics
+      - name: Run plugin_integration_test.dart on ${{ matrix.platform }}
+        if: matrix.integration
+        working-directory: example
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/native-example-results.log"
+          flutter test integration_test/plugin_integration_test.dart \
+            -d "${INTEGRATION_DEVICE:?Missing device ID}" --no-pub --reporter expanded \
+            --file-reporter "json:$report" 2>&1 | tee "$RUNNER_TEMP/native-example-integration.log"
+
+          # Loading the suite or skipping every test must not count as a pass.
+          python3 - "$report" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1]) as report:
+              for event in map(json.loads, report):
+                  if (event["type"] == "testDone" and event["result"] == "success"
+                          and not event["hidden"] and not event["skipped"]):
+                      break
+              else:
+                  raise SystemExit("No plugin integration test passed")
+          PY
+
+      - name: Collect Android diagnostics and stop emulator
+        if: always() && matrix.platform == 'Android' && matrix.integration && env.INTEGRATION_DEVICE
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 20 "$adb" -s "$INTEGRATION_DEVICE" logcat -d -t 1000 > "$RUNNER_TEMP/native-example-logcat.log" || true
+          timeout 10 "$adb" -s "$INTEGRATION_DEVICE" emu kill || true
+
+      - name: Retain native build and test diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
