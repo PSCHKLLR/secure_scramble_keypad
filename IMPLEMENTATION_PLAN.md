@@ -2,6 +2,9 @@
 
 ## Current progress
 
+- CI implementation (#15) runs `plugin_integration_test.dart` on an Android API 35 emulator and the iOS Simulator with Flutter 3.50.0. It exercises the native protection cycle, capture query and initial stream event.
+- Verification scope for #15 covers channel registration and responses. Live capture and app-switcher privacy still need the physical checks in #12 and #13.
+
 - Patch implementation (#7, #8) cancels stale digit and backspace gestures and defers monitoring opt-out during reported capture.
 - Local verification on Flutter 3.50.0 passed analysis, 204 package tests and 23 example tests. Capture transitions used a fake platform. The hardware checks below remain open.
 
