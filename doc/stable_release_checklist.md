@@ -1,24 +1,24 @@
 # v1.1.0 release checklist
 
-**Status (2026-12-26):** v1.1.0 planned, not published. Trunk's current package version is 1.0.1. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.
+**Status (2026-12-27):** v1.1.0 candidate prepared, not published; final candidate qualification pending. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.
 
 ## 1. Scope and issue completion
 
 - [x] Sync released main history into trunk ([#38](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/38), both Flutter SDK checks passed; no tree changes).
 - [x] Implementation merged into trunk: #9 accessible protection recovery, #10 explicit mobile protection status, #11 host-scoped iOS privacy (physical acceptance still open), #14 example capture diagnostics, #15 integration CI, #22 short-viewport scrolling and #23 optional contrasting key foreground.
 - [x] Implement #37 and reproduce red/green with the native regression model; physically retest the exact fix on API 37 ([PR #39 retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/39#issuecomment-8096574139)).
-- [x] #39 merged into trunk (`f623550`) and #37 closed. Physical retest passed on exact PR head `3c81b03`, verified as a trunk ancestor. The merge preceded completion of the 3.50.0 iOS integration job; keep that hosted gate pending until verified.
+- [x] #39 merged into trunk (`f623550`) and #37 closed. Physical retest passed on exact PR head `3c81b03`, verified as a trunk ancestor. The 3.50.0 iOS integration subsequently passed; all applicable #39 hosted checks passed.
 - [ ] Complete #12 after #37 merge and reverify affected Android paths on the exact final release candidate. Older API 24–34 physical testing is deferred for this release, not a reduction in SDK support; keep compatibility checks and disclose the hardware evidence limit.
-- [ ] Resolve #26 (canonical reproducible example lockfile and CI lock enforcement).
+- [x] #26 resolved and closed: [PR #41](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/41) merged (`a0f7506`), both SDK lanes, canonical enforcement/drift checks, quality and native examples passed.
 - [ ] Complete #11/#13 real iOS hardware qualification or record a **specific maintainer-approved release-scope exception** with unsupported/unverified scenarios disclosed. Physical iOS evidence is not supplied by Simulator.
-- [ ] Confirm release scope and defer #2, #4, #6, #16, #20, #24, #25, #27 to later work unless a new release blocker is established.
+- [x] Confirm release scope and defer #2, #4, #6, #16, #20, #24, #25, #27 to later work unless a new release blocker is established.
 
 ## 2. Prepare the release candidate
 
-- [ ] Add #22 and #23 to the Unreleased section (include #37 once merged; #14/#15 example/CI scope as appropriate); move the agreed notes to a 1.1.0 heading.
-- [ ] Align package `pubspec.yaml`, Android library version, podspec version and checksum, and example dependency metadata/lockfiles. Preserve the example app's independent version.
-- [ ] Review the public API, native matching/rebuild requirements and compatibility notes for `ScreenProtectionStatus`, `getScreenProtectionStatus()`, `protectionErrorBuilder`, `keyForegroundColor` and missing mobile registration behavior.
-- [ ] Update README/public integration docs with correct version, platform prerequisites, limits and supported scope. Verify all links and snippets.
+- [x] Prepare 1.1.0 changelog, including #22, #23, #37, #14/#15 and #26.
+- [x] Align package, Android, podspec and example lock metadata to 1.1.0; preserve the independent example version. Verify canonical lock resolution in candidate CI.
+- [x] Reviewed public API and matching native rebuild requirements for `ScreenProtectionStatus`, `getScreenProtectionStatus()`, `protectionErrorBuilder`, `keyForegroundColor` and explicit missing mobile registration errors.
+- [x] Update README/public integration docs for 1.1.0; preserve SDK floors and physical evidence limits. Hosted dependency instructions conditional on registry availability.
 - [ ] Freeze one candidate commit and verify release archive content, excluding test-only tooling and internal records; ensure no sensitive evidence or unintended generated files ship.
 
 ## 3. Candidate verification
@@ -27,7 +27,7 @@
 |---|---|---|
 | Flutter format, analyze, package/example suites | #39 local 229 package and 28 example tests; both hosted Flutter SDK jobs passed | Rerun both development SDKs on the final commit |
 | Minimum SDK / native compatibility | [#39 native SDK compatibility passed](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323269), including minimum SDK Android/CocoaPods and SwiftPM | Full supported minimum SDK consumer matrix, Android and iOS CocoaPods/SwiftPM |
-| Native example / integration tests | [#39 native examples](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323328): Android lanes and iOS 3.47.9 build passed; 3.50.0 iOS integration pending at merge verification | Both platform integration targets actually execute and pass; no failure or unexplained cancellation |
+| Native example / integration tests | [#39 native examples](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323328): all four jobs passed; both 3.50.0 platform integration targets executed and passed | Both platform integration targets actually execute and pass; no failure or unexplained cancellation |
 | Android A01–A11 | API 37 initial and follow-up results in #12, plus #39 physical permission-omitted retest: 35 native assertions, 10 sampled screenshots, fresh false queries during real app-only sharing with no permission error; protected acquired frames black | Repeat affected checks on shipping candidate, retain fixture vs actual Flutter/recording distinctions; older physical hardware deferred; A12 independent |
 | iOS physical I01–I08 | #11/#13 remain open; Simulator is separate | Hardware results or explicit maintainer scope decision |
 | Package quality and archive | #39 package quality passed and local publish dry run 0 warnings | Pana target 160/160, archive review and zero-warning dry run on final candidate |

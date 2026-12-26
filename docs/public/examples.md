@@ -5,7 +5,7 @@ description: Connect the keypad controller to a host application verification ca
 
 ## Basic usage
 
-**Unreleased documentation:** this example targets the reviewed 1.0.0 candidate API.
+**Version 1.1.0 documentation:** this example targets the 1.1.0 API.
 
 Mount this widget inside a Flutter screen, supplying your own asynchronous PIN verification method as `onSubmit`. Keep the callback and controller stable across rebuilds to avoid clearing partial entries.
 
@@ -72,6 +72,6 @@ flutter pub get
 flutter run
 ```
 
-The demo uses the fixed dummy PIN `123456`. Try `111111` to see rejected-entry retry feedback. The [login screen](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/a422fe615a7904c06ed74c4f26c4dd3f4ea4e819/example/lib/screen/pin_login_screen.dart) and [transaction approval sheet](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/a422fe615a7904c06ed74c4f26c4dd3f4ea4e819/example/lib/screen/transaction_approval_sheet.dart) share the [demo PIN widget](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/a422fe615a7904c06ed74c4f26c4dd3f4ea4e819/example/lib/widgets/demo_pin_entry.dart). No real authentication or payment occurs.
+The demo uses the fixed dummy PIN `123456`. Try `111111` to see rejected-entry retry feedback. The [login screen](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/screen/pin_login_screen.dart) and [transaction approval sheet](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/screen/transaction_approval_sheet.dart) share the [demo PIN widget](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/widgets/demo_pin_entry.dart). No real authentication or payment occurs.
 
 See [installation](installation.md) and [platform support and limitations](platform-support.md).
