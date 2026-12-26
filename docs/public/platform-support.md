@@ -5,9 +5,11 @@ description: Native screen privacy capabilities, verification scope and remainin
 
 ## Screen privacy
 
-**Unreleased documentation:** describes the reviewed 1.0.0 candidate; stable API versioning does not establish security certification or production readiness.
+**Unreleased documentation.** The recovery UI described here is newer than 1.0.1. Stable API versioning does not establish security certification or production readiness.
 
-Platform protection is enabled by default. During initial native setup and capture query the grid is hidden; failed setup, queries or interrupted capture streams can keep it hidden. An active reported capture clears the partial PIN, locks input and replaces the keypad with a shield. Surrounding content is the host application's responsibility.
+Platform protection is enabled by default. The grid stays hidden during setup and the initial capture query. An active reported capture clears the partial PIN, locks input and replaces the keypad with a shield. Surrounding content is the host application's responsibility.
+
+If setup or the query throws, or monitoring fails or ends unexpectedly, the keypad clears the partial entry and shows an accessible error with a Retry button. Retry keeps any successful native enable in place, restarts monitoring where supported and checks capture again before restoring the grid. Use `protectionErrorBuilder` for a custom message and retry action. The builder receives only the context and callback.
 
 | Capability | Android | iOS |
 | --- | --- | --- |
@@ -17,6 +19,8 @@ Platform protection is enabled by default. During initial native setup and captu
 | Older OS behavior | API 24–34 lacks the recording callback; a false query is not proof capture is absent | iOS 15–16 uses the legacy capture path |
 
 Unsupported platforms do not provide native protection or capture monitoring. Capture detection is reactive; frames may be visible before the signal reaches the app. An external camera or an observer who sees both the layout and taps is outside these mechanisms.
+
+If the default platform adapter’s capture stream ends, read `onScreenCaptureChanged` again to start a new session. Concurrent listeners share the live stream.
 
 ## Verification scope
 
