@@ -12,7 +12,7 @@ class FakeProtectionPlatform extends SecureScrambleKeypadPlatform {
   bool captured = false;
   int captureQueries = 0;
   Completer<bool>? captureGate;
-  final captureEvents = StreamController<bool>.broadcast();
+  var captureEvents = StreamController<bool>.broadcast();
 
   @override
   Future<void> enableScreenProtection() async {
@@ -184,6 +184,65 @@ List<Object?> recordHaptics({bool fail = false}) {
 }
 
 void main() {
+  for (final direction in TextDirection.values) {
+    for (final height in [240.0, 460.0]) {
+      for (final wrapped in [false, true]) {
+        testWidgets(
+            'grid reachability $direction height $height wrapped $wrapped',
+            (tester) async {
+          final controller = KeypadController(pinLength: 6);
+          addTearDown(controller.dispose);
+          final keypad = SecureScrambleKeypad(
+            controller: controller,
+            onCompleted: (_) {},
+            enableHaptics: false,
+            enablePlatformSecurity: false,
+          );
+          await tester.pumpWidget(WidgetsApp(
+            color: const Color(0xFFFFFFFF),
+            builder: (_, __) => Directionality(
+              textDirection: direction,
+              child: Center(
+                  child: SizedBox(
+                width: 320,
+                height: height,
+                child: wrapped ? SingleChildScrollView(child: keypad) : keypad,
+              )),
+            ),
+          ));
+          final positions = tester
+              .stateList<ScrollableState>(find.byType(Scrollable))
+              .map((s) => s.position)
+              .toList();
+          expect(positions, hasLength(wrapped ? 2 : 1));
+          final layout = controller.value.layout;
+          Finder key(int index) => find.text('${layout[index]}');
+          expect(tester.getSize(find.byType(DefaultKeyButton).first).height,
+              closeTo(304 / 3, 0.01));
+          for (final index in [0, 3, 6, 9]) {
+            if (index == 6) {
+              await tester.drag(key(3), const Offset(0, -200));
+              await tester.pumpAndSettle();
+              expect(positions.first.pixels,
+                  height == 240 ? greaterThan(0) : equals(0));
+              if (wrapped) expect(positions.last.pixels, 0);
+              expect(controller.value.enteredLength, 2);
+            }
+            for (var i = index; i < index + 3 && i < 10; i++) {
+              expect(key(i).hitTestable(), findsOneWidget);
+            }
+            await tester.tap(key(index));
+            await tester.pump();
+            expect(controller.value.enteredLength, index ~/ 3 + 1);
+          }
+          await tester.tap(find.text('⌫'));
+          await tester.pump();
+          expect(controller.value.enteredLength, 3);
+        });
+      }
+    }
+  }
+
   testWidgets('renders digit without Material', (tester) async {
     await tester.pumpWidget(
       buildTestApp(
@@ -2103,4 +2162,53 @@ void main() {
 
     expect(controller.value.enteredLength, 1);
   });
+
+  for (final dark in [false, true]) {
+    testWidgets('built-in key contrast on ${dark ? "black" : "white"}',
+        (tester) async {
+      final controller = KeypadController(pinLength: 4);
+      addTearDown(controller.dispose);
+      final background =
+          dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+      final foreground =
+          dark ? const Color(0xFFFFE082) : const Color(0xFF111827);
+      await tester.pumpWidget(WidgetsApp(
+        color: background,
+        builder: (_, __) => ColoredBox(
+          color: background,
+          child: Center(
+              child: SizedBox(
+            width: 320,
+            child: dark
+                ? SecureScrambleKeypad(
+                    controller: controller,
+                    keyForegroundColor: foreground,
+                    onCompleted: (_) {},
+                    enableHaptics: false,
+                    enablePlatformSecurity: false,
+                  )
+                : SecureScrambleKeypad(
+                    controller: controller,
+                    onCompleted: (_) {},
+                    enableHaptics: false,
+                    enablePlatformSecurity: false,
+                  ),
+          )),
+        ),
+      ));
+      await tester.tap(find.text('1'));
+      await tester.pump();
+      for (final label in [
+        for (var digit = 0; digit < 10; digit++) '$digit',
+        '⌫'
+      ]) {
+        final color = tester.widget<Text>(find.text(label)).style!.color!;
+        final luminance = color.computeLuminance();
+        final ratio =
+            dark ? (luminance + 0.05) / 0.05 : 1.05 / (luminance + 0.05);
+        expect(ratio, greaterThanOrEqualTo(4.5), reason: label);
+        expect(color, foreground);
+      }
+    });
+  }
 }

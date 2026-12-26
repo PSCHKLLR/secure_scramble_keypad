@@ -2,6 +2,8 @@ package dev.pschkllr.secure_scramble_keypad
 
 import android.util.Log
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import android.view.WindowManager
 import android.view.Window
@@ -73,6 +75,9 @@ class SecureScrambleKeypadPlugin :
         when (call.method) {
             "enableScreenProtection" -> handleEnableScreenProtection(result)
             "disableScreenProtection" -> handleDisableScreenProtection(result)
+            "getScreenProtectionStatus" -> result.success(
+                screenProtectionStatus(requireMonitoring = call.arguments == true),
+            )
             "isScreenCaptured" -> result.success(isScreenCaptured())
             else -> result.notImplemented()
         }
@@ -106,6 +111,27 @@ class SecureScrambleKeypadPlugin :
         }
 
         result.success(null)
+    }
+
+    private fun screenProtectionStatus(requireMonitoring: Boolean): String {
+        if (activeProtectionCount == 0) return "inactive"
+        val host = activity ?: return "pending"
+        val window = host.window ?: return "pending"
+        if (!isWindowSecure(window)) return "unavailable"
+        if (requireMonitoring && eventSink == null) return "unavailable"
+
+        // Older Android or a denied recording callback still permits FLAG_SECURE.
+        val temporary = eventSink == null && screenRecordingCallback == null
+        return try {
+            if (temporary) registerScreenRecordingCallback(host)
+            when {
+                screenRecordingCallback == null -> "windowOnly"
+                isScreenRecorded -> "captured"
+                else -> "operational"
+            }
+        } finally {
+            if (temporary) unregisterScreenRecordingCallback(host)
+        }
     }
 
     private fun isScreenCaptured(): Boolean {
@@ -214,6 +240,16 @@ class SecureScrambleKeypadPlugin :
             isScreenRecorded = false
             return
         }
+        // Check before calling WindowManager: a denied registration can leave the
+        // framework's process-local recording notifier initialized. A later add
+        // may then appear to succeed without a service-side registration.
+        if (targetActivity.checkSelfPermission(Manifest.permission.DETECT_SCREEN_RECORDING)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            unregisterScreenRecordingCallback(targetActivity)
+            isScreenRecorded = false
+            return
+        }
         if (screenRecordingCallback != null) return
 
         val callback = object : Consumer<Int> {
@@ -250,6 +286,9 @@ class SecureScrambleKeypadPlugin :
             targetActivity.windowManager.removeScreenRecordingCallback(callback)
         } catch (_: IllegalArgumentException) {
             // Already removed.
+        } catch (_: SecurityException) {
+            // Permission may be unavailable during cleanup. The local callback
+            // reference is already cleared, so stale events cannot be forwarded.
         }
     }
 }

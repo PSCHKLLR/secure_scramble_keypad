@@ -1,3 +1,50 @@
+# v1.1.0 release checklist
+
+**Status (2026-12-27):** v1.1.0 candidate qualified within maintainer-approved scope and merged into trunk, not published. Promotion and registry verification pending. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.
+
+## 1. Scope and issue completion
+
+- [x] Sync released main history into trunk ([#38](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/38), both Flutter SDK checks passed; no tree changes).
+- [x] Implementation merged into trunk: #9 accessible protection recovery, #10 explicit mobile protection status, #11 host-scoped iOS privacy (physical acceptance still open), #14 example capture diagnostics, #15 integration CI, #22 short-viewport scrolling and #23 optional contrasting key foreground.
+- [x] Implement #37 and reproduce red/green with the native regression model; physically retest the exact fix on API 37 ([PR #39 retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/39#issuecomment-8096574139)).
+- [x] #39 merged into trunk (`f623550`) and #37 closed. Physical retest passed on exact PR head `3c81b03`, verified as a trunk ancestor. The 3.50.0 iOS integration subsequently passed; all applicable #39 hosted checks passed.
+- [x] #12 closed: [final A16 API 37 candidate retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/43#issuecomment-8102347999), 35 native assertions and 32 sampled screenshot checks; normal and permission-omitted active sharing, query/listener and release/recovery verified. Older API 24–34 physical testing deferred for this release, not a reduction in SDK support. A12 overlay independent.
+- [x] #26 resolved and closed: [PR #41](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/41) merged (`a0f7506`), both SDK lanes, canonical enforcement/drift checks, quality and native examples passed.
+- [x] **Maintainer-approved iOS hardware scope exception for v1.1.0 only (2026-12-27 04:20 MYT):** defer physical live recording/mirroring, app-switcher blur, simultaneous scenes and iOS 15–16 legacy capture ([#11](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/11), [#13](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/13) remain open). Simulator/native CI is not physical acceptance. Retain declared iOS 15+ support; disclose unverified target-device behavior, reactive capture and inability to block screenshots. No security certification; no automatic waiver for later releases.
+- [x] Confirm release scope and defer #2, #4, #6, #16, #20, #24, #25, #27 to later work unless a new release blocker is established.
+
+## 2. Prepare the release candidate
+
+- [x] Prepare 1.1.0 changelog, including #22, #23, #37, #14/#15 and #26.
+- [x] Align package, Android, podspec and example lock metadata to 1.1.0; preserve the independent example version. Verify canonical lock resolution in candidate CI.
+- [x] Reviewed public API and matching native rebuild requirements for `ScreenProtectionStatus`, `getScreenProtectionStatus()`, `protectionErrorBuilder`, `keyForegroundColor` and explicit missing mobile registration errors.
+- [x] Update README/public integration docs for 1.1.0; preserve SDK floors and physical evidence limits. Hosted dependency instructions conditional on registry availability.
+- [x] Verified exact candidate `739288d7874dc8584ccee0c6c440f5f0dd0780b9` (tree `3a38decdea1febaf161b25ae0720339a958e19ad`), merged in [#43](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/43) at `8fa36c5` with identical tree. Local clean dry run 108 KB, zero warnings; archive listing inspected, maintainer-only fixture/checklist and generated binaries excluded. This checklist-only follow-up is excluded by `.pubignore`; verify published archive matches reviewed content.
+
+## 3. Candidate verification
+
+| Gate | Current evidence | Final candidate requirement |
+|---|---|---|
+| Flutter format, analyze, package/example suites | [Candidate Flutter CI](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51978049721): both development SDK lanes passed; canonical 3.47.9 enforcement and no drift passed; both publish dry runs passed | Passed |
+| Minimum SDK / native compatibility | [3.27 consumer](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51978049771), [native SDK matrix](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51978049773): all five native lanes passed including SwiftPM on retry | Passed |
+| Native example / integration tests | [Candidate native examples](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51978049699): all four jobs passed; 3.50 Android and iOS integration executed and passed | Passed |
+| Android A01–A11 | [Candidate affected-path physical retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/43#issuecomment-8102347999) passed normal/omitted permission and native fixture (35 assertions, 32 screenshot samples); prior retained-engine actual embedding evidence remains separate | Passed API 37 scoped acceptance; API 24–34 physical deferred, A12 independent |
+| iOS physical I01–I08 | #11/#13 remain open; Simulator/native CI passed; physical tests not run | Deferred for v1.1.0 only by explicit maintainer approval |
+| Package quality and archive | [Candidate package quality](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51978049727) passed; both SDK dry runs passed; clean Mac archive listing 108 KB, 0 warnings | Passed; verify registry archive after publication |
+
+- [x] All five hosted workflows passed on exact candidate; final SwiftPM rerun passed. Pre-setup cancellations were not counted as passes.
+- [x] Reviewed and recorded release-specific physical scope limits; public README/docs retain warnings. No prior release exception or physical test result automatically qualifies future releases.
+
+## 4. Publish and verify
+
+- [ ] Open trunk → main release promotion PR, validate exact candidate and merge with maintainer approval.
+- [ ] From the verified clean release commit, run the approved publish process (manual authenticated publication while #6 is deferred). Never publish from an unreviewed branch.
+- [ ] Confirm exact 1.1.0 on pub.dev and perform a clean consumer dependency installation. Verify archive SHA-256 against registry metadata.
+- [ ] Create matching `v1.1.0` tag and GitHub Release with release notes, official registry archive and checksum; validate version, tag and published asset identity.
+- [ ] Sync release commit back to trunk; update portfolio documentation and announcement once registry/version evidence is confirmed.
+
+---
+
 # v1.0.1 patch release checklist
 
 [Version 1.0.0](https://pub.dev/packages/secure_scramble_keypad/versions/1.0.0) is published. The patch addresses #7 and #8. The example app keeps its independent version. The physical verification items below remain open under #12 and #13.
@@ -6,6 +53,8 @@
 - [ ] Check the exact candidate on both development SDKs, minimum SDK, package quality and native builds. Review the archive and require a clean publish dry run.
 - [ ] After release approval, verify the final commit and registry state before uploading. Confirm the public version and clean consumer installation, then complete the matching tag and GitHub Release.
 - [ ] Update the public documentation with verified links and release status.
+
+**Physical follow-up (2026-12-26):** [API 37 release-mode evidence](verification/android_api37_2026-12-26.md) records actual app-only MediaProjection diagnostics, cancellation/resubscription and retained Flutter-engine lifecycle verification on commit `1135b4a124acaacbbb1054d41a507ee912bf9771`. All 25 native assertions and 10 sampled screenshot checks passed. A02, A05, A09 live-capture scope, and A10 older OS/live-capture scope remain incomplete. #12 and #13 stay open; the historical checklist below is not a current-candidate hardware qualification. Re-run affected paths on the final candidate.
 
 # v1.0.0 historical checklist
 

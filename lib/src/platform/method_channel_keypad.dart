@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -34,7 +36,7 @@ class MethodChannelSecureScrambleKeypad extends SecureScrambleKeypadPlatform {
     try {
       await methodChannel.invokeMethod<void>('enableScreenProtection');
     } on MissingPluginException {
-      // Gracefully no-op on unsupported platforms (e.g., web, desktop, tests).
+      if (expectsCaptureEvents) rethrow;
     }
   }
 
@@ -44,6 +46,32 @@ class MethodChannelSecureScrambleKeypad extends SecureScrambleKeypadPlatform {
       await methodChannel.invokeMethod<void>('disableScreenProtection');
     } on MissingPluginException {
       // Gracefully no-op on unsupported platforms.
+    }
+  }
+
+  @override
+  Future<ScreenProtectionStatus> getScreenProtectionStatus({
+    bool requireMonitoring = false,
+  }) async {
+    if (!expectsCaptureEvents) return ScreenProtectionStatus.unsupported;
+    try {
+      final status = await methodChannel.invokeMethod<Object>(
+        'getScreenProtectionStatus',
+        requireMonitoring,
+      );
+      return switch (status) {
+        'operational' => ScreenProtectionStatus.operational,
+        'captured' => ScreenProtectionStatus.captured,
+        'windowOnly' when defaultTargetPlatform == TargetPlatform.android =>
+          ScreenProtectionStatus.windowOnly,
+        'inactive' => ScreenProtectionStatus.inactive,
+        'pending' => ScreenProtectionStatus.pending,
+        _ => ScreenProtectionStatus.unavailable,
+      };
+    } on MissingPluginException {
+      return ScreenProtectionStatus.unavailable;
+    } on PlatformException {
+      return ScreenProtectionStatus.unavailable;
     }
   }
 
@@ -60,7 +88,12 @@ class MethodChannelSecureScrambleKeypad extends SecureScrambleKeypadPlatform {
   @override
   Stream<bool> get onScreenCaptureChanged {
     if (!expectsCaptureEvents) return const Stream<bool>.empty();
-    return _onScreenCaptureChanged ??= eventChannel
+    return _onScreenCaptureChanged ??= _captureEvents();
+  }
+
+  Stream<bool> _captureEvents() {
+    late final Stream<bool> stream;
+    final events = eventChannel
         .receiveBroadcastStream()
         .where((dynamic event) => event is bool)
         .cast<bool>()
@@ -68,5 +101,15 @@ class MethodChannelSecureScrambleKeypad extends SecureScrambleKeypadPlatform {
           (Object error) {},
           test: (Object? error) => error is MissingPluginException,
         );
+    stream = events.transform(StreamTransformer<bool, bool>.fromHandlers(
+      handleDone: (sink) {
+        // Each listener sees done. A late one must not drop a new session.
+        if (identical(_onScreenCaptureChanged, stream)) {
+          _onScreenCaptureChanged = null;
+        }
+        sink.close();
+      },
+    ));
+    return stream;
   }
 }

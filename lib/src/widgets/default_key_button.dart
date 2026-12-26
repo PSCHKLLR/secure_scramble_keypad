@@ -4,6 +4,12 @@ import 'package:flutter/widgets.dart';
 
 /// Built-in digit control with optional feedback and a single semantics node.
 class DefaultKeyButton extends StatefulWidget {
+  /// Default foreground for light surfaces.
+  static const defaultForegroundColor = Color(0xFF111827);
+
+  /// Color of the digit label.
+  final Color foregroundColor;
+
   /// Decimal digit displayed on the key.
   final int digit;
 
@@ -21,6 +27,7 @@ class DefaultKeyButton extends StatefulWidget {
     super.key,
     required this.digit,
     required this.onTap,
+    this.foregroundColor = defaultForegroundColor,
     this.maskSemantics = true,
     this.enableVisualTapFeedback = false,
   }) : assert(digit >= 0 && digit <= 9);
@@ -73,9 +80,9 @@ class _DefaultKeyButtonState extends State<DefaultKeyButton> {
   @override
   Widget build(BuildContext context) {
     final label = Text('${widget.digit}',
-        style: const TextStyle(
+        style: TextStyle(
           decoration: TextDecoration.none,
-          color: Color(0xFF111827),
+          color: widget.foregroundColor,
           fontSize: 22,
           fontWeight: FontWeight.w500,
         ));

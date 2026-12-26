@@ -24,6 +24,8 @@ Target: reproducible evidence for the native security acceptance gate. A green b
 
 Test the PIN login and transaction approval examples separately. To test recording state without a secure window, open **Capture diagnostics**; it provides **Start listening**, **Query capture**, and **Stop listening** without enabling window protection. Check the Android API level first: the screen recording visibility callback is only supported on API 35+.
 
+Record the monitoring state, reading source and timestamp. Confirm that the screen starts with an unknown reading. After stopping, check that the previous value is labeled last observed. Restart and wait for a new live event before recording the next result.
+
 ## Android physical device
 
 | ID | Scenario / steps | Expected result |
@@ -39,6 +41,7 @@ Test the PIN login and transaction approval examples separately. To test recordi
 | A09 | Exercise actual Activity config-change detach/reattach using the temporary fixture below; rotate while protected, test screenshot and open/close the keypad. Also exercise destruction/recreation (e.g. Don't keep activities on the test phone). | Protection and callbacks reattach correctly, no stale Activity callbacks, no crash, no unexpected screenshot exposure; confirm lifecycle callbacks occurred, not just UI rotation. |
 | A10 | On an API 24–34 physical device, repeat A01/A02/A07. On an API 35+ test fixture with recording permission intentionally removed, repeat A01/A07 and query. | Window protection remains functional; no recording callbacks are promised below API 35 or with permission removed. Query safely returns false. |
 | A11 | Temporary reference-count fixture: enable native protection twice, disable once, then disable again. Verify each stage with a screenshot; repeat with the host flag present. | Remains protected after first disable; clears after final disable only when host did not own protection. |
+| A12 | In a test host on API 31+, compare the host overlay policy off and on using a trusted non-system overlay with dummy content. Check PIN entry, nested routes, Activity recreation and return to the previous screen. Repeat with an already enabled host policy and with supported assistive tools. On API 24–30 check that the host skips the API 31 call. | Record overlay visibility separately from screenshot results. With suppression enabled, the test overlay stays hidden on the protected window. After the last protected route closes, the prior policy remains in effect. Verify intended focus, activation and navigation with assistive tools in each mode. |
 
 **Recording note:** not all Samsung models expose a built-in recorder. If the test device cannot start a legitimate MediaProjection recording that includes this app, mark A02–A05 as Blocked and use a suitable test device/recorder later. ADB screenrecord alone is not a substitute for verifying the API 35 recording-visibility callback. Never use real banking screens or PINs.
 
@@ -78,6 +81,7 @@ An iOS Simulator pass is not a substitute for these tests. Use a borrowed or ded
 | I05 | Stop diagnostics subscription, toggle recording/mirroring, then resubscribe while active. | No new events after cancellation; fresh initial state on resubscription; no stale callbacks. |
 | I06 | Take a normal screenshot while using the keypad, using only dummy data. | iOS screenshots are not blocked by the plugin. Document this expected limitation; never claim screenshot prevention. |
 | I07 | Repeat I01–I05 on both an iOS 15–16 device (legacy path) and iOS 17+ device (scene-trait path). | Behavior matches the relevant API path. If one OS range cannot be tested, mark that range Blocked. |
+| I08 | On a physical iPad with multi-window support, use a test host with two scenes and separate Flutter engines. The bundled example is single-scene. Protect one window, switch focus, compare each app-switcher preview and repeat I03–I05. Move the Flutter view, release its engine and repeat with the windows reversed. | Only the protected host blurs. Capture reads and events follow its scene or the shared screen on the legacy path. The previous window has no leftover blur or callbacks. Record each OS and build mode separately. |
 
 ## Evidence and acceptance
 
@@ -111,6 +115,7 @@ Reproduce with the [test-only fixture instructions](https://github.com/PSCHKLLR/
 | A09 | Galaxy A16 5G / Android 16 / API 36 | Release-compiled native plugin fixture | Partial pass | Actual Activity recreation with manually dispatched plugin lifecycle methods; flag, new callback and release checks passed. Full Flutter engine dispatch/live recording remains open. |
 | A10 | Galaxy A16 5G / Android 16 / API 36 | Release-compiled native plugin fixture | Partial pass | Permission-omitted idle query/stream/callback and screenshot protection/release passed; API 24–34 and active capture still open. |
 | A11 | Galaxy A16 5G / Android 16 / API 36 | Release-compiled native plugin fixture | Pass | Double enable, first disable, last disable and host-owned flag checks passed; sampled captures black/visible as expected. |
+| A12 | | | Not run | Requires a host that opts into overlay controls and a physical device. |
 | I01 | | | Not run | |
 | I02 | | | Not run | |
 | I03 | | | Not run | |
@@ -118,3 +123,24 @@ Reproduce with the [test-only fixture instructions](https://github.com/PSCHKLLR/
 | I05 | | | Not run | |
 | I06 | | | Not run | |
 | I07 | | | Not run | |
+| I08 | | | Blocked | Physical multi-window host unavailable. Simulator tests use scene doubles. |
+
+### API 37 physical release-mode evidence — 2026-12-26
+
+A dedicated Galaxy A16 5G (SM-A166P), Android 17/API 37, exercised the release demo and test-only fixtures at source commit `1135b4a124acaacbbb1054d41a507ee912bf9771`. See [sanitized API 37 evidence](verification/android_api37_2026-12-26.md) for exact build hashes, case-by-case observations, real app-only MediaProjection callback/cancellation results, and actual Flutter embedding dispatch with a retained engine. All 25 native fixture assertions and 10 sampled screenshot checks passed. The API 36 rows above remain historical; this matrix does not qualify later source commits.
+
+| Test ID | Device / OS / API | Build mode | Result | Observation / sanitized evidence |
+|---|---|---|---|---|
+| A01 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Pass (sampled ADB) | Home visible; both protected routes black after dummy entry; screenshot gesture not exercised. |
+| A02 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Partial pass | Real single-app projection samples black on protected routes, home visible; full recording/transition review and mounted-start pending. |
+| A03 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Pass | Real capture query/stream false → true → false; new active subscription true. |
+| A04 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Pass | Cancellation suppressed start/stop events; independent query and active resubscription passed. |
+| A05 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Partial pass | Visible capture shield and inaccessible keys on both routes; isolated partial clearing and same-route recovery pending. |
+| A06 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Pass | Same-process background/resume cleared dummy partial PIN; fresh entry accepted. |
+| A07 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Pass (sampled ADB) | Repeated dispose/reopen restored visible home and protected black route. |
+| A08 | Galaxy A16 5G / Android 17 / API 37 | Release-compiled native fixture | Pass | Host-owned flag preserved after releases. |
+| A09 | Galaxy A16 5G / Android 17 / API 37 | Native + retained-engine release fixtures | Pass (idle capture scope) | Actual Flutter config-change and ordinary detach/reattach callbacks; same engine reused, flag/callback restored. Active capture during recreation pending. |
+| A10 | Galaxy A16 5G / Android 17 / API 37 | Release-compiled native fixture | Partial pass | Permission absent, false query/stream, no callback, windowOnly status, screenshot protection/release; API 24–34 and active permission-omitted capture pending. |
+| A11 | Galaxy A16 5G / Android 17 / API 37 | Release-compiled native fixture | Pass | Reference count and host flag behavior passed. |
+
+The physical acceptance gate remains unmet. Re-run affected paths on the final candidate (later trunk commits change key widgets and capture diagnostics). No iOS physical or A12 evidence was collected in this session.

@@ -2,6 +2,30 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'method_channel_keypad.dart';
 
+/// Snapshot of a native protection request and its capture signal.
+enum ScreenProtectionStatus {
+  /// This platform has no built-in screen privacy integration.
+  unsupported,
+
+  /// The native integration failed or could not confirm protection.
+  unavailable,
+
+  /// No native protection request is active.
+  inactive,
+
+  /// Protection was requested but the host window is not ready.
+  pending,
+
+  /// Android window protection is active without a recording signal.
+  windowOnly,
+
+  /// Protection is active and the current capture reading is negative.
+  operational,
+
+  /// Protection is active and the platform reports capture.
+  captured,
+}
+
 /// The platform interface for native screen-privacy protection in
 /// `secure_scramble_keypad`.
 ///
@@ -34,6 +58,7 @@ abstract class SecureScrambleKeypadPlatform extends PlatformInterface {
   ///
   /// Implementations should track nested calls with a reference counter so
   /// overlapping routes do not prematurely disable protection.
+  /// The built-in adapter throws for missing Android or iOS registration.
   Future<void> enableScreenProtection() {
     throw UnimplementedError(
       'enableScreenProtection() has not been implemented.',
@@ -50,10 +75,24 @@ abstract class SecureScrambleKeypadPlatform extends PlatformInterface {
     );
   }
 
+  /// Reads the current protection status without changing the request count.
+  ///
+  /// Set [requireMonitoring] after subscribing to [onScreenCaptureChanged]
+  /// to require a native listener as well. The built-in adapter reports
+  /// [ScreenProtectionStatus.unavailable] for missing mobile registration.
+  /// Use this method to check setup even when [isScreenCaptured] is false.
+  /// Existing custom platforms return null and keep using [isScreenCaptured].
+  Future<ScreenProtectionStatus?> getScreenProtectionStatus({
+    bool requireMonitoring = false,
+  }) async =>
+      null;
+
   /// Returns true when the platform reports active capture.
   ///
-  /// The default implementation also returns false when capture state is
-  /// unavailable. A false result cannot rule out recording or screenshots.
+  /// A false result can include an unavailable recording signal and cannot
+  /// rule out recording or screenshots. On iOS, querying before the Flutter
+  /// view is attached can throw a platform exception with code
+  /// `host_unavailable`. Retry after attachment.
   Future<bool> isScreenCaptured() {
     throw UnimplementedError(
       'isScreenCaptured() has not been implemented.',

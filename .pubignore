@@ -43,6 +43,7 @@ migrate_working_dir/
 /doc/demo/
 # Maintainer-only release preparation and device fixture tooling
 /tool/android_physical_fixture/
+/tool/test_iphone_simulator.sh
 /doc/stable_release_checklist.md
 
 # GitHub-only portfolio import sources (Pub uses singular doc/).

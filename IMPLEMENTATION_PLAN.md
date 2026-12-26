@@ -2,6 +2,24 @@
 
 ## Current progress
 
+- Implementation (#11) follows the iOS Flutter host window for blur, capture readings and lifecycle changes. Each simultaneous Flutter view requires its own engine.
+- Verification for #11 passed seven native tests on an iPhone 17 Pro simulator running iOS 26.5, including simulated scene changes and two Flutter engines. Physical multi-window verification remains open under I08.
+
+- Implementation (#9) separates loading, protection failure and confirmed capture. The built-in recovery action and optional `protectionErrorBuilder` retry monitoring and require a fresh capture query.
+- Verification for #9 covers simulated setup, query and stream failures, keyboard and semantics activation, repeated retries, stale callbacks and native reference balancing. Physical screen reader behavior remains unverified.
+
+- Implementation (#10) checks native mobile status before showing the keypad. An inactive request needs a fresh enable. Pending and unavailable checks can retry the existing request.
+- Verification for #10 covers simulated missing registration, invalid status, recovery and optional recording support. Native device transitions still need hardware checks.
+
+- Android integration guidance separates the host window's overlay policy from the plugin's capture controls. The plugin requests no additional permission.
+- Verification of host overlay behavior and assistive tool compatibility remains open under A12.
+
+- The local iPhone Simulator script and Flutter 3.50.0 CocoaPods CI job run the same native lifecycle and Flutter integration suites. The example now exercises idle capture queries and resubscription, PIN retry, and transaction cancellation and approval through the native plugin.
+- Local verification on December 25, 2026 with Flutter 3.50.0 and Xcode 26.6 passed four Swift tests and three Flutter integration tests on an iPhone 17 Pro simulator running iOS 26.5. Formatting, analysis and all 23 example widget tests passed. Physical iPhone checks I01–I07 remain open.
+
+- CI implementation (#15) runs `plugin_integration_test.dart` on an Android API 35 emulator and the iOS Simulator with Flutter 3.50.0. It exercises the native protection cycle, capture query and initial stream event.
+- Verification scope for #15 covers channel registration and responses. Live capture and app-switcher privacy still need the physical checks in #12 and #13.
+
 - Patch implementation (#7, #8) cancels stale digit and backspace gestures and defers monitoring opt-out during reported capture.
 - Local verification on Flutter 3.50.0 passed analysis, 204 package tests and 23 example tests. Capture transitions used a fake platform. The hardware checks below remain open.
 
@@ -59,7 +77,7 @@ The example-only Android recording diagnostics screen is implemented. Its widget
 
 Android 15+ physical-device recording checks were skipped. The one-shot query, initial stream event, change events, and cancellation remain unverified on physical hardware.
 
-The iOS observer registers on the active window scene and clears its registration on cancellation so a later subscription can register again.
+The iOS observer registers on the Flutter host scene and clears its registration on cancellation so a later subscription can register again.
 
 iOS verification (13 December 2026): the example's debug simulator build and all eight package tests passed. The diagnostic clip confirms the idle query and initial stream value, cancellation in the example UI, and a fresh idle stream value after resubscription.
 
@@ -290,10 +308,11 @@ Re-exported publicly for mocking and extensibility:
 * **Method Channel:** `'secure_scramble_keypad/methods'`
   * `Future<void> enableScreenProtection()`
   * `Future<void> disableScreenProtection()`
-  * `Future<bool> isScreenCaptured()` *(one-shot check on mount to catch recordings already in progress)*
+  * `Future<bool> isScreenCaptured()` retains the legacy one-shot query.
+  * `Future<ScreenProtectionStatus?> getScreenProtectionStatus({bool requireMonitoring = false})` checks the native request, host window, optional listener and capture state. Existing platform subclasses inherit a null status.
 * **Event Channel:** `'secure_scramble_keypad/events'`
   * `Stream<bool> get onScreenCaptureChanged` *(shared broadcast stream emitting `true` when recording/mirroring starts and `false` when it stops)*
-* **Fallback Behavior:** On Web/Desktop (or when unimplemented), `MissingPluginException` is caught so protection toggles resolve cleanly, `isScreenCaptured()` returns `false`, and `onScreenCaptureChanged` returns `const Stream<bool>.empty()`.
+* Web and desktop keep the no-op fallback. Missing mobile registration throws on enable and returns `unavailable` for status. A missing legacy capture query still returns `false`.
 
 ### B. Native Security Layer (Android & iOS)
 
@@ -309,11 +328,11 @@ Re-exported publicly for mocking and extensibility:
 
 #### iOS (Swift — SwiftPM + CocoaPods)
 * Implements `FlutterPlugin` and `FlutterStreamHandler`, using the same `activeProtectionCount` counter.
-* **App-Switcher Blur Protection:** While `activeProtectionCount > 0`, observes `UIApplication.willResignActiveNotification` and `UIApplication.didBecomeActiveNotification` to attach/remove a full-window `UIVisualEffectView` blur on the active key window resolved via `UIApplication.shared.connectedScenes` (avoiding deprecated `keyWindow` APIs).
+* **App-switcher blur.** While `activeProtectionCount > 0`, use the owning Flutter view's window. Observe its scene's deactivation and activation, with application lifecycle events for pre-scene hosts. Remove the old overlay when the view moves.
 * **Capture Detection (Zero Deprecation Warnings):**
   * On iOS 17+, queries and observes `UIWindowScene.traitCollection.sceneCaptureState`.
   * On iOS 15–16, queries `windowScene.screen.isCaptured` and observes `UIScreen.capturedDidChangeNotification`.
-  * Emits the current capture state immediately upon `EventChannel` subscription (`onListen`).
+  * Emit the current host reading on subscription and reattachment. Wait for a host before streaming. Return `host_unavailable` for an unattached query.
 * **Clean Teardown:** Remove blur on foreground activation, when `activeProtectionCount` reaches `0`, or on engine detach. Keep application lifecycle and legacy capture notifications for the plugin lifetime, with protection-count and event-sink guards; a zero protection count must not disable capture streaming. Remove scene trait registration on stream cancellation, scene replacement, engine detach or deinit. Remove notification observers on engine detach/deinit and reset the capture/protection state on detach. Retain the detached overlay until main-thread removal completes.
 
 ### C. State & Security Controller Layer (Pure Dart)
@@ -481,7 +500,7 @@ secure_scramble_keypad/
   - [x] Wire Android 15+ (API 35+) `WindowManager.addScreenRecordingCallback` into the `EventChannel`.
   - [x] Declare `DETECT_SCREEN_RECORDING` permission and provide the one-shot query, initial stream state, callback removal and stale-event guards.
 - [x] **iOS (`SecureScrambleKeypadPlugin.swift`) — implementation present:**
-  - [x] Implement reference-counted `UIVisualEffectView` blur overlay hooked into `willResignActive` / `didBecomeActive` via `connectedScenes`.
+  - [x] Implement reference-counted `UIVisualEffectView` blur overlay bound to the Flutter view and its host scene.
   - [x] Implement `isScreenCaptured` and `EventChannel` streaming using `sceneCaptureState` (iOS 17+) with `UIScreen.capturedDidChangeNotification` fallback (iOS 15–16).
   - [x] Publish the plugin instance for engine detach and remove the retained blur on detach (Simulator regression test passed at `8131325`).
   - [x] Verify successful debug Simulator builds under both SwiftPM and CocoaPods and package the privacy manifest (recorded at `4537fe2` and `5830312`).

@@ -33,6 +33,13 @@ jobs:
           channel: stable
           flutter-version: ${{ matrix.flutter }}
 
+      # Flutter 3.47.9 owns the committed example lockfile (see example/README.md).
+      # Check it before ordinary resolution can rewrite SDK-pinned dependencies.
+      - name: Enforce canonical example lockfile
+        if: matrix.flutter == '3.47.9'
+        working-directory: example
+        run: flutter pub get --enforce-lockfile
+
       - name: Resolve package and example dependencies
         run: flutter pub get
 
@@ -59,3 +66,7 @@ jobs:
 
       - name: Validate package without publishing
         run: dart pub publish --dry-run
+
+      - name: Verify canonical example lockfile is unchanged
+        if: matrix.flutter == '3.47.9'
+        run: git diff --exit-code -- example/pubspec.lock

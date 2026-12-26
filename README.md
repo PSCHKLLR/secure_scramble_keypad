@@ -3,7 +3,7 @@
 A Flutter PIN keypad with randomized digits, configurable input clearing
 and native screen privacy controls on Android and iOS.
 
-> **1.0.1 — keypad input and capture fixes.** Stable versioning does not certify
+> **1.1.0 — explicit protection status, recovery, and keypad layout.** Stable versioning does not certify
 > the native privacy controls or imply a security audit. Physical-device
 > verification is incomplete (especially on iOS). Do not rely on the native
 > privacy controls for production security until verified on your target devices.
@@ -56,15 +56,15 @@ The native plugin targets Android API 24+ and iOS 15.0+.
 
 The [minimum SDK workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50426337259)
 passed 187 Dart tests in an isolated consumer. The [native build workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50428864000)
-passed all five builds. These checks establish build and package compatibility,
+passed all five builds. Later [native compatibility checks for #39](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323269) also passed the five supported lanes. These checks establish build and package compatibility,
 not runtime security behavior on physical devices or compatibility of the
 newer development and example dependencies with the minimum Flutter SDK.
 
-For the held-tap and capture fixes, check that [pub.dev](https://pub.dev/packages/secure_scramble_keypad) lists 1.0.1 or later, then add the following dependency. You can also use the local checkout below.
+These instructions target 1.1.0. Check that [pub.dev](https://pub.dev/packages/secure_scramble_keypad) lists 1.1.0 before using the hosted dependency below. If it is not yet available, use a local checkout instead.
 
 ```yaml
 dependencies:
-  secure_scramble_keypad: ^1.0.1
+  secure_scramble_keypad: ^1.1.0
 ```
 
 Run `flutter pub get` and rebuild the app. Alternatively, to use a local checkout, place `secure_scramble_keypad/` beside your Flutter
@@ -132,21 +132,21 @@ manager configured for your Flutter app.
 Both integrations package the same Swift source and `PrivacyInfo.xcprivacy`.
 Avoid adding a second copy of the plugin manually.
 
-### Check the example integration
+### Test on an iPhone Simulator
 
-From the repository root, run the following with a booted iOS Simulator.
-Replace `SIMULATOR_ID` with the identifier from `flutter devices`.
+On a Mac with Flutter, Xcode, CocoaPods, Python 3 and an installed iPhone
+simulator, run this command from the repository root with screen capture off.
 
 ```sh
-cd example
-flutter pub get
-flutter devices
-flutter test integration_test/plugin_integration_test.dart -d SIMULATOR_ID
+bash tool/test_iphone_simulator.sh
 ```
 
-The [integration test](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/integration_test/plugin_integration_test.dart)
-checks that the native capture query returns a Boolean. Verify actual
-recording transitions and screen protection separately on physical devices.
+The [test script](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/tool/test_iphone_simulator.sh)
+selects an iPhone on the newest available iOS runtime, boots it if needed
+and runs the native Swift tests and Flutter integration tests. It shuts down
+only a simulator it started. The [native example workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/workflows/native_example.yml)
+uses the same script to boot an iPhone, then runs both suites in separate
+steps in the Flutter 3.50.0 CocoaPods job.
 
 ## Basic usage
 
@@ -291,8 +291,28 @@ holds the optional action, the last shuffled digit and backspace.
 | `backspaceBuilder` | `context, onTap` | Pass the nullable callback through. It is null when there is nothing to delete or input is disabled. |
 | `leftActionBuilder` | `context` | Supply your own action and decide when to enable it. The slot is empty by default. |
 | `screenCapturedBuilder` | `context` | Replace the entire grid with a message while capture is active. Keep sensitive details out of this message. |
+| `protectionErrorBuilder` | `context, retry` | Replace the failure message and Retry button. Connect your action to the supplied callback. |
 
 ### Style the keys
+
+Built-in keys have transparent backgrounds. The default foreground
+(#111827) assumes a light surface. On a black surface, set the label
+color for digits and enabled Backspace with a single option.
+
+```dart
+ColoredBox(
+  color: const Color(0xFF000000),
+  child: SecureScrambleKeypad(
+    controller: _controller,
+    onCompleted: widget.onSubmit,
+    keyForegroundColor: const Color(0xFFFFFFFF),
+  ),
+)
+```
+
+Choose a color with at least 4.5:1 contrast against the actual surface.
+Disabled Backspace keeps its muted color. Custom builders control their own
+labels and backgrounds.
 
 Add this helper inside `_PinEntryState`. It uses the existing Flutter widgets
 import. A null callback disables the gesture and dims the label.
@@ -366,7 +386,14 @@ its own guard because `clear()` also works while locked.
 
 - **Layout.** `spacing` sets both gaps in logical pixels (default 8).
   `childAspectRatio` is cell width divided by height (default 1). A value of
-  1.4 makes the cells shorter at the same width.
+  1.4 makes the cells shorter at the same width. For a keypad of width
+  `w` and spacing `s`, each key is `(w - 2 * s) / 3` wide. Divide that
+  width by `childAspectRatio` for the key height. All four rows need
+  `4 * keyHeight + 3 * s` logical pixels (about 430 at width 320 with
+  the defaults). Aim for targets at least 48 × 48 logical pixels.
+  In a shorter panel the grid scrolls vertically without shrinking the keys.
+  Inside a vertical `SingleChildScrollView`, the grid takes its full height
+  and the parent handles scrolling.
 - **Feedback.** `enableHaptics` defaults to true. Custom digit keys control
   their own visual feedback. This example adds no tap highlight.
 - **Accessibility.** With `maskSemantics` enabled, the keypad replaces custom
@@ -400,12 +427,77 @@ and submission locks remain in effect. If the stream fails or your platform
 only supports queries, re-enable protection to check again on the same
 controller.
 
+**Recovering from a protection error.** With platform security
+enabled, the keypad hides the grid during setup and the initial capture check.
+If setup or the query throws, or monitoring reports an error or ends
+unexpectedly, the keypad clears the partial entry and announces “Keypad
+protection unavailable.” It displays a **Retry** button instead of the keys.
+The button supports touch, assistive activation, Enter and Space.
+
+The keypad checks native status before showing the grid. An inactive,
+pending or unavailable mobile integration shows the recovery action.
+Android can still accept input with `windowOnly` protection.
+
+Retry repeats a failed or inactive request. Otherwise it reconnects
+monitoring while retaining the current request. The grid stays hidden
+until a fresh check succeeds. A positive result shows the capture shield.
+Existing manual and submission locks still apply.
+
+To customize recovery, provide a `protectionErrorBuilder` that takes a build
+context and a `retry` callback.
+Return an accessible message and an action that calls `retry`. The keypad
+wraps the result in a live region. The builder receives no PIN or platform
+exception. Use `screenCapturedBuilder` for confirmed capture.
+
+**Checking native protection.** After requesting protection,
+read `await SecureScrambleKeypadPlatform.instance.getScreenProtectionStatus()`.
+This snapshot leaves the native request count unchanged. Pass
+`requireMonitoring: true` after subscribing to require an active native
+listener as well.
+
+| `ScreenProtectionStatus` | Meaning |
+| --- | --- |
+| `operational` | Window protection is active and the current capture reading is negative. |
+| `captured` | The platform reports capture during protection. |
+| `windowOnly` | Android's secure window flag is set but recording detection is unavailable. |
+| `inactive` | No protection request is active. |
+| `pending` | The host window is not ready. |
+| `unavailable` | The mobile integration could not confirm protection or a required listener. |
+| `unsupported` | The default adapter provides no native protection on this target. |
+
+Rebuild the Android or iOS app with the matching native plugin when upgrading.
+Direct calls to `enableScreenProtection()` now throw `MissingPluginException`
+for missing mobile registration. Pair each successful enable with a disable.
+Web and desktop keep the no-op fallback. The existing `isScreenCaptured()`
+query can still return `false` when the signal is unavailable. Custom platforms
+that extend the interface inherit a nullable status method. A `null` result
+means the implementation only supports the legacy query.
+
+The example app's **Capture diagnostics** screen starts with an unknown
+reading. It shows the source and local time of each reading. A one-time
+query is a snapshot. Only a reading from active monitoring is shown as live.
+See the [example guide](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/README.md#capture-diagnostics)
+for how to interpret stopped or failed monitoring.
+
+If you monitor capture directly through the default platform adapter, read
+`onScreenCaptureChanged` again after the stream ends. The adapter shares one
+live stream across listeners and creates a new one after termination.
+
 #### Android
 
 The plugin applies [`FLAG_SECURE`](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SECURE)
 to the host Activity's window to keep its contents out of screenshots and
 off non-secure displays. If the window already had this flag, the plugin
 preserves it when releasing protection.
+
+**Overlays from other apps.** `FLAG_SECURE` controls screen capture.
+The plugin leaves the host's [overlay policy](https://developer.android.com/security/fraud-prevention/activities)
+unchanged. If your app needs to hide non-system overlays on Android 12
+(API 31) or later, declare `android.permission.HIDE_OVERLAY_WINDOWS` in the
+app manifest and call [`Window.setHideOverlayWindows(true)`](https://developer.android.com/reference/android/view/Window#setHideOverlayWindows(boolean))
+on the host window. This affects every route in that window. Restore the
+prior policy after the last protected route closes. Test your supported assistive
+tools with the policy enabled and disabled.
 
 On Android 15 (API 35) and later, the plugin also uses a
 [recording callback](https://developer.android.com/reference/android/view/WindowManager#addScreenRecordingCallback(java.util.concurrent.Executor,java.util.function.Consumer))
@@ -416,10 +508,23 @@ trigger the keypad shield.
 
 #### iOS
 
-The plugin adds a blur overlay to the active window when the app resigns
-active to obscure the app switcher preview. It also monitors
+**Host window ownership.** For independent windows, give each
+Flutter view its own engine. Sharing an engine across simultaneous views
+is unsupported. On older Flutter SDKs
+without a registrar view controller, keep the Flutter controller in the
+window's root, child or presented controller hierarchy.
+
+When the Flutter view's scene resigns active, the plugin blurs that view's
+window for the app switcher. Focus changes in other windows leave ownership
+unchanged. The plugin checks the same scene for
 [active screen capture](https://developer.apple.com/documentation/swiftui/protecting-sensitive-content-when-screen-sharing),
-including recording and mirroring.
+including recording and mirroring. On iOS 15–16 and when the scene signal is
+unspecified, the reading applies to the whole screen hosting that window.
+
+While the view is unattached, blur waits for a host and the stream emits
+no reading. A direct `isScreenCaptured()` call can throw a `PlatformException`
+with code `host_unavailable`. Attach the Flutter view before querying or
+use **Retry** on the keypad after attachment.
 
 **The plugin does not block iOS screenshots.** Capture detection is reactive.
 Frames may be visible before the app receives and handles a capture signal.
@@ -436,17 +541,31 @@ uses a fixed demo PIN solely to illustrate navigation and retry behavior.
 
 ## Verification status
 
-Automated tests cover PIN entry, simulated capture events and both example
-flows. Four [iOS Simulator lifecycle tests](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50454021112)
-passed, covering plugin publication, engine-release blur removal, reference-counted
-protection and re-enabling, and idle capture queries plus stream cancellation and
-resubscription. Normal example behavior was reported successful by the maintainer
-on a physical Galaxy A16 5G (Android 16 / API 36). **Physical-device verification
-is incomplete:** direct native API 36 tests passed for existing host protection,
-reference counting, Activity recreation with manually driven plugin callbacks,
-and protection without the recording permission. Full Flutter embedding/lifecycle
-and live-capture paths, older Android devices, and iOS hardware capture/blur
-remain unverified.
+**iPhone 17 Pro Simulator, iOS 26.5.** The following checks passed locally on
+December 26, 2026 with Flutter 3.50.0, Xcode 26.6 and CocoaPods.
+[Run the simulator tests](#test-on-an-iphone-simulator).
+
+| Suite | Result | What it checks |
+| --- | --- | --- |
+| [Flutter integration](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/integration_test/plugin_integration_test.dart) | 4/4 passed | Native protection cycle, idle capture query and resubscription, login retry after a wrong PIN, and clearing a partial PIN on cancellation before approving a demo transaction. |
+| [Native Swift lifecycle](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/ios/RunnerTests/RunnerTests.swift) | 7/7 passed | Registration, engine teardown, reference counting and re-enabling, capture resubscription, unattached engines, host changes with simulated scenes and lookup across two Flutter engines. |
+
+**Physical iOS devices.** Live recording and mirroring, capture shield
+transitions, app-switcher blur and two simultaneously active scenes still
+need hardware verification. See the [device checklist](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/doc/physical_device_verification.md#ios-physical-device).
+
+**Android hardware.** The maintainer reported normal example behavior on a
+Galaxy A16 5G (Android 16 / API 36). Direct native tests passed for existing
+host protection, reference counting, Activity recreation with manually driven
+plugin callbacks, and protection without the recording permission. Follow-up
+release-mode tests on a Galaxy A16 (Android 17 / API 37) exercised actual
+Flutter engine reattachment, active single-app capture and recovery. The
+permission-omitted regression retest on [commit 3c81b03](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/39#issuecomment-8096574139)
+passed 35 native fixture assertions and 10 sampled screenshots, as well as
+fresh repeated queries during active app-only sharing. These are scoped
+results on earlier commits, not exhaustive frame or target-device guarantees.
+Physical API 24–34 coverage remains deferred; see [#12](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/12).
+
 Do not rely on the native privacy controls for production security until you
 have verified the relevant behavior on your target devices.
 See the [physical-device verification checklist](doc/physical_device_verification.md)
