@@ -7,7 +7,7 @@
 - [x] Sync released main history into trunk ([#38](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/38), both Flutter SDK checks passed; no tree changes).
 - [x] Implementation merged into trunk: #9 accessible protection recovery, #10 explicit mobile protection status, #11 host-scoped iOS privacy (physical acceptance still open), #14 example capture diagnostics, #15 integration CI, #22 short-viewport scrolling and #23 optional contrasting key foreground.
 - [x] Implement #37 and reproduce red/green with the native regression model; physically retest the exact fix on API 37 ([PR #39 retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/39#issuecomment-8096574139)).
-- [ ] Merge #39 to trunk after applicable hosted native checks pass and close #37. Physical retest has passed on PR head `3c81b03`; PR remains open as of this checklist update.
+- [x] #39 merged into trunk (`f623550`) and #37 closed. Physical retest passed on exact PR head `3c81b03`, verified as a trunk ancestor. The merge preceded completion of the 3.50.0 iOS integration job; keep that hosted gate pending until verified.
 - [ ] Complete #12 after #37 merge and reverify affected Android paths on the exact final release candidate. Older API 24–34 physical testing is deferred for this release, not a reduction in SDK support; keep compatibility checks and disclose the hardware evidence limit.
 - [ ] Resolve #26 (canonical reproducible example lockfile and CI lock enforcement).
 - [ ] Complete #11/#13 real iOS hardware qualification or record a **specific maintainer-approved release-scope exception** with unsupported/unverified scenarios disclosed. Physical iOS evidence is not supplied by Simulator.
@@ -26,8 +26,8 @@
 | Gate | Current evidence | Final candidate requirement |
 |---|---|---|
 | Flutter format, analyze, package/example suites | #39 local 229 package and 28 example tests; both hosted Flutter SDK jobs passed | Rerun both development SDKs on the final commit |
-| Minimum SDK / native compatibility | Earlier minimum SDK checks; #39 native SDK compatibility still in progress | Full supported minimum SDK consumer matrix, Android and iOS CocoaPods/SwiftPM |
-| Native example / integration tests | #39 Android example and integration passed; iOS lanes not all complete | Both platform integration targets actually execute and pass; no failure or unexplained cancellation |
+| Minimum SDK / native compatibility | [#39 native SDK compatibility passed](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323269), including minimum SDK Android/CocoaPods and SwiftPM | Full supported minimum SDK consumer matrix, Android and iOS CocoaPods/SwiftPM |
+| Native example / integration tests | [#39 native examples](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323328): Android lanes and iOS 3.47.9 build passed; 3.50.0 iOS integration pending at merge verification | Both platform integration targets actually execute and pass; no failure or unexplained cancellation |
 | Android A01–A11 | API 37 initial and follow-up results in #12, plus #39 physical permission-omitted retest: 35 native assertions, 10 sampled screenshots, fresh false queries during real app-only sharing with no permission error; protected acquired frames black | Repeat affected checks on shipping candidate, retain fixture vs actual Flutter/recording distinctions; older physical hardware deferred; A12 independent |
 | iOS physical I01–I08 | #11/#13 remain open; Simulator is separate | Hardware results or explicit maintainer scope decision |
 | Package quality and archive | #39 package quality passed and local publish dry run 0 warnings | Pana target 160/160, archive review and zero-warning dry run on final candidate |
