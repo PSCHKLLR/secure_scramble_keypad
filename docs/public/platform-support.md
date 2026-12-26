@@ -5,13 +5,13 @@ description: Native screen privacy capabilities, verification scope and remainin
 
 ## Screen privacy
 
-**Unreleased documentation.** The recovery UI and iOS host handling described here are newer than 1.0.1. Stable API versioning does not establish security certification or production readiness.
+**Version 1.1.0.** Stable API versioning does not establish security certification or production readiness.
 
 Platform protection is enabled by default. The grid stays hidden during setup and the initial capture query. An active reported capture clears the partial PIN, locks input and replaces the keypad with a shield. Surrounding content is the host application's responsibility.
 
 If setup or the query throws, or monitoring fails or ends unexpectedly, the keypad clears the partial entry and shows an accessible error with a Retry button. The keypad also shows Retry for inactive, pending or unavailable mobile protection. Retry requests protection again if the previous request failed or is no longer active. Otherwise it keeps the request and checks monitoring and capture again. Android window-only protection still allows entry. Use `protectionErrorBuilder` for a custom message and retry action. The builder receives only the context and callback.
 
-**Native status (unreleased).** After enabling protection, call `SecureScrambleKeypadPlatform.instance.getScreenProtectionStatus()` to distinguish a negative capture reading (`operational`) from detected capture (`captured`), Android protection without a recording signal (`windowOnly`), an unattached host (`pending`), an absent request (`inactive`), a failed check (`unavailable`) or an unsupported platform (`unsupported`). Pass `requireMonitoring: true` to check the native listener after subscribing.
+**Native status.** After enabling protection, call `SecureScrambleKeypadPlatform.instance.getScreenProtectionStatus()` to distinguish a negative capture reading (`operational`) from detected capture (`captured`), Android protection without a recording signal (`windowOnly`), an unattached host (`pending`), an absent request (`inactive`), a failed check (`unavailable`) or an unsupported platform (`unsupported`). Pass `requireMonitoring: true` to check the native listener after subscribing.
 
 Rebuild mobile apps with the matching native plugin. Missing registration on Android or iOS now raises `MissingPluginException` during enable. The Boolean capture query keeps its previous fallback. Existing platform subclasses can inherit a null status and continue using that query.
 
@@ -49,7 +49,7 @@ Check supported accessibility tools, focus and navigation with the policy on and
 
 Evidence: [minimum SDK checks](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50426337259), [native consumer builds](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50428864000), [simulator lifecycle checks](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50454021112).
 
-Full Android Flutter embedding lifecycle, live capture transitions, API 24–34 hardware behavior, and physical iOS multi-window, screenshot, blur and capture behavior remain unverified. Do not rely on native privacy controls for production security until the relevant behavior is verified on target devices.
+Physical API 37 follow-up tests on earlier implementation commits exercised Flutter engine reattachment and app-only live capture. [PR #39 retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/39#issuecomment-8096574139) verified 35 native assertions, 10 sampled screenshots and fresh permission-omitted queries during active sharing. This does not establish exhaustive capture prevention or qualify every target device. Physical API 24–34 coverage remains deferred, and physical iOS multi-window, screenshot, blur and capture behavior remain unverified. Do not rely on native privacy controls for production security until the relevant behavior is verified on target devices.
 
 ## PIN handling
 

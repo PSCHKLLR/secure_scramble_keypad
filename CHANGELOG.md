@@ -1,4 +1,4 @@
-## Unreleased
+## 1.1.0
 
 - On Android, avoid recording callback registration without `DETECT_SCREEN_RECORDING` and tolerate permission denial during cleanup. Repeated capture queries safely fall back when optional recording detection is unavailable, without changing window protection ([#37](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/37)).
 
@@ -7,6 +7,13 @@
 - Show an accessible message and Retry button when keypad protection setup, capture queries or monitoring fail. Customize the recovery UI with `protectionErrorBuilder`. The default platform adapter renews a terminated capture stream on the next request ([#9](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/9)).
 
 - Add `ScreenProtectionStatus` and `getScreenProtectionStatus()`. The keypad checks mobile protection before showing the grid and accepts Android window-only protection. Missing mobile registration now throws during enable. Rebuild mobile apps with the matching native plugin ([#10](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/10)).
+
+- Keep all keypad rows reachable by scrolling in bounded short viewports, without shrinking keys or introducing scrolling in normal-height layouts ([#22](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/22)).
+- Add `keyForegroundColor` for built-in digit and enabled Backspace labels so apps can choose readable contrast on dark surfaces. Existing default styling and custom builders are unchanged ([#23](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/23)).
+- Improve example capture diagnostics to distinguish unknown, live and last-observed readings and display their source and timestamp ([#14](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/14)).
+- Run the native plugin integration tests on Android and iOS in CI and enforce the example lockfile on its canonical Flutter 3.47.9 SDK without constraining consumer SDK compatibility ([#15](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/15), [#26](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/26)).
+
+**Compatibility and verification:** The declared SDK floors remain Flutter 3.27 / Dart 3.6, Android API 24 and iOS 15. Rebuild mobile apps when upgrading; missing native registration now fails explicitly during protection enable. Android API 37 physical results on earlier implementation commits include active capture and reattachment, but do not qualify every target device; physical earlier Android and iOS verification remain limited. iOS screenshots cannot be blocked, capture detection is reactive, and stable versioning is not security certification.
 
 ## 1.0.1
 

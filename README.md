@@ -3,7 +3,7 @@
 A Flutter PIN keypad with randomized digits, configurable input clearing
 and native screen privacy controls on Android and iOS.
 
-> **1.0.1 — keypad input and capture fixes.** Stable versioning does not certify
+> **1.1.0 — explicit protection status, recovery, and keypad layout.** Stable versioning does not certify
 > the native privacy controls or imply a security audit. Physical-device
 > verification is incomplete (especially on iOS). Do not rely on the native
 > privacy controls for production security until verified on your target devices.
@@ -56,15 +56,15 @@ The native plugin targets Android API 24+ and iOS 15.0+.
 
 The [minimum SDK workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50426337259)
 passed 187 Dart tests in an isolated consumer. The [native build workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50428864000)
-passed all five builds. These checks establish build and package compatibility,
+passed all five builds. Later [native compatibility checks for #39](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323269) also passed the five supported lanes. These checks establish build and package compatibility,
 not runtime security behavior on physical devices or compatibility of the
 newer development and example dependencies with the minimum Flutter SDK.
 
-For the held-tap and capture fixes, check that [pub.dev](https://pub.dev/packages/secure_scramble_keypad) lists 1.0.1 or later, then add the following dependency. You can also use the local checkout below.
+These instructions target 1.1.0. Check that [pub.dev](https://pub.dev/packages/secure_scramble_keypad) lists 1.1.0 before using the hosted dependency below. If it is not yet available, use a local checkout instead.
 
 ```yaml
 dependencies:
-  secure_scramble_keypad: ^1.0.1
+  secure_scramble_keypad: ^1.1.0
 ```
 
 Run `flutter pub get` and rebuild the app. Alternatively, to use a local checkout, place `secure_scramble_keypad/` beside your Flutter
@@ -427,7 +427,7 @@ and submission locks remain in effect. If the stream fails or your platform
 only supports queries, re-enable protection to check again on the same
 controller.
 
-**Recovering from a protection error (unreleased).** With platform security
+**Recovering from a protection error.** With platform security
 enabled, the keypad hides the grid during setup and the initial capture check.
 If setup or the query throws, or monitoring reports an error or ends
 unexpectedly, the keypad clears the partial entry and announces “Keypad
@@ -449,7 +449,7 @@ Return an accessible message and an action that calls `retry`. The keypad
 wraps the result in a live region. The builder receives no PIN or platform
 exception. Use `screenCapturedBuilder` for confirmed capture.
 
-**Checking native protection (unreleased).** After requesting protection,
+**Checking native protection.** After requesting protection,
 read `await SecureScrambleKeypadPlatform.instance.getScreenProtectionStatus()`.
 This snapshot leaves the native request count unchanged. Pass
 `requireMonitoring: true` after subscribing to require an active native
@@ -508,7 +508,7 @@ trigger the keypad shield.
 
 #### iOS
 
-**Host window ownership (unreleased).** For independent windows, give each
+**Host window ownership.** For independent windows, give each
 Flutter view its own engine. Sharing an engine across simultaneous views
 is unsupported. On older Flutter SDKs
 without a registrar view controller, keep the Flutter controller in the
@@ -557,8 +557,14 @@ need hardware verification. See the [device checklist](https://github.com/PSCHKL
 **Android hardware.** The maintainer reported normal example behavior on a
 Galaxy A16 5G (Android 16 / API 36). Direct native tests passed for existing
 host protection, reference counting, Activity recreation with manually driven
-plugin callbacks, and protection without the recording permission. Full Flutter
-lifecycle handling, live capture and older Android devices remain unverified.
+plugin callbacks, and protection without the recording permission. Follow-up
+release-mode tests on a Galaxy A16 (Android 17 / API 37) exercised actual
+Flutter engine reattachment, active single-app capture and recovery. The
+permission-omitted regression retest on [commit 3c81b03](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/39#issuecomment-8096574139)
+passed 35 native fixture assertions and 10 sampled screenshots, as well as
+fresh repeated queries during active app-only sharing. These are scoped
+results on earlier commits, not exhaustive frame or target-device guarantees.
+Physical API 24–34 coverage remains deferred; see [#12](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/12).
 
 Do not rely on the native privacy controls for production security until you
 have verified the relevant behavior on your target devices.
