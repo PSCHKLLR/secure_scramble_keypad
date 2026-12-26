@@ -14,6 +14,8 @@ import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 import 'package:secure_scramble_keypad_example/main.dart';
 import 'package:secure_scramble_keypad_example/screen/capture_diagnostics_screen.dart';
 
+import 'enter_pin.dart';
+
 Future<void> pumpDiagnostics(WidgetTester tester) async {
   await tester.pumpWidget(const MaterialApp(
     home: CaptureDiagnosticsScreen(),
@@ -58,19 +60,6 @@ Future<FakeLoginPlatform> openPinLogin(WidgetTester tester) async {
   await tester.pumpAndSettle();
 
   return platform;
-}
-
-Future<void> enterPin(
-  WidgetTester tester,
-  String pin,
-) async {
-  for (final digit in pin.split('')) {
-    final finder = find.text(digit);
-
-    await tester.ensureVisible(finder);
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
 }
 
 class FakeLoginPlatform extends SecureScrambleKeypadPlatform {

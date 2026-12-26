@@ -2,6 +2,9 @@
 
 ## Current progress
 
+- The local iPhone Simulator script and Flutter 3.50.0 CocoaPods CI job run the same native lifecycle and Flutter integration suites. The example now exercises idle capture queries and resubscription, PIN retry, and transaction cancellation and approval through the native plugin.
+- Local verification on December 25, 2026 with Flutter 3.50.0 and Xcode 26.6 passed four Swift tests and three Flutter integration tests on an iPhone 17 Pro simulator running iOS 26.5. Formatting, analysis and all 23 example widget tests passed. Physical iPhone checks I01–I07 remain open.
+
 - CI implementation (#15) runs `plugin_integration_test.dart` on an Android API 35 emulator and the iOS Simulator with Flutter 3.50.0. It exercises the native protection cycle, capture query and initial stream event.
 - Verification scope for #15 covers channel registration and responses. Live capture and app-switcher privacy still need the physical checks in #12 and #13.
 

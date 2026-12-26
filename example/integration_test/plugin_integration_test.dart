@@ -3,6 +3,11 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
+import 'package:secure_scramble_keypad_example/main.dart';
+
+import '../test/enter_pin.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -36,5 +41,57 @@ void main() {
           .invokeMethod<void>('disableScreenProtection')
           .timeout(deadline);
     }
+  });
+
+  testWidgets('native capture query and both subscriptions agree while idle',
+      (_) async {
+    final captured =
+        await methods.invokeMethod<bool>('isScreenCaptured').timeout(deadline);
+    expect(captured, isFalse);
+
+    final states = SecureScrambleKeypadPlatform.instance.onScreenCaptureChanged;
+    // Stream.first cancels each subscription after its initial native event.
+    for (var i = 0; i < 2; i++) {
+      expect(await states.first.timeout(deadline), captured);
+    }
+  });
+
+  testWidgets('login clears a rejected PIN and accepts a retry',
+      (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.tap(find.text('PIN login'));
+    await tester.pumpAndSettle();
+
+    await enterPin(tester, '111111');
+    expect(find.text('Incorrect PIN. Please try again.'), findsOneWidget);
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
+
+    await enterPin(tester, '123456');
+    expect(find.text('Demo login successful'), findsOneWidget);
+    expect(find.byType(SecureScrambleKeypad), findsNothing);
+  });
+
+  testWidgets('cancelling clears partial entry before demo approval',
+      (tester) async {
+    await tester.pumpWidget(const MyApp());
+    final transaction = find.text('Transaction approval');
+    await tester.tap(transaction);
+    await tester.pumpAndSettle();
+    await enterPin(tester, '12');
+    expect(find.byIcon(Icons.circle), findsNWidgets(2));
+
+    final cancel = find.text('Cancel');
+    await tester.ensureVisible(cancel);
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    expect(find.text('Demo transaction approved'), findsNothing);
+
+    await tester.tap(transaction);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
+
+    await enterPin(tester, '123456');
+    expect(find.text('Demo transaction approved'), findsOneWidget);
+    expect(find.byType(SecureScrambleKeypad), findsNothing);
   });
 }
