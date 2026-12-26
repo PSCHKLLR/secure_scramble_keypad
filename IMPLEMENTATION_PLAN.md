@@ -2,6 +2,9 @@
 
 ## Current progress
 
+- Implementation (#9) separates loading, protection failure and confirmed capture. The built-in recovery action and optional `protectionErrorBuilder` retry monitoring and require a fresh capture query.
+- Verification for #9 covers simulated setup, query and stream failures, keyboard and semantics activation, repeated retries, stale callbacks and native reference balancing. Physical screen reader behavior remains unverified.
+
 - The local iPhone Simulator script and Flutter 3.50.0 CocoaPods CI job run the same native lifecycle and Flutter integration suites. The example now exercises idle capture queries and resubscription, PIN retry, and transaction cancellation and approval through the native plugin.
 - Local verification on December 25, 2026 with Flutter 3.50.0 and Xcode 26.6 passed four Swift tests and three Flutter integration tests on an iPhone 17 Pro simulator running iOS 26.5. Formatting, analysis and all 23 example widget tests passed. Physical iPhone checks I01–I07 remain open.
 

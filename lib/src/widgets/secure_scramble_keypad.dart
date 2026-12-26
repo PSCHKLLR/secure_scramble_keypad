@@ -26,6 +26,15 @@ typedef KeypadBackspaceBuilder = Widget Function(
   VoidCallback? onTap,
 );
 
+/// Builds an accessible replacement for the keypad when protection fails.
+///
+/// Display a generic message and connect an action to [retry]. The callback
+/// starts a fresh check and ignores repeated calls for the same failure.
+typedef KeypadProtectionErrorBuilder = Widget Function(
+  BuildContext context,
+  VoidCallback retry,
+);
+
 /// A three-column PIN keypad with shuffled digits and optional native protection.
 ///
 /// Keep [controller] and [onCompleted] stable across rebuilds. Replacing either
@@ -65,8 +74,9 @@ class SecureScrambleKeypad extends StatefulWidget {
 
   /// Whether to request native protection and monitor capture. Defaults to true.
   ///
-  /// The grid stays hidden during setup and the initial capture query. A failed
-  /// setup, failed query or interrupted capture stream can keep the grid hidden.
+  /// The grid stays hidden during setup and the initial capture query.
+  /// Setup, query or monitoring failures show [protectionErrorBuilder] or
+  /// the default recovery message and Retry button instead of the grid.
   /// An active capture signal replaces it with [screenCapturedBuilder] or the
   /// built-in message.
   ///
@@ -109,6 +119,12 @@ class SecureScrambleKeypad extends StatefulWidget {
   /// Defaults to a warning message. Keep sensitive content out of this widget.
   final WidgetBuilder? screenCapturedBuilder;
 
+  /// Replaces the default protection failure message and Retry button.
+  ///
+  /// Receives a retry callback without platform errors or entry data. The
+  /// keypad wraps the result in a live region. Keep the message accessible.
+  final KeypadProtectionErrorBuilder? protectionErrorBuilder;
+
   /// Builds each digit key. Omit to use the built-in buttons.
   ///
   /// Use the supplied callback to preserve input checks and haptics. See
@@ -140,6 +156,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     this.maskSemantics = true,
     this.onCompleted,
     this.screenCapturedBuilder,
+    this.protectionErrorBuilder,
     this.keyBuilder,
     this.backspaceBuilder,
     this.leftActionBuilder,
@@ -150,16 +167,17 @@ class SecureScrambleKeypad extends StatefulWidget {
   State<SecureScrambleKeypad> createState() => _SecureScrambleKeypadState();
 }
 
+enum _ProtectionState { loading, ready, unavailable }
+
 class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     with WidgetsBindingObserver {
   Future<void> Function(String)? _entryHandler;
   SecureScrambleKeypadPlatform? _activePlatform;
   int _protectionVersion = 0;
   int _inputVersion = 0;
-  bool _captureReady = false;
+  _ProtectionState _protection = _ProtectionState.loading;
   StreamSubscription<bool>? _captureSubscription;
   int _captureRevision = 0;
-  bool _captureStreamFailed = false;
   bool _reportedCapture = false;
 
   @override
@@ -178,8 +196,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   }
 
   bool get _waitingForProtection =>
-      widget.enablePlatformSecurity &&
-      (_activePlatform == null || !_captureReady || _captureStreamFailed);
+      widget.enablePlatformSecurity && _protection != _ProtectionState.ready;
 
   Future<void> _playHaptic() async {
     try {
@@ -252,11 +269,13 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     SecureScrambleKeypadPlatform platform,
     int version,
   ) async {
-    _captureReady = false;
+    _protection = _ProtectionState.loading;
     var revision = _captureRevision;
 
     bool isCurrent() =>
-        mounted && version == _protectionVersion && !_captureStreamFailed;
+        mounted &&
+        version == _protectionVersion &&
+        _protection != _ProtectionState.unavailable;
 
     bool captured;
 
@@ -271,13 +290,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
         captured = await platform.isScreenCaptured();
       }
     } catch (error, stack) {
-      if (!isCurrent()) return;
-
-      FlutterError.reportError(FlutterErrorDetails(
-        exception: error,
-        stack: stack,
-        library: 'secure_scramble_keypad',
-      ));
+      if (isCurrent()) _protectionFailed(error, stack);
       return;
     }
 
@@ -288,7 +301,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     }
 
     setState(() {
-      _captureReady = true;
+      _protection = _ProtectionState.ready;
     });
   }
 
@@ -299,7 +312,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
   void _handleCaptureEvent(bool captured) {
     if (!mounted || _activePlatform == null) return;
-    if (_captureStreamFailed) return;
+    if (_protection == _ProtectionState.unavailable) return;
 
     _captureRevision++;
     _reportCapture(captured);
@@ -308,16 +321,15 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     }
   }
 
-  void _handleCaptureError(Object error, StackTrace stack) {
-    if (!mounted || _activePlatform == null || _captureStreamFailed) return;
-
-    _captureRevision++;
+  void _protectionFailed(Object error, StackTrace stack) {
+    if (!mounted || _protection == _ProtectionState.unavailable) return;
 
     setState(() {
-      _captureStreamFailed = true;
+      _protection = _ProtectionState.unavailable;
       _inputVersion++;
     });
 
+    unawaited(_cancelCaptureSubscription());
     widget.controller.clear();
 
     FlutterError.reportError(FlutterErrorDetails(
@@ -327,19 +339,47 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     ));
   }
 
+  void _retryProtection(int version) {
+    if (!mounted ||
+        version != _protectionVersion ||
+        _protection != _ProtectionState.unavailable) {
+      return;
+    }
+
+    setState(() {
+      _protection = _ProtectionState.loading;
+      _protectionVersion++;
+    });
+
+    // Retain a successful native enable across query and stream retries.
+    final platform = _activePlatform;
+    if (platform == null) {
+      unawaited(_enableProtection(_protectionVersion));
+    } else {
+      _startMonitoring(platform, _protectionVersion);
+    }
+  }
+
+  void _startMonitoring(SecureScrambleKeypadPlatform platform, int version) {
+    _subscribeToCapture(platform);
+    if (_protection != _ProtectionState.unavailable) {
+      unawaited(_queryCapture(platform, version));
+    }
+  }
+
   void _subscribeToCapture(SecureScrambleKeypadPlatform platform) {
     if (!platform.expectsCaptureEvents) return;
     try {
       _captureSubscription = platform.onScreenCaptureChanged.listen(
         _handleCaptureEvent,
-        onError: _handleCaptureError,
-        onDone: () => _handleCaptureError(
+        onError: _protectionFailed,
+        onDone: () => _protectionFailed(
           StateError('Capture monitoring ended unexpectedly.'),
           StackTrace.current,
         ),
       );
     } catch (error, stack) {
-      _handleCaptureError(error, stack);
+      _protectionFailed(error, stack);
     }
   }
 
@@ -363,11 +403,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     try {
       await platform.enableScreenProtection();
     } catch (error, stack) {
-      FlutterError.reportError(FlutterErrorDetails(
-        exception: error,
-        stack: stack,
-        library: 'secure_scramble_keypad',
-      ));
+      if (version == _protectionVersion) _protectionFailed(error, stack);
       return;
     }
 
@@ -377,10 +413,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     }
 
     _activePlatform = platform;
-
-    _subscribeToCapture(platform);
-
-    await _queryCapture(platform, version);
+    _startMonitoring(platform, version);
   }
 
   Future<void> _cancelCaptureSubscription() async {
@@ -404,8 +437,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     final previous = _activePlatform;
 
     _activePlatform = null;
-    _captureReady = false;
-    _captureStreamFailed = false;
+    _protection = _ProtectionState.loading;
     _reportedCapture = false;
     unawaited(_cancelCaptureSubscription());
 
@@ -605,7 +637,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
           _reportedCapture &&
           widget.controller.value.isScreenCaptured &&
           _captureSubscription != null &&
-          !_captureStreamFailed) {
+          _protection != _ProtectionState.unavailable) {
         // Ignore outstanding queries but retain this session until capture ends.
         _protectionVersion++;
       } else {
@@ -615,6 +647,9 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
         !widget.enablePlatformSecurity &&
         _activePlatform != null) {
       _updateProtection(false);
+    } else if (changedController &&
+        _protection == _ProtectionState.unavailable) {
+      _protectionVersion++;
     } else if (changedController && _activePlatform != null) {
       _reportedCapture = false;
       final version = ++_protectionVersion;
@@ -638,7 +673,21 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
   @override
   Widget build(BuildContext context) {
-    if (_waitingForProtection) return const SizedBox.shrink();
+    if (_waitingForProtection) {
+      if (_protection == _ProtectionState.loading) {
+        return const SizedBox.shrink();
+      }
+
+      final version = _protectionVersion;
+      void retry() => _retryProtection(version);
+      final builder = widget.protectionErrorBuilder;
+      if (builder == null) return _ProtectionError(retry: retry);
+      return Semantics(
+        container: true,
+        liveRegion: true,
+        child: builder(context, retry),
+      );
+    }
 
     return ListenableBuilder(
       listenable: widget.controller,
@@ -649,6 +698,69 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
             ? _buildCaptureShield(context)
             : _buildGrid(state.layout);
       },
+    );
+  }
+}
+
+class _ProtectionError extends StatelessWidget {
+  const _ProtectionError({required this.retry});
+
+  final VoidCallback retry;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFFFFFFFF),
+      child: SingleChildScrollView(
+        primary: false,
+        padding: const EdgeInsets.all(16),
+        child: DefaultTextStyle(
+          style: const TextStyle(color: Color(0xFF111827), fontSize: 16),
+          textAlign: TextAlign.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                container: true,
+                liveRegion: true,
+                child: const Text('Keypad protection unavailable.'),
+              ),
+              const SizedBox(height: 12),
+              FocusableActionDetector(
+                shortcuts: const {
+                  SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+                  SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+                },
+                actions: {
+                  ActivateIntent: CallbackAction<ActivateIntent>(
+                    onInvoke: (_) => retry(),
+                  ),
+                },
+                child: Builder(builder: (context) {
+                  return Semantics(
+                    container: true,
+                    button: true,
+                    child: GestureDetector(
+                      onTap: retry,
+                      child: ColoredBox(
+                        color: Focus.of(context).hasFocus
+                            ? const Color(0xFF1D4ED8)
+                            : const Color(0xFF111827),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                              vertical: 16, horizontal: 24),
+                          child: Text('Retry',
+                              style: TextStyle(color: Color(0xFFFFFFFF))),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

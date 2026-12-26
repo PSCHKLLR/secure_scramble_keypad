@@ -12,7 +12,7 @@ class FakeProtectionPlatform extends SecureScrambleKeypadPlatform {
   bool captured = false;
   int captureQueries = 0;
   Completer<bool>? captureGate;
-  final captureEvents = StreamController<bool>.broadcast();
+  var captureEvents = StreamController<bool>.broadcast();
 
   @override
   Future<void> enableScreenProtection() async {

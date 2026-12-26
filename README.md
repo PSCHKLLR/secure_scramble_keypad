@@ -291,6 +291,7 @@ holds the optional action, the last shuffled digit and backspace.
 | `backspaceBuilder` | `context, onTap` | Pass the nullable callback through. It is null when there is nothing to delete or input is disabled. |
 | `leftActionBuilder` | `context` | Supply your own action and decide when to enable it. The slot is empty by default. |
 | `screenCapturedBuilder` | `context` | Replace the entire grid with a message while capture is active. Keep sensitive details out of this message. |
+| `protectionErrorBuilder` | `context, retry` | Replace the failure message and Retry button. Connect your action to the supplied callback. |
 
 ### Style the keys
 
@@ -399,6 +400,24 @@ active capture, it keeps the shield and listener until capture ends. Manual
 and submission locks remain in effect. If the stream fails or your platform
 only supports queries, re-enable protection to check again on the same
 controller.
+
+**Recovering from a protection error (unreleased).** With platform security
+enabled, the keypad hides the grid during setup and the initial capture check.
+If setup or the query throws, or monitoring reports an error or ends
+unexpectedly, the keypad clears the partial entry and announces “Keypad
+protection unavailable.” It displays a **Retry** button instead of the keys.
+The button supports touch, assistive activation, Enter and Space.
+
+Retry repeats a failed enable or reconnects monitoring while keeping an
+already enabled window protected. The grid stays hidden until a fresh capture
+check succeeds. A positive result shows the capture shield. Existing manual
+and submission locks still apply.
+
+To customize recovery, provide a `protectionErrorBuilder` that takes a build
+context and a `retry` callback.
+Return an accessible message and an action that calls `retry`. The keypad
+wraps the result in a live region. The builder receives no PIN or platform
+exception. Use `screenCapturedBuilder` for confirmed capture.
 
 If you monitor capture directly through the default platform adapter, read
 `onScreenCaptureChanged` again after the stream ends. The adapter shares one
