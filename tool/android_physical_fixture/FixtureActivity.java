@@ -50,9 +50,12 @@ public final class FixtureActivity extends Activity {
     return (getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0;
   }
   private Object call(String method) {
+    return call(method, null);
+  }
+  private Object call(String method, Object arguments) {
     Object[] value = {null};
     boolean[] done = {false};
-    plugin.onMethodCall(new MethodCall(method, null), new MethodChannel.Result() {
+    plugin.onMethodCall(new MethodCall(method, arguments), new MethodChannel.Result() {
       @Override public void success(Object result) { done[0] = true; value[0] = result; }
       @Override public void error(String code, String message, Object details) { throw new AssertionError(code); }
       @Override public void notImplemented() { throw new AssertionError("not implemented " + method); }
@@ -144,6 +147,7 @@ public final class FixtureActivity extends Activity {
           plugin.onCancel(null);
           report("A09_CANCEL_REMOVES_CALLBACK", readField("screenRecordingCallback") == null);
           call("disableScreenProtection"); report("A09_RELEASE_CLEARS", !secure()); break;
+        case "openWithoutPermission": break; // unprotected test-only target for optional user-consented projection
         case "withoutPermission":
           report("A10_PERMISSION_ABSENT", checkSelfPermission("android.permission.DETECT_SCREEN_RECORDING")
               != PackageManager.PERMISSION_GRANTED);
@@ -153,7 +157,26 @@ public final class FixtureActivity extends Activity {
           report("A10_CALLBACK_NOT_REGISTERED", readField("screenRecordingCallback") == null);
           call("enableScreenProtection"); report("A10_FLAG_PROTECTS_WITHOUT_PERMISSION", secure());
           report("A10_STATUS_WINDOW_ONLY", "windowOnly".equals(call("getScreenProtectionStatus")));
-          plugin.onCancel(null); break;
+          boolean repeatedFalse = true;
+          for (int i = 0; i < 3; i++) {
+            repeatedFalse &= Boolean.FALSE.equals(call("isScreenCaptured"));
+          }
+          report("A10_REPEATED_QUERY_FALSE", repeatedFalse);
+          report("A10_MONITORED_STATUS_WINDOW_ONLY", "windowOnly".equals(call("getScreenProtectionStatus", true)));
+          report("A10_REPEATED_CALLBACK_ABSENT", readField("screenRecordingCallback") == null);
+          plugin.onCancel(null);
+          report("A10_CANCEL_CALLBACK_ABSENT", readField("screenRecordingCallback") == null);
+          events = 0; lastEvent = null; listen();
+          report("A10_RESUBSCRIBE_FALSE", events == 1 && Boolean.FALSE.equals(lastEvent));
+          report("A10_RESUBSCRIBE_QUERY_FALSE", Boolean.FALSE.equals(call("isScreenCaptured")));
+          plugin.onDetachedFromActivity();
+          report("A10_STATUS_DETACHED", "pending".equals(call("getScreenProtectionStatus")));
+          plugin.onAttachedToActivity(activityBinding());
+          report("A10_REATTACHED_WINDOW_ONLY", secure() && "windowOnly".equals(call("getScreenProtectionStatus", true)));
+          report("A10_REATTACHED_QUERY_FALSE", Boolean.FALSE.equals(call("isScreenCaptured")));
+          plugin.onCancel(null);
+          report("A10_FINAL_CANCEL_CALLBACK_ABSENT", readField("screenRecordingCallback") == null);
+          break;
         case "withoutPermissionRelease":
           call("disableScreenProtection"); report("A10_RELEASE_CLEARS", !secure()); break;
         default: throw new AssertionError("Unknown stage: " + action);
