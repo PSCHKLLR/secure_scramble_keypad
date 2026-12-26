@@ -2120,14 +2120,20 @@ void main() {
           child: Center(
               child: SizedBox(
             width: 320,
-            child: SecureScrambleKeypad(
-              controller: controller,
-              keyForegroundColor:
-                  dark ? foreground : DefaultKeyButton.defaultForegroundColor,
-              onCompleted: (_) {},
-              enableHaptics: false,
-              enablePlatformSecurity: false,
-            ),
+            child: dark
+                ? SecureScrambleKeypad(
+                    controller: controller,
+                    keyForegroundColor: foreground,
+                    onCompleted: (_) {},
+                    enableHaptics: false,
+                    enablePlatformSecurity: false,
+                  )
+                : SecureScrambleKeypad(
+                    controller: controller,
+                    onCompleted: (_) {},
+                    enableHaptics: false,
+                    enablePlatformSecurity: false,
+                  ),
           )),
         ),
       ));
