@@ -1,5 +1,7 @@
 ## Unreleased
 
+- On Android, avoid recording callback registration without `DETECT_SCREEN_RECORDING` and tolerate permission denial during cleanup. Repeated capture queries safely fall back when optional recording detection is unavailable, without changing window protection ([#37](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/37)).
+
 - Bind iOS blur and capture monitoring to the Flutter host window and scene. An unattached view can return `host_unavailable` on a capture query. Retry after attachment ([#11](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/11)).
 
 - Show an accessible message and Retry button when keypad protection setup, capture queries or monitoring fail. Customize the recovery UI with `protectionErrorBuilder`. The default platform adapter renews a terminated capture stream on the next request ([#9](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/9)).

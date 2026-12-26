@@ -134,13 +134,27 @@ pixel_check A09_after_recreate protected
 stage reattachRelease
 pixel_check A09_after_release visible
 app="$no_permission"
+ensure_projection() {
+  device shell dumpsys media_projection | grep -F 'RECORD_CONTENT_TASK' | grep -F "$app/" >/dev/null || {
+    echo "No verified fixture-only projection; refusing active-capture test" >&2; exit 1;
+  }
+}
+if [[ "${SSK_WAIT_FOR_CAPTURE:-0}" == 1 ]]; then
+  stage openWithoutPermission
+  echo "Start a legitimate OS MediaProjection single-app share of the disposable no-permission fixture only. Do not share the full screen."
+  read -r -p "Press Enter when the fixture-only share is active. "
+  ensure_projection
+  ensure_top
+fi
 stage withoutPermission
+if [[ "${SSK_WAIT_FOR_CAPTURE:-0}" == 1 ]]; then ensure_projection; fi
 pixel_check A10_without_permission protected
 stage withoutPermissionRelease
 pixel_check A10_release visible
+if [[ "${SSK_WAIT_FOR_CAPTURE:-0}" == 1 ]]; then ensure_projection; fi
 device logcat -d -s SSKFixture:I | grep -F "$RUN" > "$D/results.log"
 if grep -F FAIL "$D/results.log"; then exit 1; fi
 cat "$D/results.log"
 count="$(grep -c ' PASS$' "$D/results.log")"
-test "$count" -eq 25
-echo "25 native assertions and 10 sampled screenshot checks passed."
+test "$count" -eq 35
+echo "35 native assertions and 10 sampled screenshot checks passed."
