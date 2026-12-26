@@ -52,8 +52,10 @@ abstract class SecureScrambleKeypadPlatform extends PlatformInterface {
 
   /// Returns true when the platform reports active capture.
   ///
-  /// The default implementation also returns false when capture state is
-  /// unavailable. A false result cannot rule out recording or screenshots.
+  /// A false result can include an unavailable recording signal and cannot
+  /// rule out recording or screenshots. On iOS, querying before the Flutter
+  /// view is attached can throw a platform exception with code
+  /// `host_unavailable`. Retry after attachment.
   Future<bool> isScreenCaptured() {
     throw UnimplementedError(
       'isScreenCaptured() has not been implemented.',

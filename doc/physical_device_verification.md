@@ -78,6 +78,7 @@ An iOS Simulator pass is not a substitute for these tests. Use a borrowed or ded
 | I05 | Stop diagnostics subscription, toggle recording/mirroring, then resubscribe while active. | No new events after cancellation; fresh initial state on resubscription; no stale callbacks. |
 | I06 | Take a normal screenshot while using the keypad, using only dummy data. | iOS screenshots are not blocked by the plugin. Document this expected limitation; never claim screenshot prevention. |
 | I07 | Repeat I01–I05 on both an iOS 15–16 device (legacy path) and iOS 17+ device (scene-trait path). | Behavior matches the relevant API path. If one OS range cannot be tested, mark that range Blocked. |
+| I08 | On a physical iPad with multi-window support, use a test host with two scenes and separate Flutter engines. The bundled example is single-scene. Protect one window, switch focus, compare each app-switcher preview and repeat I03–I05. Move the Flutter view, release its engine and repeat with the windows reversed. | Only the protected host blurs. Capture reads and events follow its scene or the shared screen on the legacy path. The previous window has no leftover blur or callbacks. Record each OS and build mode separately. |
 
 ## Evidence and acceptance
 
@@ -118,3 +119,4 @@ Reproduce with the [test-only fixture instructions](https://github.com/PSCHKLLR/
 | I05 | | | Not run | |
 | I06 | | | Not run | |
 | I07 | | | Not run | |
+| I08 | | | Blocked | Physical multi-window host unavailable. Simulator tests use scene doubles. |
