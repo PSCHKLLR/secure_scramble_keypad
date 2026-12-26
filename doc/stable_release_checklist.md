@@ -1,6 +1,6 @@
 # v1.1.0 release checklist
 
-**Status (2026-12-27):** v1.1.0 candidate prepared, not published; final candidate qualification pending. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.
+**Status (2026-12-27):** v1.1.0 candidate qualified within maintainer-approved scope and merged into trunk, not published. Promotion and registry verification pending. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.
 
 ## 1. Scope and issue completion
 
@@ -8,9 +8,9 @@
 - [x] Implementation merged into trunk: #9 accessible protection recovery, #10 explicit mobile protection status, #11 host-scoped iOS privacy (physical acceptance still open), #14 example capture diagnostics, #15 integration CI, #22 short-viewport scrolling and #23 optional contrasting key foreground.
 - [x] Implement #37 and reproduce red/green with the native regression model; physically retest the exact fix on API 37 ([PR #39 retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/39#issuecomment-8096574139)).
 - [x] #39 merged into trunk (`f623550`) and #37 closed. Physical retest passed on exact PR head `3c81b03`, verified as a trunk ancestor. The 3.50.0 iOS integration subsequently passed; all applicable #39 hosted checks passed.
-- [ ] Complete #12 after #37 merge and reverify affected Android paths on the exact final release candidate. Older API 24–34 physical testing is deferred for this release, not a reduction in SDK support; keep compatibility checks and disclose the hardware evidence limit.
+- [x] #12 closed: [final A16 API 37 candidate retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/43#issuecomment-8102347999), 35 native assertions and 32 sampled screenshot checks; normal and permission-omitted active sharing, query/listener and release/recovery verified. Older API 24–34 physical testing deferred for this release, not a reduction in SDK support. A12 overlay independent.
 - [x] #26 resolved and closed: [PR #41](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/41) merged (`a0f7506`), both SDK lanes, canonical enforcement/drift checks, quality and native examples passed.
-- [ ] Complete #11/#13 real iOS hardware qualification or record a **specific maintainer-approved release-scope exception** with unsupported/unverified scenarios disclosed. Physical iOS evidence is not supplied by Simulator.
+- [x] **Maintainer-approved iOS hardware scope exception for v1.1.0 only (2026-12-27 04:20 MYT):** defer physical live recording/mirroring, app-switcher blur, simultaneous scenes and iOS 15–16 legacy capture ([#11](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/11), [#13](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/13) remain open). Simulator/native CI is not physical acceptance. Retain declared iOS 15+ support; disclose unverified target-device behavior, reactive capture and inability to block screenshots. No security certification; no automatic waiver for later releases.
 - [x] Confirm release scope and defer #2, #4, #6, #16, #20, #24, #25, #27 to later work unless a new release blocker is established.
 
 ## 2. Prepare the release candidate
@@ -19,21 +19,21 @@
 - [x] Align package, Android, podspec and example lock metadata to 1.1.0; preserve the independent example version. Verify canonical lock resolution in candidate CI.
 - [x] Reviewed public API and matching native rebuild requirements for `ScreenProtectionStatus`, `getScreenProtectionStatus()`, `protectionErrorBuilder`, `keyForegroundColor` and explicit missing mobile registration errors.
 - [x] Update README/public integration docs for 1.1.0; preserve SDK floors and physical evidence limits. Hosted dependency instructions conditional on registry availability.
-- [ ] Freeze one candidate commit and verify release archive content, excluding test-only tooling and internal records; ensure no sensitive evidence or unintended generated files ship.
+- [x] Verified exact candidate `739288d7874dc8584ccee0c6c440f5f0dd0780b9` (tree `3a38decdea1febaf161b25ae0720339a958e19ad`), merged in [#43](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/43) at `8fa36c5` with identical tree. Local clean dry run 108 KB, zero warnings; archive listing inspected, maintainer-only fixture/checklist and generated binaries excluded. This checklist-only follow-up is excluded by `.pubignore`; verify published archive matches reviewed content.
 
 ## 3. Candidate verification
 
 | Gate | Current evidence | Final candidate requirement |
 |---|---|---|
-| Flutter format, analyze, package/example suites | #39 local 229 package and 28 example tests; both hosted Flutter SDK jobs passed | Rerun both development SDKs on the final commit |
-| Minimum SDK / native compatibility | [#39 native SDK compatibility passed](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323269), including minimum SDK Android/CocoaPods and SwiftPM | Full supported minimum SDK consumer matrix, Android and iOS CocoaPods/SwiftPM |
-| Native example / integration tests | [#39 native examples](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323328): all four jobs passed; both 3.50.0 platform integration targets executed and passed | Both platform integration targets actually execute and pass; no failure or unexplained cancellation |
-| Android A01–A11 | API 37 initial and follow-up results in #12, plus #39 physical permission-omitted retest: 35 native assertions, 10 sampled screenshots, fresh false queries during real app-only sharing with no permission error; protected acquired frames black | Repeat affected checks on shipping candidate, retain fixture vs actual Flutter/recording distinctions; older physical hardware deferred; A12 independent |
-| iOS physical I01–I08 | #11/#13 remain open; Simulator is separate | Hardware results or explicit maintainer scope decision |
-| Package quality and archive | #39 package quality passed and local publish dry run 0 warnings | Pana target 160/160, archive review and zero-warning dry run on final candidate |
+| Flutter format, analyze, package/example suites | [Candidate Flutter CI](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51978049721): both development SDK lanes passed; canonical 3.47.9 enforcement and no drift passed; both publish dry runs passed | Passed |
+| Minimum SDK / native compatibility | [3.27 consumer](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51978049771), [native SDK matrix](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51978049773): all five native lanes passed including SwiftPM on retry | Passed |
+| Native example / integration tests | [Candidate native examples](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51978049699): all four jobs passed; 3.50 Android and iOS integration executed and passed | Passed |
+| Android A01–A11 | [Candidate affected-path physical retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/43#issuecomment-8102347999) passed normal/omitted permission and native fixture (35 assertions, 32 screenshot samples); prior retained-engine actual embedding evidence remains separate | Passed API 37 scoped acceptance; API 24–34 physical deferred, A12 independent |
+| iOS physical I01–I08 | #11/#13 remain open; Simulator/native CI passed; physical tests not run | Deferred for v1.1.0 only by explicit maintainer approval |
+| Package quality and archive | [Candidate package quality](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51978049727) passed; both SDK dry runs passed; clean Mac archive listing 108 KB, 0 warnings | Passed; verify registry archive after publication |
 
-- [ ] Verify all applicable hosted workflows, job results and release-candidate SHA. Treat queued, cancelled, failed and unverified as distinct from passed.
-- [ ] Review any limitations before approving publication; no previous release's exception or prior candidate test result automatically qualifies this release.
+- [x] All five hosted workflows passed on exact candidate; final SwiftPM rerun passed. Pre-setup cancellations were not counted as passes.
+- [x] Reviewed and recorded release-specific physical scope limits; public README/docs retain warnings. No prior release exception or physical test result automatically qualifies future releases.
 
 ## 4. Publish and verify
 
