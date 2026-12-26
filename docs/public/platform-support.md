@@ -30,6 +30,14 @@ Unsupported platforms do not provide native protection or capture monitoring. Ca
 
 If the default platform adapter’s capture stream ends, read `onScreenCaptureChanged` again to start a new session. Concurrent listeners share the live stream.
 
+### Android overlays
+
+The plugin requests `FLAG_SECURE` for capture protection. It does not request overlay suppression. A negative recording result tells you nothing about other apps drawing over the window.
+
+On Android 12 (API 31) and later, hosts that need to hide non-system overlays can declare [`android.permission.HIDE_OVERLAY_WINDOWS`](https://developer.android.com/reference/android/Manifest.permission#HIDE_OVERLAY_WINDOWS) and call [`Window.setHideOverlayWindows(true)`](https://developer.android.com/reference/android/view/Window#setHideOverlayWindows(boolean)). The setting covers the entire window. Keep the host's prior policy when routes overlap or the Activity is recreated. This API is unavailable on older Android versions.
+
+Check supported accessibility tools, focus and navigation with the policy on and off. Record device results separately from screenshot and recording checks.
+
 ## Verification scope
 
 | Compatibility check | Verified scope |

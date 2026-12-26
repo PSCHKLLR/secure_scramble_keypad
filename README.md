@@ -458,6 +458,15 @@ to the host Activity's window to keep its contents out of screenshots and
 off non-secure displays. If the window already had this flag, the plugin
 preserves it when releasing protection.
 
+**Overlays from other apps.** `FLAG_SECURE` controls screen capture.
+The plugin leaves the host's [overlay policy](https://developer.android.com/security/fraud-prevention/activities)
+unchanged. If your app needs to hide non-system overlays on Android 12
+(API 31) or later, declare `android.permission.HIDE_OVERLAY_WINDOWS` in the
+app manifest and call [`Window.setHideOverlayWindows(true)`](https://developer.android.com/reference/android/view/Window#setHideOverlayWindows(boolean))
+on the host window. This affects every route in that window. Restore the
+prior policy after the last protected route closes. Test your supported assistive
+tools with the policy enabled and disabled.
+
 On Android 15 (API 35) and later, the plugin also uses a
 [recording callback](https://developer.android.com/reference/android/view/WindowManager#addScreenRecordingCallback(java.util.concurrent.Executor,java.util.function.Consumer))
 to detect when the app is visible in a recording. The plugin manifest declares
