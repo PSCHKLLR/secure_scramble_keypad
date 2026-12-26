@@ -80,6 +80,7 @@ abstract class SecureScrambleKeypadPlatform extends PlatformInterface {
   /// Set [requireMonitoring] after subscribing to [onScreenCaptureChanged]
   /// to require a native listener as well. The built-in adapter reports
   /// [ScreenProtectionStatus.unavailable] for missing mobile registration.
+  /// Use this method to check setup even when [isScreenCaptured] is false.
   /// Existing custom platforms return null and keep using [isScreenCaptured].
   Future<ScreenProtectionStatus?> getScreenProtectionStatus({
     bool requireMonitoring = false,

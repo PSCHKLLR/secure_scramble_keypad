@@ -414,8 +414,8 @@ Android can still accept input with `windowOnly` protection.
 
 Retry repeats a failed or inactive request. Otherwise it reconnects
 monitoring while retaining the current request. The grid stays hidden
-until a fresh check succeeds. A positive result shows the capture shield. Existing manual
-and submission locks still apply.
+until a fresh check succeeds. A positive result shows the capture shield.
+Existing manual and submission locks still apply.
 
 To customize recovery, provide a `protectionErrorBuilder` that takes a build
 context and a `retry` callback.
