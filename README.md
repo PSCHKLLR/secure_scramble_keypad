@@ -132,21 +132,21 @@ manager configured for your Flutter app.
 Both integrations package the same Swift source and `PrivacyInfo.xcprivacy`.
 Avoid adding a second copy of the plugin manually.
 
-### Check the example integration
+### Test on an iPhone Simulator
 
-From the repository root, run the following with a booted iOS Simulator.
-Replace `SIMULATOR_ID` with the identifier from `flutter devices`.
+On a Mac with Flutter, Xcode, CocoaPods, Python 3 and an installed iPhone
+simulator, run this command from the repository root with screen capture off.
 
 ```sh
-cd example
-flutter pub get
-flutter devices
-flutter test integration_test/plugin_integration_test.dart -d SIMULATOR_ID
+bash tool/test_iphone_simulator.sh
 ```
 
-The [integration test](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/integration_test/plugin_integration_test.dart)
-checks that the native capture query returns a Boolean. Verify actual
-recording transitions and screen protection separately on physical devices.
+The [test script](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/tool/test_iphone_simulator.sh)
+selects an iPhone on the newest available iOS runtime, boots it if needed
+and runs the native Swift tests and Flutter integration tests. It shuts down
+only a simulator it started. The [native example workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/workflows/native_example.yml)
+uses the same script to boot an iPhone, then runs both suites in separate
+steps in the Flutter 3.50.0 CocoaPods job.
 
 ## Basic usage
 
@@ -436,17 +436,28 @@ uses a fixed demo PIN solely to illustrate navigation and retry behavior.
 
 ## Verification status
 
-Automated tests cover PIN entry, simulated capture events and both example
-flows. Four [iOS Simulator lifecycle tests](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50454021112)
-passed, covering plugin publication, engine-release blur removal, reference-counted
-protection and re-enabling, and idle capture queries plus stream cancellation and
-resubscription. Normal example behavior was reported successful by the maintainer
-on a physical Galaxy A16 5G (Android 16 / API 36). **Physical-device verification
-is incomplete:** direct native API 36 tests passed for existing host protection,
-reference counting, Activity recreation with manually driven plugin callbacks,
-and protection without the recording permission. Full Flutter embedding/lifecycle
-and live-capture paths, older Android devices, and iOS hardware capture/blur
-remain unverified.
+**iPhone 17 Pro Simulator, iOS 26.5.** The following checks passed locally on
+December 25, 2026 with Flutter 3.50.0, Xcode 26.6 and CocoaPods.
+[Run the simulator tests](#test-on-an-iphone-simulator).
+
+| Suite | Result | What it checks |
+| --- | --- | --- |
+| [New Flutter integration cases](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/integration_test/plugin_integration_test.dart) | 3/3 passed | Idle capture query and resubscription, login retry after a wrong PIN, and clearing a partial PIN on cancellation before approving a demo transaction. |
+| [Native Swift lifecycle](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/ios/RunnerTests/RunnerTests.swift) | 4/4 passed | Plugin registration, blur removal on engine release, reference counting and re-enabling protection, and idle capture stream cancellation and resubscription. |
+
+The suite also includes a [native protection cycle test](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51404784040/job/159591519187)
+that passed in an earlier GitHub Actions run.
+
+**Physical iPhones.** Live recording and mirroring, capture shield transitions
+and app-switcher blur still need hardware verification. Widget tests simulate
+capture events.
+
+**Android hardware.** The maintainer reported normal example behavior on a
+Galaxy A16 5G (Android 16 / API 36). Direct native tests passed for existing
+host protection, reference counting, Activity recreation with manually driven
+plugin callbacks, and protection without the recording permission. Full Flutter
+lifecycle handling, live capture and older Android devices remain unverified.
+
 Do not rely on the native privacy controls for production security until you
 have verified the relevant behavior on your target devices.
 See the [physical-device verification checklist](doc/physical_device_verification.md)

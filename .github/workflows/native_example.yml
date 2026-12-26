@@ -10,6 +10,7 @@ on:
       - 'ios/**'
       - 'lib/**'
       - 'pubspec.yaml'
+      - 'tool/test_iphone_simulator.sh'
       - '.github/workflows/native_example.yml'
   pull_request:
     paths:
@@ -18,6 +19,7 @@ on:
       - 'ios/**'
       - 'lib/**'
       - 'pubspec.yaml'
+      - 'tool/test_iphone_simulator.sh'
       - '.github/workflows/native_example.yml'
 
 permissions:
@@ -190,33 +192,7 @@ jobs:
       - name: Boot iPhone Simulator
         if: matrix.platform == 'iOS CocoaPods' && matrix.integration
         timeout-minutes: 12
-        shell: bash
-        run: |
-          set -euo pipefail
-          xcrun simctl list devices available -j > "$RUNNER_TEMP/native-example-simulators.log"
-          udid="$(python3 - "$RUNNER_TEMP/native-example-simulators.log" <<'PY'
-          import json
-          import sys
-
-          devices = json.load(open(sys.argv[1]))["devices"]
-          ios_runtimes = sorted(
-              (runtime for runtime in devices if ".iOS-" in runtime),
-              key=lambda runtime: tuple(map(int, runtime.split(".iOS-")[1].split("-"))),
-              reverse=True,
-          )
-          for runtime in ios_runtimes:
-              phones = [device for device in devices[runtime]
-                        if device["isAvailable"] and device["name"].startswith("iPhone")]
-              if phones:
-                  selected = next((phone for phone in phones if phone["state"] == "Booted"), phones[0])
-                  print(selected["udid"])
-                  break
-          else:
-              raise SystemExit("No available iPhone Simulator")
-          PY
-          )"
-          echo "INTEGRATION_DEVICE=$udid" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$udid" -b 2>&1 | tee "$RUNNER_TEMP/native-example-boot.log"
+        run: bash tool/test_iphone_simulator.sh --boot-for-ci
 
       - name: Run native lifecycle tests on iOS Simulator
         if: matrix.platform == 'iOS CocoaPods' && matrix.integration
