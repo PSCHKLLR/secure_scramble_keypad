@@ -473,6 +473,12 @@ query can still return `false` when the signal is unavailable. Custom platforms
 that extend the interface inherit a nullable status method. A `null` result
 means the implementation only supports the legacy query.
 
+The example app's **Capture diagnostics** screen starts with an unknown
+reading. It shows the source and local time of each reading. A one-time
+query is a snapshot. Only a reading from active monitoring is shown as live.
+See the [example guide](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/README.md#capture-diagnostics)
+for how to interpret stopped or failed monitoring.
+
 If you monitor capture directly through the default platform adapter, read
 `onScreenCaptureChanged` again after the stream ends. The adapter shares one
 live stream across listeners and creates a new one after termination.

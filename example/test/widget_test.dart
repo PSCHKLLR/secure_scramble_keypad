@@ -63,7 +63,8 @@ Future<FakeLoginPlatform> openPinLogin(WidgetTester tester) async {
 }
 
 class FakeLoginPlatform extends SecureScrambleKeypadPlatform {
-  final events = StreamController<bool>.broadcast();
+  Completer<bool>? pending;
+  var events = StreamController<bool>.broadcast();
 
   @override
   Future<void> enableScreenProtection() async {}
@@ -72,13 +73,146 @@ class FakeLoginPlatform extends SecureScrambleKeypadPlatform {
   Future<void> disableScreenProtection() async {}
 
   @override
-  Future<bool> isScreenCaptured() async => false;
+  Future<bool> isScreenCaptured() async => pending?.future ?? false;
 
   @override
   Stream<bool> get onScreenCaptureChanged => events.stream;
 }
 
 void main() {
+  Future<void> press(WidgetTester tester, String button) async {
+    await tester.tap(find.text(button));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('diagnostics starts unknown and keeps a newer stream reading',
+      (tester) async {
+    final platform = installFakePlatform();
+    final query = platform.pending = Completer<bool>();
+    await pumpDiagnostics(tester);
+    expect(find.text('Capture: unknown'), findsOneWidget);
+    expect(find.textContaining('false'), findsNothing);
+    await press(tester, 'Start listening');
+    expect(find.text('Monitoring: waiting'), findsOneWidget);
+    await press(tester, 'Query capture');
+    platform.events.add(true);
+    await tester.pumpAndSettle();
+    query.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.text('Live: true'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Stream at \d{4}-\d\d-\d\dT')),
+        findsOneWidget);
+    expect(find.textContaining('Stream: true'), findsOneWidget);
+    expect(find.text('Last observed: false'), findsNothing);
+  });
+
+  testWidgets('diagnostics stop invalidates pending errors and allows restart',
+      (tester) async {
+    final platform = installFakePlatform();
+    final cancelled = Completer<void>();
+    unawaited(platform.events.close());
+    platform.events = StreamController<bool>(onCancel: () => cancelled.future);
+    await pumpDiagnostics(tester);
+    await press(tester, 'Start listening');
+    platform.events.add(false);
+    await tester.pumpAndSettle();
+    expect(find.text('Live: false'), findsOneWidget);
+    final pending = platform.pending = Completer<bool>();
+    await press(tester, 'Query capture');
+    await press(tester, 'Stop listening');
+    expect(platform.events.hasListener, isFalse);
+    expect(find.text('Monitoring: stopping'), findsOneWidget);
+    expect(
+        tester
+            .widget<ElevatedButton>(
+                find.widgetWithText(ElevatedButton, 'Start listening'))
+            .onPressed,
+        isNull);
+    cancelled.complete();
+    await tester.pumpAndSettle();
+    pending.completeError(StateError('late error'));
+    platform.events.add(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Monitoring: stopped'), findsOneWidget);
+    expect(find.text('Last observed: false'), findsOneWidget);
+    expect(find.text('Query failed'), findsNothing);
+    unawaited(platform.events.close());
+    platform.events = StreamController<bool>.broadcast();
+    await press(tester, 'Start listening');
+    expect(find.text('Last observed: false'), findsOneWidget);
+    platform.events.add(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Live: true'), findsOneWidget);
+    expect(find.textContaining('Stream: false'), findsOneWidget);
+  });
+
+  testWidgets(
+      'diagnostics marks stream failure and completion and can resubscribe',
+      (tester) async {
+    final platform = installFakePlatform();
+    await pumpDiagnostics(tester);
+    await press(tester, 'Start listening');
+    platform.events.add(true);
+    platform.events.addError(StateError('offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Monitoring: failed'), findsOneWidget);
+    expect(find.text('Last observed: true'), findsOneWidget);
+    expect(find.textContaining('Stream error:'), findsOneWidget);
+    await press(tester, 'Start listening');
+    platform.events.add(false);
+    await tester.pumpAndSettle();
+    expect(find.text('Live: false'), findsOneWidget);
+    await platform.events.close();
+    await tester.pumpAndSettle();
+    expect(find.text('Monitoring: ended'), findsOneWidget);
+    expect(find.text('Last observed: false'), findsOneWidget);
+    platform.events = StreamController<bool>.broadcast();
+    await press(tester, 'Start listening');
+    platform.events.add(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Live: true'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    expect(platform.events.hasListener, isFalse);
+  });
+
+  testWidgets(
+      'diagnostics discards out-of-order queries and shows query failure',
+      (tester) async {
+    final platform = installFakePlatform();
+    await pumpDiagnostics(tester);
+    final first = platform.pending = Completer<bool>();
+    await press(tester, 'Query capture');
+    final second = platform.pending = Completer<bool>();
+    await press(tester, 'Query capture');
+    second.complete(true);
+    await tester.pumpAndSettle();
+    first.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.text('Last observed: true'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Query at \d{4}-\d\d-\d\dT')),
+        findsOneWidget);
+    final third = platform.pending = Completer<bool>();
+    await press(tester, 'Query capture');
+    third.completeError(StateError('offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Query failed'), findsOneWidget);
+    expect(find.text('Last observed: true'), findsOneWidget);
+  });
+
+  testWidgets('diagnostics keeps the log reachable in a short viewport',
+      (tester) async {
+    installFakePlatform();
+    await tester.binding.setSurfaceSize(const Size(480, 240));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpDiagnostics(tester);
+    await press(tester, 'Query capture');
+    expect(tester.takeException(), isNull);
+    final entry = find.textContaining('Query: false');
+    await tester.scrollUntilVisible(entry, 80);
+    await tester.pumpAndSettle();
+    expect(entry.hitTestable(), findsOneWidget);
+  });
+
   testWidgets('diagnostics shows three controls and an empty log',
       (WidgetTester tester) async {
     // Build our app and trigger a frame.
@@ -133,7 +267,7 @@ void main() {
       expect(queries, 1);
 
       expect(
-        find.text('Currently captured: $captured'),
+        find.text('Last observed: $captured'),
         findsOneWidget,
       );
 
