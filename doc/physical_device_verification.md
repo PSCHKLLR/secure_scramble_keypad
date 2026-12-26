@@ -24,6 +24,8 @@ Target: reproducible evidence for the native security acceptance gate. A green b
 
 Test the PIN login and transaction approval examples separately. To test recording state without a secure window, open **Capture diagnostics**; it provides **Start listening**, **Query capture**, and **Stop listening** without enabling window protection. Check the Android API level first: the screen recording visibility callback is only supported on API 35+.
 
+Record the monitoring state, reading source and timestamp. Confirm that the screen starts with an unknown reading. After stopping, check that the previous value is labeled last observed. Restart and wait for a new live event before recording the next result.
+
 ## Android physical device
 
 | ID | Scenario / steps | Expected result |
