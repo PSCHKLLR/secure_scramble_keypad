@@ -4,6 +4,8 @@
 
 - Add `ScreenProtectionStatus` and `getScreenProtectionStatus()` for native protection and recording availability. Missing mobile registration now throws during enable. Rebuild mobile apps with the matching native plugin ([#10](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/10)).
 
+- Keep the keypad hidden until the mobile status check confirms protection. Retry reacquires an inactive request and preserves Android window-only operation ([#10](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/10)).
+
 - Show an accessible message and Retry button when keypad protection setup, capture queries or monitoring fail. Customize the recovery UI with `protectionErrorBuilder`. The default platform adapter renews a terminated capture stream on the next request ([#9](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/9)).
 
 ## 1.0.1
