@@ -367,7 +367,14 @@ its own guard because `clear()` also works while locked.
 
 - **Layout.** `spacing` sets both gaps in logical pixels (default 8).
   `childAspectRatio` is cell width divided by height (default 1). A value of
-  1.4 makes the cells shorter at the same width.
+  1.4 makes the cells shorter at the same width. For a keypad of width
+  `w` and spacing `s`, each key is `(w - 2 * s) / 3` wide. Divide that
+  width by `childAspectRatio` for the key height. All four rows need
+  `4 * keyHeight + 3 * s` logical pixels (about 430 at width 320 with
+  the defaults). Aim for targets at least 48 × 48 logical pixels.
+  In a shorter panel the grid scrolls vertically without shrinking the keys.
+  Inside a vertical `SingleChildScrollView`, the grid takes its full height
+  and the parent handles scrolling.
 - **Feedback.** `enableHaptics` defaults to true. Custom digit keys control
   their own visual feedback. This example adds no tap highlight.
 - **Accessibility.** With `maskSemantics` enabled, the keypad replaces custom

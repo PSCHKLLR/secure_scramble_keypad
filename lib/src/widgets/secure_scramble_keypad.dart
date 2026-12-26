@@ -646,7 +646,6 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       crossAxisCount: 3,
       shrinkWrap: true,
       primary: false,
-      physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.zero,
       mainAxisSpacing: widget.spacing,
       crossAxisSpacing: widget.spacing,
