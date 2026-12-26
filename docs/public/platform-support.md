@@ -11,6 +11,10 @@ Platform protection is enabled by default. The grid stays hidden during setup an
 
 If setup or the query throws, or monitoring fails or ends unexpectedly, the keypad clears the partial entry and shows an accessible error with a Retry button. Retry keeps any successful native enable in place, restarts monitoring where supported and checks capture again before restoring the grid. Use `protectionErrorBuilder` for a custom message and retry action. The builder receives only the context and callback.
 
+After enabling protection, call `SecureScrambleKeypadPlatform.instance.getScreenProtectionStatus()` to distinguish a negative capture reading (`operational`) from detected capture (`captured`), Android protection without a recording signal (`windowOnly`), an unattached host (`pending`), an absent request (`inactive`), a failed check (`unavailable`) or an unsupported platform (`unsupported`). Pass `requireMonitoring: true` to check the native listener after subscribing.
+
+Rebuild mobile apps with the matching native plugin. Missing registration on Android or iOS now raises `MissingPluginException` during enable. The Boolean capture query keeps its previous fallback. Existing platform subclasses can inherit a null status and continue using that query.
+
 | Capability | Android | iOS |
 | --- | --- | --- |
 | Native window protection | Requests reference-counted FLAG_SECURE, preserving a pre-existing host flag | App-switcher blur when the Flutter host scene resigns active |

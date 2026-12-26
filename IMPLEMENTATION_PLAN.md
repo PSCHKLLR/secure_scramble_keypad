@@ -302,10 +302,11 @@ Re-exported publicly for mocking and extensibility:
 * **Method Channel:** `'secure_scramble_keypad/methods'`
   * `Future<void> enableScreenProtection()`
   * `Future<void> disableScreenProtection()`
-  * `Future<bool> isScreenCaptured()` *(one-shot check on mount to catch recordings already in progress)*
+  * `Future<bool> isScreenCaptured()` retains the legacy one-shot query.
+  * `Future<ScreenProtectionStatus?> getScreenProtectionStatus({bool requireMonitoring = false})` checks the native request, host window, optional listener and capture state. Existing platform subclasses inherit a null status.
 * **Event Channel:** `'secure_scramble_keypad/events'`
   * `Stream<bool> get onScreenCaptureChanged` *(shared broadcast stream emitting `true` when recording/mirroring starts and `false` when it stops)*
-* **Fallback Behavior:** On Web/Desktop (or when unimplemented), `MissingPluginException` is caught so protection toggles resolve cleanly, `isScreenCaptured()` returns `false`, and `onScreenCaptureChanged` returns `const Stream<bool>.empty()`.
+* Web and desktop keep the no-op fallback. Missing mobile registration throws on enable and returns `unavailable` for status. A missing legacy capture query still returns `false`.
 
 ### B. Native Security Layer (Android & iOS)
 

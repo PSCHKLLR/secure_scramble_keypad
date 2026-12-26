@@ -419,6 +419,30 @@ Return an accessible message and an action that calls `retry`. The keypad
 wraps the result in a live region. The builder receives no PIN or platform
 exception. Use `screenCapturedBuilder` for confirmed capture.
 
+**Checking native protection (unreleased).** After requesting protection,
+read `await SecureScrambleKeypadPlatform.instance.getScreenProtectionStatus()`.
+This snapshot leaves the native request count unchanged. Pass
+`requireMonitoring: true` after subscribing to require an active native
+listener as well.
+
+| `ScreenProtectionStatus` | Meaning |
+| --- | --- |
+| `operational` | Window protection is active and the current capture reading is negative. |
+| `captured` | The platform reports capture during protection. |
+| `windowOnly` | Android's secure window flag is set but recording detection is unavailable. |
+| `inactive` | No protection request is active. |
+| `pending` | The host window is not ready. |
+| `unavailable` | The mobile integration could not confirm protection or a required listener. |
+| `unsupported` | The default adapter provides no native protection on this target. |
+
+Rebuild the Android or iOS app with the matching native plugin when upgrading.
+Direct calls to `enableScreenProtection()` now throw `MissingPluginException`
+for missing mobile registration. Pair each successful enable with a disable.
+Web and desktop keep the no-op fallback. The existing `isScreenCaptured()`
+query can still return `false` when the signal is unavailable. Custom platforms
+that extend the interface inherit a nullable status method. A `null` result
+means the implementation only supports the legacy query.
+
 If you monitor capture directly through the default platform adapter, read
 `onScreenCaptureChanged` again after the stream ends. The adapter shares one
 live stream across listeners and creates a new one after termination.

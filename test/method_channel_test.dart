@@ -77,12 +77,76 @@ void main() {
       expect(await platform.isScreenCaptured(), isFalse);
     });
 
-    test('handles MissingPluginException gracefully on method calls', () async {
+    test('desktop handles MissingPluginException gracefully on method calls',
+        () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      expect(await platform.getScreenProtectionStatus(),
+          ScreenProtectionStatus.unsupported);
       // No mock handler registered -> triggers MissingPluginException.
       await expectLater(platform.enableScreenProtection(), completes);
       await expectLater(platform.disableScreenProtection(), completes);
       expect(await platform.isScreenCaptured(), isFalse);
     });
+
+    for (final target in [TargetPlatform.android, TargetPlatform.iOS]) {
+      test(
+          'missing $target registration fails enable and preserves the legacy query',
+          () async {
+        debugDefaultTargetPlatformOverride = target;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await expectLater(platform.enableScreenProtection(),
+            throwsA(isA<MissingPluginException>()));
+        expect(await platform.getScreenProtectionStatus(),
+            ScreenProtectionStatus.unavailable);
+        await expectLater(platform.disableScreenProtection(), completes);
+        expect(await platform.isScreenCaptured(), isFalse);
+      });
+
+      test('$target validates native status independently of the Boolean query',
+          () async {
+        debugDefaultTargetPlatformOverride = target;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        Object? reply;
+        messenger.setMockMethodCallHandler(platform.methodChannel,
+            (call) async {
+          expect(call.method, 'getScreenProtectionStatus');
+          expect(call.arguments, isFalse);
+          if (reply is Exception) throw reply;
+          return reply;
+        });
+
+        for (final value in [
+          null,
+          false,
+          42,
+          'unknown',
+          'unsupported',
+          'unavailable',
+          MissingPluginException(),
+          PlatformException(code: 'unavailable')
+        ]) {
+          reply = value;
+          expect(await platform.getScreenProtectionStatus(),
+              ScreenProtectionStatus.unavailable);
+        }
+        for (final value in [
+          ScreenProtectionStatus.pending,
+          ScreenProtectionStatus.inactive,
+          ScreenProtectionStatus.operational,
+          ScreenProtectionStatus.captured
+        ]) {
+          reply = value.name;
+          expect(await platform.getScreenProtectionStatus(), value);
+        }
+        reply = 'windowOnly';
+        expect(
+            await platform.getScreenProtectionStatus(),
+            target == TargetPlatform.android
+                ? ScreenProtectionStatus.windowOnly
+                : ScreenProtectionStatus.unavailable);
+      });
+    }
 
     test('emits boolean values on onScreenCaptureChanged and ignores non-bools',
         () async {

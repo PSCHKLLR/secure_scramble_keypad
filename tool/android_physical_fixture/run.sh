@@ -142,5 +142,5 @@ device logcat -d -s SSKFixture:I | grep -F "$RUN" > "$D/results.log"
 if grep -F FAIL "$D/results.log"; then exit 1; fi
 cat "$D/results.log"
 count="$(grep -c ' PASS$' "$D/results.log")"
-test "$count" -eq 22
-echo "22 native assertions and 10 sampled screenshot checks passed."
+test "$count" -eq 25
+echo "25 native assertions and 10 sampled screenshot checks passed."
