@@ -57,6 +57,12 @@ class SecureScrambleKeypad extends StatefulWidget {
   /// Must be finite and positive. Larger values make cells shorter.
   final double childAspectRatio;
 
+  /// Color of built-in digits and enabled Backspace on the host surface.
+  ///
+  /// Defaults to dark ink for light backgrounds. Custom builders style
+  /// their own labels. Disabled Backspace retains its muted color.
+  final Color keyForegroundColor;
+
   /// Whether built-in digit keys briefly highlight after a tap.
   ///
   /// Defaults to false. Custom keys provide their own visual feedback.
@@ -150,6 +156,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     required this.controller,
     this.spacing = 8,
     this.childAspectRatio = 1,
+    this.keyForegroundColor = DefaultKeyButton.defaultForegroundColor,
     this.enableVisualTapFeedback = false,
     this.enableHaptics = true,
     this.scrambleAfterEveryTap = false,
@@ -524,6 +531,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       digit: digit,
       onTap: disabled ? null : onTap,
       maskSemantics: widget.maskSemantics,
+      foregroundColor: widget.keyForegroundColor,
       enableVisualTapFeedback: widget.enableVisualTapFeedback,
     );
   }
@@ -535,7 +543,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       '\u232B',
       style: TextStyle(
         decoration: TextDecoration.none,
-        color: disabled ? const Color(0xFF9CA3AF) : const Color(0xFF111827),
+        color: disabled ? const Color(0xFF9CA3AF) : widget.keyForegroundColor,
         fontSize: 24,
         fontWeight: FontWeight.w500,
       ),

@@ -2103,4 +2103,47 @@ void main() {
 
     expect(controller.value.enteredLength, 1);
   });
+
+  for (final dark in [false, true]) {
+    testWidgets('built-in key contrast on ${dark ? "black" : "white"}',
+        (tester) async {
+      final controller = KeypadController(pinLength: 4);
+      addTearDown(controller.dispose);
+      final background =
+          dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+      final foreground =
+          dark ? const Color(0xFFFFE082) : const Color(0xFF111827);
+      await tester.pumpWidget(WidgetsApp(
+        color: background,
+        builder: (_, __) => ColoredBox(
+          color: background,
+          child: Center(
+              child: SizedBox(
+            width: 320,
+            child: SecureScrambleKeypad(
+              controller: controller,
+              keyForegroundColor:
+                  dark ? foreground : DefaultKeyButton.defaultForegroundColor,
+              onCompleted: (_) {},
+              enableHaptics: false,
+              enablePlatformSecurity: false,
+            ),
+          )),
+        ),
+      ));
+      await tester.tap(find.text('1'));
+      await tester.pump();
+      for (final label in [
+        for (var digit = 0; digit < 10; digit++) '$digit',
+        '⌫'
+      ]) {
+        final color = tester.widget<Text>(find.text(label)).style!.color!;
+        final luminance = color.computeLuminance();
+        final ratio =
+            dark ? (luminance + 0.05) / 0.05 : 1.05 / (luminance + 0.05);
+        expect(ratio, greaterThanOrEqualTo(4.5), reason: label);
+        expect(color, foreground);
+      }
+    });
+  }
 }
