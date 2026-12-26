@@ -184,6 +184,65 @@ List<Object?> recordHaptics({bool fail = false}) {
 }
 
 void main() {
+  for (final direction in TextDirection.values) {
+    for (final height in [240.0, 460.0]) {
+      for (final wrapped in [false, true]) {
+        testWidgets(
+            'grid reachability $direction height $height wrapped $wrapped',
+            (tester) async {
+          final controller = KeypadController(pinLength: 6);
+          addTearDown(controller.dispose);
+          final keypad = SecureScrambleKeypad(
+            controller: controller,
+            onCompleted: (_) {},
+            enableHaptics: false,
+            enablePlatformSecurity: false,
+          );
+          await tester.pumpWidget(WidgetsApp(
+            color: const Color(0xFFFFFFFF),
+            builder: (_, __) => Directionality(
+              textDirection: direction,
+              child: Center(
+                  child: SizedBox(
+                width: 320,
+                height: height,
+                child: wrapped ? SingleChildScrollView(child: keypad) : keypad,
+              )),
+            ),
+          ));
+          final positions = tester
+              .stateList<ScrollableState>(find.byType(Scrollable))
+              .map((s) => s.position)
+              .toList();
+          expect(positions, hasLength(wrapped ? 2 : 1));
+          final layout = controller.value.layout;
+          Finder key(int index) => find.text('${layout[index]}');
+          expect(tester.getSize(find.byType(DefaultKeyButton).first).height,
+              closeTo(304 / 3, 0.01));
+          for (final index in [0, 3, 6, 9]) {
+            if (index == 6) {
+              await tester.drag(key(3), const Offset(0, -200));
+              await tester.pumpAndSettle();
+              expect(positions.first.pixels,
+                  height == 240 ? greaterThan(0) : equals(0));
+              if (wrapped) expect(positions.last.pixels, 0);
+              expect(controller.value.enteredLength, 2);
+            }
+            for (var i = index; i < index + 3 && i < 10; i++) {
+              expect(key(i).hitTestable(), findsOneWidget);
+            }
+            await tester.tap(key(index));
+            await tester.pump();
+            expect(controller.value.enteredLength, index ~/ 3 + 1);
+          }
+          await tester.tap(find.text('⌫'));
+          await tester.pump();
+          expect(controller.value.enteredLength, 3);
+        });
+      }
+    }
+  }
+
   testWidgets('renders digit without Material', (tester) async {
     await tester.pumpWidget(
       buildTestApp(
