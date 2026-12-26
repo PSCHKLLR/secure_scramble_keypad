@@ -124,3 +124,23 @@ Reproduce with the [test-only fixture instructions](https://github.com/PSCHKLLR/
 | I06 | | | Not run | |
 | I07 | | | Not run | |
 | I08 | | | Blocked | Physical multi-window host unavailable. Simulator tests use scene doubles. |
+
+### API 37 physical release-mode evidence — 2026-12-26
+
+A dedicated Galaxy A16 5G (SM-A166P), Android 17/API 37, exercised the release demo and test-only fixtures at source commit `1135b4a124acaacbbb1054d41a507ee912bf9771`. See [sanitized API 37 evidence](verification/android_api37_2026-12-26.md) for exact build hashes, case-by-case observations, real app-only MediaProjection callback/cancellation results, and actual Flutter embedding dispatch with a retained engine. All 25 native fixture assertions and 10 sampled screenshot checks passed. The API 36 rows above remain historical; this matrix does not qualify later source commits.
+
+| Test ID | Device / OS / API | Build mode | Result | Observation / sanitized evidence |
+|---|---|---|---|---|
+| A01 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Pass (sampled ADB) | Home visible; both protected routes black after dummy entry; screenshot gesture not exercised. |
+| A02 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Partial pass | Real single-app projection samples black on protected routes, home visible; full recording/transition review and mounted-start pending. |
+| A03 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Pass | Real capture query/stream false → true → false; new active subscription true. |
+| A04 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Pass | Cancellation suppressed start/stop events; independent query and active resubscription passed. |
+| A05 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Partial pass | Visible capture shield and inaccessible keys on both routes; isolated partial clearing and same-route recovery pending. |
+| A06 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Pass | Same-process background/resume cleared dummy partial PIN; fresh entry accepted. |
+| A07 | Galaxy A16 5G / Android 17 / API 37 | Release demo | Pass (sampled ADB) | Repeated dispose/reopen restored visible home and protected black route. |
+| A08 | Galaxy A16 5G / Android 17 / API 37 | Release-compiled native fixture | Pass | Host-owned flag preserved after releases. |
+| A09 | Galaxy A16 5G / Android 17 / API 37 | Native + retained-engine release fixtures | Pass (idle capture scope) | Actual Flutter config-change and ordinary detach/reattach callbacks; same engine reused, flag/callback restored. Active capture during recreation pending. |
+| A10 | Galaxy A16 5G / Android 17 / API 37 | Release-compiled native fixture | Partial pass | Permission absent, false query/stream, no callback, windowOnly status, screenshot protection/release; API 24–34 and active permission-omitted capture pending. |
+| A11 | Galaxy A16 5G / Android 17 / API 37 | Release-compiled native fixture | Pass | Reference count and host flag behavior passed. |
+
+The physical acceptance gate remains unmet. Re-run affected paths on the final candidate (later trunk commits change key widgets and capture diagnostics). No iOS physical or A12 evidence was collected in this session.
