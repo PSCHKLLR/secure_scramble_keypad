@@ -439,10 +439,23 @@ trigger the keypad shield.
 
 #### iOS
 
-The plugin adds a blur overlay to the active window when the app resigns
-active to obscure the app switcher preview. It also monitors
+**Host window ownership (unreleased).** For independent windows, give each
+Flutter view its own engine. Sharing an engine across simultaneous views
+is unsupported. On older Flutter SDKs
+without a registrar view controller, keep the Flutter controller in the
+window's root, child or presented controller hierarchy.
+
+When the Flutter view's scene resigns active, the plugin blurs that view's
+window for the app switcher. Focus changes in other windows leave ownership
+unchanged. The plugin checks the same scene for
 [active screen capture](https://developer.apple.com/documentation/swiftui/protecting-sensitive-content-when-screen-sharing),
-including recording and mirroring.
+including recording and mirroring. On iOS 15–16 and when the scene signal is
+unspecified, the reading applies to the whole screen hosting that window.
+
+While the view is unattached, blur waits for a host and the stream emits
+no reading. A direct `isScreenCaptured()` call can throw a `PlatformException`
+with code `host_unavailable`. Attach the Flutter view before querying or
+use **Retry** on the keypad after attachment.
 
 **The plugin does not block iOS screenshots.** Capture detection is reactive.
 Frames may be visible before the app receives and handles a capture signal.
@@ -460,20 +473,17 @@ uses a fixed demo PIN solely to illustrate navigation and retry behavior.
 ## Verification status
 
 **iPhone 17 Pro Simulator, iOS 26.5.** The following checks passed locally on
-December 25, 2026 with Flutter 3.50.0, Xcode 26.6 and CocoaPods.
+December 26, 2026 with Flutter 3.50.0, Xcode 26.6 and CocoaPods.
 [Run the simulator tests](#test-on-an-iphone-simulator).
 
 | Suite | Result | What it checks |
 | --- | --- | --- |
-| [New Flutter integration cases](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/integration_test/plugin_integration_test.dart) | 3/3 passed | Idle capture query and resubscription, login retry after a wrong PIN, and clearing a partial PIN on cancellation before approving a demo transaction. |
-| [Native Swift lifecycle](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/ios/RunnerTests/RunnerTests.swift) | 4/4 passed | Plugin registration, blur removal on engine release, reference counting and re-enabling protection, and idle capture stream cancellation and resubscription. |
+| [Flutter integration](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/integration_test/plugin_integration_test.dart) | 4/4 passed | Native protection cycle, idle capture query and resubscription, login retry after a wrong PIN, and clearing a partial PIN on cancellation before approving a demo transaction. |
+| [Native Swift lifecycle](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/ios/RunnerTests/RunnerTests.swift) | 7/7 passed | Registration, engine teardown, reference counting and re-enabling, capture resubscription, unattached engines, host changes with simulated scenes and lookup across two Flutter engines. |
 
-The suite also includes a [native protection cycle test](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51404784040/job/159591519187)
-that passed in an earlier GitHub Actions run.
-
-**Physical iPhones.** Live recording and mirroring, capture shield transitions
-and app-switcher blur still need hardware verification. Widget tests simulate
-capture events.
+**Physical iOS devices.** Live recording and mirroring, capture shield
+transitions, app-switcher blur and two simultaneously active scenes still
+need hardware verification. See the [device checklist](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/doc/physical_device_verification.md#ios-physical-device).
 
 **Android hardware.** The maintainer reported normal example behavior on a
 Galaxy A16 5G (Android 16 / API 36). Direct native tests passed for existing

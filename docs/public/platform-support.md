@@ -5,7 +5,7 @@ description: Native screen privacy capabilities, verification scope and remainin
 
 ## Screen privacy
 
-**Unreleased documentation.** The recovery UI described here is newer than 1.0.1. Stable API versioning does not establish security certification or production readiness.
+**Unreleased documentation.** The recovery UI and iOS host handling described here are newer than 1.0.1. Stable API versioning does not establish security certification or production readiness.
 
 Platform protection is enabled by default. The grid stays hidden during setup and the initial capture query. An active reported capture clears the partial PIN, locks input and replaces the keypad with a shield. Surrounding content is the host application's responsibility.
 
@@ -13,10 +13,14 @@ If setup or the query throws, or monitoring fails or ends unexpectedly, the keyp
 
 | Capability | Android | iOS |
 | --- | --- | --- |
-| Native window protection | Requests reference-counted FLAG_SECURE, preserving a pre-existing host flag | App-switcher blur when the app resigns active |
+| Native window protection | Requests reference-counted FLAG_SECURE, preserving a pre-existing host flag | App-switcher blur when the Flutter host scene resigns active |
 | Recording detection | Android 15/API 35+ with DETECT_SCREEN_RECORDING permission | Active recording or mirroring detection |
 | Screenshots | FLAG_SECURE requests exclusion from screenshots and non-secure displays | Cannot block screenshots |
 | Older OS behavior | API 24–34 lacks the recording callback; a false query is not proof capture is absent | iOS 15–16 uses the legacy capture path |
+
+Use one Flutter view per engine on iOS. For multiple windows, create a separate engine per Flutter view. Simultaneous views on one engine are unsupported. Older Flutter SDKs need a Flutter controller reachable from the window's root through child or presented controllers. The plugin follows the view's window and scene, even when another window has focus. The screen-level fallback on iOS 15–16 or when the scene trait is unspecified can cover multiple windows.
+
+While unattached, the plugin waits to place blur and emit capture events. Direct queries can throw `PlatformException` with code `host_unavailable`. Retry after attachment.
 
 Unsupported platforms do not provide native protection or capture monitoring. Capture detection is reactive; frames may be visible before the signal reaches the app. An external camera or an observer who sees both the layout and taps is outside these mechanisms.
 
@@ -28,12 +32,12 @@ If the default platform adapter’s capture stream ends, read `onScreenCaptureCh
 | --- | --- |
 | Flutter 3.27.0 / Dart 3.6.0 | Isolated consumer tests, Android build with upgraded toolchain, iOS CocoaPods Simulator build |
 | Flutter 3.50.0 | Android build and iOS CocoaPods and SwiftPM Simulator builds |
-| iOS Simulator | Four lifecycle tests including engine-release blur removal, reference counting and idle capture stream behavior |
+| iOS Simulator | Seven lifecycle tests covering registration, teardown, reference counting, capture subscriptions, unattached engines, simulated scene changes and two-engine lookup |
 | Physical Galaxy A16 5G, Android 16/API 36 | Maintainer-reported normal demo behavior; direct native fixture checks for host flag preservation, reference counting, Activity recreation with manual plugin callbacks, and permission-omitted protection |
 
 Evidence: [minimum SDK checks](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50426337259), [native consumer builds](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50428864000), [simulator lifecycle checks](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50454021112).
 
-Full Android Flutter embedding lifecycle, live capture transitions, API 24–34 hardware behavior, and physical iOS screenshot/blur/capture behavior remain unverified. Do not rely on native privacy controls for production security until the relevant behavior is verified on target devices.
+Full Android Flutter embedding lifecycle, live capture transitions, API 24–34 hardware behavior, and physical iOS multi-window, screenshot, blur and capture behavior remain unverified. Do not rely on native privacy controls for production security until the relevant behavior is verified on target devices.
 
 ## PIN handling
 

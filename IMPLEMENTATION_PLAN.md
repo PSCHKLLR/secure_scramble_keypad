@@ -2,6 +2,9 @@
 
 ## Current progress
 
+- Implementation (#11) follows the iOS Flutter host window for blur, capture readings and lifecycle changes. Each simultaneous Flutter view requires its own engine.
+- Verification for #11 passed seven native tests on an iPhone 17 Pro simulator running iOS 26.5, including simulated scene changes and two Flutter engines. Physical multi-window verification remains open under I08.
+
 - Implementation (#9) separates loading, protection failure and confirmed capture. The built-in recovery action and optional `protectionErrorBuilder` retry monitoring and require a fresh capture query.
 - Verification for #9 covers simulated setup, query and stream failures, keyboard and semantics activation, repeated retries, stale callbacks and native reference balancing. Physical screen reader behavior remains unverified.
 
@@ -68,7 +71,7 @@ The example-only Android recording diagnostics screen is implemented. Its widget
 
 Android 15+ physical-device recording checks were skipped. The one-shot query, initial stream event, change events, and cancellation remain unverified on physical hardware.
 
-The iOS observer registers on the active window scene and clears its registration on cancellation so a later subscription can register again.
+The iOS observer registers on the Flutter host scene and clears its registration on cancellation so a later subscription can register again.
 
 iOS verification (13 December 2026): the example's debug simulator build and all eight package tests passed. The diagnostic clip confirms the idle query and initial stream value, cancellation in the example UI, and a fresh idle stream value after resubscription.
 
@@ -318,11 +321,11 @@ Re-exported publicly for mocking and extensibility:
 
 #### iOS (Swift — SwiftPM + CocoaPods)
 * Implements `FlutterPlugin` and `FlutterStreamHandler`, using the same `activeProtectionCount` counter.
-* **App-Switcher Blur Protection:** While `activeProtectionCount > 0`, observes `UIApplication.willResignActiveNotification` and `UIApplication.didBecomeActiveNotification` to attach/remove a full-window `UIVisualEffectView` blur on the active key window resolved via `UIApplication.shared.connectedScenes` (avoiding deprecated `keyWindow` APIs).
+* **App-switcher blur.** While `activeProtectionCount > 0`, use the owning Flutter view's window. Observe its scene's deactivation and activation, with application lifecycle events for pre-scene hosts. Remove the old overlay when the view moves.
 * **Capture Detection (Zero Deprecation Warnings):**
   * On iOS 17+, queries and observes `UIWindowScene.traitCollection.sceneCaptureState`.
   * On iOS 15–16, queries `windowScene.screen.isCaptured` and observes `UIScreen.capturedDidChangeNotification`.
-  * Emits the current capture state immediately upon `EventChannel` subscription (`onListen`).
+  * Emit the current host reading on subscription and reattachment. Wait for a host before streaming. Return `host_unavailable` for an unattached query.
 * **Clean Teardown:** Remove blur on foreground activation, when `activeProtectionCount` reaches `0`, or on engine detach. Keep application lifecycle and legacy capture notifications for the plugin lifetime, with protection-count and event-sink guards; a zero protection count must not disable capture streaming. Remove scene trait registration on stream cancellation, scene replacement, engine detach or deinit. Remove notification observers on engine detach/deinit and reset the capture/protection state on detach. Retain the detached overlay until main-thread removal completes.
 
 ### C. State & Security Controller Layer (Pure Dart)
@@ -490,7 +493,7 @@ secure_scramble_keypad/
   - [x] Wire Android 15+ (API 35+) `WindowManager.addScreenRecordingCallback` into the `EventChannel`.
   - [x] Declare `DETECT_SCREEN_RECORDING` permission and provide the one-shot query, initial stream state, callback removal and stale-event guards.
 - [x] **iOS (`SecureScrambleKeypadPlugin.swift`) — implementation present:**
-  - [x] Implement reference-counted `UIVisualEffectView` blur overlay hooked into `willResignActive` / `didBecomeActive` via `connectedScenes`.
+  - [x] Implement reference-counted `UIVisualEffectView` blur overlay bound to the Flutter view and its host scene.
   - [x] Implement `isScreenCaptured` and `EventChannel` streaming using `sceneCaptureState` (iOS 17+) with `UIScreen.capturedDidChangeNotification` fallback (iOS 15–16).
   - [x] Publish the plugin instance for engine detach and remove the retained blur on detach (Simulator regression test passed at `8131325`).
   - [x] Verify successful debug Simulator builds under both SwiftPM and CocoaPods and package the privacy manifest (recorded at `4537fe2` and `5830312`).

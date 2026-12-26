@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Bind iOS blur and capture monitoring to the Flutter host window and scene. An unattached view can return `host_unavailable` on a capture query. Retry after attachment ([#11](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/11)).
+
 - Show an accessible message and Retry button when keypad protection setup, capture queries or monitoring fail. Customize the recovery UI with `protectionErrorBuilder`. The default platform adapter renews a terminated capture stream on the next request ([#9](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/9)).
 
 ## 1.0.1
