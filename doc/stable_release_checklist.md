@@ -7,6 +7,8 @@
 - [ ] After release approval, verify the final commit and registry state before uploading. Confirm the public version and clean consumer installation, then complete the matching tag and GitHub Release.
 - [ ] Update the public documentation with verified links and release status.
 
+**Physical follow-up (2026-12-26):** [API 37 release-mode evidence](verification/android_api37_2026-12-26.md) records actual app-only MediaProjection diagnostics, cancellation/resubscription and retained Flutter-engine lifecycle verification on commit `1135b4a124acaacbbb1054d41a507ee912bf9771`. All 25 native assertions and 10 sampled screenshot checks passed. A02, A05, A09 live-capture scope, and A10 older OS/live-capture scope remain incomplete. #12 and #13 stay open; the historical checklist below is not a current-candidate hardware qualification. Re-run affected paths on the final candidate.
+
 # v1.0.0 historical checklist
 
 The status and upload instructions below record the original preparation of 1.0.0 and are superseded by its published listing.
