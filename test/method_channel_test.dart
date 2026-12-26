@@ -111,6 +111,32 @@ void main() {
       );
     });
 
+    test('a new listener can monitor capture after native stream termination',
+        () async {
+      final previous = debugDefaultTargetPlatformOverride;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = previous);
+      void startSession(bool captured) => messenger.setMockStreamHandler(
+            platform.eventChannel,
+            MockStreamHandler.inline(
+              onListen: (arguments, events) {
+                events.success(captured);
+                events.endOfStream();
+              },
+            ),
+          );
+
+      startSession(false);
+      final first = platform.onScreenCaptureChanged;
+      expect(platform.onScreenCaptureChanged, same(first));
+      await expectLater(first, emitsInOrder([false, emitsDone]));
+      startSession(true);
+      await expectLater(
+        platform.onScreenCaptureChanged,
+        emitsInOrder([true, emitsDone]),
+      );
+    });
+
     test('return empty stream on unsupported platform', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
       addTearDown(() {

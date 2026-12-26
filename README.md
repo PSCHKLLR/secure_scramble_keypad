@@ -400,6 +400,10 @@ and submission locks remain in effect. If the stream fails or your platform
 only supports queries, re-enable protection to check again on the same
 controller.
 
+If you monitor capture directly through the default platform adapter, read
+`onScreenCaptureChanged` again after the stream ends. The adapter shares one
+live stream across listeners and creates a new one after termination.
+
 #### Android
 
 The plugin applies [`FLAG_SECURE`](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SECURE)

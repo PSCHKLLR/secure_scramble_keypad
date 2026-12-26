@@ -18,6 +18,8 @@ Platform protection is enabled by default. During initial native setup and captu
 
 Unsupported platforms do not provide native protection or capture monitoring. Capture detection is reactive; frames may be visible before the signal reaches the app. An external camera or an observer who sees both the layout and taps is outside these mechanisms.
 
+If the default platform adapter’s capture stream ends, read `onScreenCaptureChanged` again to start a new session. Concurrent listeners share the live stream.
+
 ## Verification scope
 
 | Compatibility check | Verified scope |
