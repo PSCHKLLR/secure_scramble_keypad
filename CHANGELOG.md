@@ -4,6 +4,8 @@
 
 - Show an accessible message and Retry button when keypad protection setup, capture queries or monitoring fail. Customize the recovery UI with `protectionErrorBuilder`. The default platform adapter renews a terminated capture stream on the next request ([#9](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/9)).
 
+- Add `ScreenProtectionStatus` and `getScreenProtectionStatus()`. The keypad checks mobile protection before showing the grid and accepts Android window-only protection. Missing mobile registration now throws during enable. Rebuild mobile apps with the matching native plugin ([#10](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/10)).
+
 ## 1.0.1
 
 - Cancel held digit and backspace presses when the controller, completion handler, entry or displayed digit changes. Unrelated rebuilds still accept the original press ([#7](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/7)).

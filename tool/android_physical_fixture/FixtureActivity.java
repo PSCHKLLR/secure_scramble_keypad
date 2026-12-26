@@ -84,6 +84,7 @@ public final class FixtureActivity extends Activity {
         report("A09_CALLBACK_REPLACED", oldCallback != null && readField("screenRecordingCallback") != null
             && readField("screenRecordingCallback") != oldCallback);
         report("A09_IDLE_STREAM_STATE", Boolean.FALSE.equals(lastEvent));
+        report("A09_STATUS_REATTACHED", "operational".equals(call("getScreenProtectionStatus")));
         awaitingRecreate = false;
         label.setText("REATTACHED / PROTECTED");
       } catch (Throwable ex) { Log.e(TAG,run + " REATTACH FAIL",ex); }
@@ -100,6 +101,7 @@ public final class FixtureActivity extends Activity {
     if (awaitingRecreate) {
       detachedForConfig = isChangingConfigurations();
       plugin.onDetachedFromActivityForConfigChanges();
+      report("A09_STATUS_DETACHED", "pending".equals(call("getScreenProtectionStatus")));
       Log.i(TAG,run + " DETACH changing=" + detachedForConfig);
     } else if (plugin != null) {
       plugin.onCancel(null);
@@ -150,6 +152,7 @@ public final class FixtureActivity extends Activity {
           report("A10_IDLE_STREAM_FALSE", events == 1 && Boolean.FALSE.equals(lastEvent));
           report("A10_CALLBACK_NOT_REGISTERED", readField("screenRecordingCallback") == null);
           call("enableScreenProtection"); report("A10_FLAG_PROTECTS_WITHOUT_PERMISSION", secure());
+          report("A10_STATUS_WINDOW_ONLY", "windowOnly".equals(call("getScreenProtectionStatus")));
           plugin.onCancel(null); break;
         case "withoutPermissionRelease":
           call("disableScreenProtection"); report("A10_RELEASE_CLEARS", !secure()); break;

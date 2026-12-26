@@ -117,6 +117,22 @@ public class SecureScrambleKeypadPlugin: NSObject, FlutterPlugin, FlutterStreamH
         if activeProtectionCount == 0 { removeBlurOverlay() }
         refreshHost()
         result(nil)
+      case "getScreenProtectionStatus":
+        guard activeProtectionCount > 0 else {
+          result("inactive")
+          return
+        }
+        refreshHost()
+        guard let window = hostWindow else {
+          result("pending")
+          return
+        }
+        if call.arguments as? Bool == true && eventSink == nil {
+          result("unavailable")
+          return
+        }
+        let captured = hostScene?.isCaptured ?? window.screen.isCaptured
+        result(captured ? "captured" : "operational")
       case "isScreenCaptured":
         // Allow an in-progress view attachment to finish before querying.
         DispatchQueue.main.async { [weak self] in

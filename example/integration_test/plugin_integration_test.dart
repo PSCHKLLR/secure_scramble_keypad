@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -19,6 +20,9 @@ void main() {
   const deadline = Duration(seconds: 10);
 
   testWidgets('native protection cycle and initial capture event', (_) async {
+    final platform = SecureScrambleKeypadPlatform.instance;
+    expect(await platform.getScreenProtectionStatus().timeout(deadline),
+        ScreenProtectionStatus.inactive);
     await methods
         .invokeMethod<void>('enableScreenProtection')
         .timeout(deadline);
@@ -28,11 +32,29 @@ void main() {
           .timeout(deadline);
       expect(captured, isA<bool>());
 
+      expect(
+          await platform
+              .getScreenProtectionStatus(requireMonitoring: true)
+              .timeout(deadline),
+          ScreenProtectionStatus.unavailable);
       final states = StreamIterator<dynamic>(events.receiveBroadcastStream());
       try {
         expect(await states.moveNext().timeout(deadline), isTrue,
             reason: 'Expected an initial capture event');
         expect(states.current, isA<bool>());
+        final status = await platform
+            .getScreenProtectionStatus(requireMonitoring: true)
+            .timeout(deadline);
+        if (status == ScreenProtectionStatus.windowOnly) {
+          expect(defaultTargetPlatform, TargetPlatform.android);
+          expect(captured, isFalse);
+        } else {
+          expect(
+              status,
+              captured == true
+                  ? ScreenProtectionStatus.captured
+                  : ScreenProtectionStatus.operational);
+        }
       } finally {
         await states.cancel().timeout(deadline);
       }
@@ -40,6 +62,8 @@ void main() {
       await methods
           .invokeMethod<void>('disableScreenProtection')
           .timeout(deadline);
+      expect(await platform.getScreenProtectionStatus().timeout(deadline),
+          ScreenProtectionStatus.inactive);
     }
   });
 

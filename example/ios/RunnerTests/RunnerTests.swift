@@ -52,6 +52,37 @@ struct RunnerTests {
   }
 
   @MainActor
+  @Test func protectionStatusWaitsForTheEngineView() throws {
+    let engine = FlutterEngine(name: "protection-status-test")
+    let plugin = try register(engine)
+    let window = try makeWindow()
+    let scene = TestScene()
+    plugin.sceneForWindow = { _ in scene }
+    func status(monitoring: Bool = false) -> String? {
+      var value: String?
+      plugin.handle(FlutterMethodCall(methodName: "getScreenProtectionStatus", arguments: monitoring)) {
+        value = $0 as? String
+      }
+      return value
+    }
+
+    #expect(status() == "inactive")
+    setProtection(true, on: plugin)
+    #expect(status() == "pending")
+    let controller = FlutterViewController(engine: engine, nibName: nil, bundle: nil)
+    window.addSubview(controller.view)
+    defer { controller.view.removeFromSuperview() }
+    #expect(status() == "operational")
+    #expect(status(monitoring: true) == "unavailable")
+    _ = plugin.onListen(withArguments: nil) { _ in }
+    scene.isCaptured = true
+    #expect(status(monitoring: true) == "captured")
+    _ = plugin.onCancel(withArguments: nil)
+    setProtection(false, on: plugin)
+    #expect(status() == "inactive")
+  }
+
+  @MainActor
   @Test func removesBlurWhenEngineIsReleased() async throws {
     let window = try makeWindow()
     var engine: FlutterEngine? = FlutterEngine(name: "plugin-detach-test")

@@ -73,6 +73,9 @@ class SecureScrambleKeypadPlugin :
         when (call.method) {
             "enableScreenProtection" -> handleEnableScreenProtection(result)
             "disableScreenProtection" -> handleDisableScreenProtection(result)
+            "getScreenProtectionStatus" -> result.success(
+                screenProtectionStatus(requireMonitoring = call.arguments == true),
+            )
             "isScreenCaptured" -> result.success(isScreenCaptured())
             else -> result.notImplemented()
         }
@@ -106,6 +109,27 @@ class SecureScrambleKeypadPlugin :
         }
 
         result.success(null)
+    }
+
+    private fun screenProtectionStatus(requireMonitoring: Boolean): String {
+        if (activeProtectionCount == 0) return "inactive"
+        val host = activity ?: return "pending"
+        val window = host.window ?: return "pending"
+        if (!isWindowSecure(window)) return "unavailable"
+        if (requireMonitoring && eventSink == null) return "unavailable"
+
+        // Older Android or a denied recording callback still permits FLAG_SECURE.
+        val temporary = eventSink == null && screenRecordingCallback == null
+        return try {
+            if (temporary) registerScreenRecordingCallback(host)
+            when {
+                screenRecordingCallback == null -> "windowOnly"
+                isScreenRecorded -> "captured"
+                else -> "operational"
+            }
+        } finally {
+            if (temporary) unregisterScreenRecordingCallback(host)
+        }
     }
 
     private fun isScreenCaptured(): Boolean {

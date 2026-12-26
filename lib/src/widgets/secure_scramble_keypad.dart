@@ -75,6 +75,8 @@ class SecureScrambleKeypad extends StatefulWidget {
   /// Whether to request native protection and monitor capture. Defaults to true.
   ///
   /// The grid stays hidden during setup and the initial capture query.
+  /// Missing mobile registration or an unconfirmed window shows recovery.
+  /// Android window protection can operate without a recording callback.
   /// Setup, query or monitoring failures show [protectionErrorBuilder] or
   /// the default recovery message and Retry button instead of the grid.
   /// An active capture signal replaces it with [screenCapturedBuilder] or the
@@ -265,6 +267,33 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     await operation;
   }
 
+  Future<bool> _readCapture(
+    SecureScrambleKeypadPlatform platform,
+    int version,
+  ) async {
+    final status = await platform.getScreenProtectionStatus(
+      requireMonitoring: platform.expectsCaptureEvents,
+    );
+    if (status == ScreenProtectionStatus.inactive &&
+        mounted &&
+        version == _protectionVersion) {
+      // The native side has no request to retain or release. Retry must enable.
+      _activePlatform = null;
+    }
+    return switch (status) {
+      null => platform.isScreenCaptured(),
+      ScreenProtectionStatus.captured => true,
+      ScreenProtectionStatus.operational ||
+      ScreenProtectionStatus.windowOnly ||
+      ScreenProtectionStatus.unsupported =>
+        false,
+      ScreenProtectionStatus.inactive ||
+      ScreenProtectionStatus.pending ||
+      ScreenProtectionStatus.unavailable =>
+        throw StateError('Native protection is ${status.name}.'),
+    };
+  }
+
   Future<void> _queryCapture(
     SecureScrambleKeypadPlatform platform,
     int version,
@@ -280,14 +309,14 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     bool captured;
 
     try {
-      captured = await platform.isScreenCaptured();
+      captured = await _readCapture(platform, version);
       if (!isCurrent()) return;
 
       if (revision != _captureRevision &&
           captured &&
           !widget.controller.value.isScreenCaptured) {
         revision = _captureRevision;
-        captured = await platform.isScreenCaptured();
+        captured = await _readCapture(platform, version);
       }
     } catch (error, stack) {
       if (isCurrent()) _protectionFailed(error, stack);

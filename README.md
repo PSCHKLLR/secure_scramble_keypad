@@ -408,16 +408,44 @@ unexpectedly, the keypad clears the partial entry and announces “Keypad
 protection unavailable.” It displays a **Retry** button instead of the keys.
 The button supports touch, assistive activation, Enter and Space.
 
-Retry repeats a failed enable or reconnects monitoring while keeping an
-already enabled window protected. The grid stays hidden until a fresh capture
-check succeeds. A positive result shows the capture shield. Existing manual
-and submission locks still apply.
+The keypad checks native status before showing the grid. An inactive,
+pending or unavailable mobile integration shows the recovery action.
+Android can still accept input with `windowOnly` protection.
+
+Retry repeats a failed or inactive request. Otherwise it reconnects
+monitoring while retaining the current request. The grid stays hidden
+until a fresh check succeeds. A positive result shows the capture shield.
+Existing manual and submission locks still apply.
 
 To customize recovery, provide a `protectionErrorBuilder` that takes a build
 context and a `retry` callback.
 Return an accessible message and an action that calls `retry`. The keypad
 wraps the result in a live region. The builder receives no PIN or platform
 exception. Use `screenCapturedBuilder` for confirmed capture.
+
+**Checking native protection (unreleased).** After requesting protection,
+read `await SecureScrambleKeypadPlatform.instance.getScreenProtectionStatus()`.
+This snapshot leaves the native request count unchanged. Pass
+`requireMonitoring: true` after subscribing to require an active native
+listener as well.
+
+| `ScreenProtectionStatus` | Meaning |
+| --- | --- |
+| `operational` | Window protection is active and the current capture reading is negative. |
+| `captured` | The platform reports capture during protection. |
+| `windowOnly` | Android's secure window flag is set but recording detection is unavailable. |
+| `inactive` | No protection request is active. |
+| `pending` | The host window is not ready. |
+| `unavailable` | The mobile integration could not confirm protection or a required listener. |
+| `unsupported` | The default adapter provides no native protection on this target. |
+
+Rebuild the Android or iOS app with the matching native plugin when upgrading.
+Direct calls to `enableScreenProtection()` now throw `MissingPluginException`
+for missing mobile registration. Pair each successful enable with a disable.
+Web and desktop keep the no-op fallback. The existing `isScreenCaptured()`
+query can still return `false` when the signal is unavailable. Custom platforms
+that extend the interface inherit a nullable status method. A `null` result
+means the implementation only supports the legacy query.
 
 If you monitor capture directly through the default platform adapter, read
 `onScreenCaptureChanged` again after the stream ends. The adapter shares one
