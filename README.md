@@ -295,6 +295,25 @@ holds the optional action, the last shuffled digit and backspace.
 
 ### Style the keys
 
+Built-in keys have transparent backgrounds. The default foreground
+(#111827) assumes a light surface. On a black surface, set the label
+color for digits and enabled Backspace with a single option.
+
+```dart
+ColoredBox(
+  color: const Color(0xFF000000),
+  child: SecureScrambleKeypad(
+    controller: _controller,
+    onCompleted: widget.onSubmit,
+    keyForegroundColor: const Color(0xFFFFFFFF),
+  ),
+)
+```
+
+Choose a color with at least 4.5:1 contrast against the actual surface.
+Disabled Backspace keeps its muted color. Custom builders control their own
+labels and backgrounds.
+
 Add this helper inside `_PinEntryState`. It uses the existing Flutter widgets
 import. A null callback disables the gesture and dims the label.
 
