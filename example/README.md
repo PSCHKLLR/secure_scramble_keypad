@@ -2,6 +2,13 @@
 
 Demonstrates how to use the secure_scramble_keypad plugin.
 
+## Retry at large text sizes
+
+On a narrow screen, try both PIN login and transaction approval at normal
+and double text size. Enter `111111` and scroll to read the full retry
+message. Check that the keypad sits below it. Enter another digit and
+check that the message clears and the original spacing returns.
+
 ## Reproducible dependencies
 
 Flutter **3.47.9** (Dart 3.13.7) is the canonical SDK for this example's

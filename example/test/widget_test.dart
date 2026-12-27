@@ -417,6 +417,44 @@ void main() {
     expect(find.text('Demo login successful'), findsNothing);
   });
 
+  for (final flow in ['PIN login', 'Transaction approval']) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('retry message fits in $flow at scale $scale',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        installFakePlatform();
+        await tester.pumpWidget(const MyApp());
+        final demo = find.text(flow);
+        await tester.ensureVisible(demo);
+        await tester.pumpAndSettle();
+        await tester.tap(demo);
+        await tester.pumpAndSettle();
+
+        double gap() =>
+            tester.getTopLeft(find.byType(SecureScrambleKeypad)).dy -
+            tester.getBottomLeft(find.byIcon(Icons.circle_outlined).first).dy;
+
+        expect(gap(), 48);
+        await enterPin(tester, '111111');
+        final error = find.text('Incorrect PIN. Please try again.');
+        await tester.ensureVisible(error);
+        await tester.pumpAndSettle();
+        final paragraph = tester.renderObject<RenderBox>(error);
+        final needed = paragraph.getMaxIntrinsicHeight(paragraph.size.width);
+        expect(paragraph.size.height, greaterThanOrEqualTo(needed));
+        expect(gap(), greaterThanOrEqualTo(needed));
+
+        await enterPin(tester, '7');
+        expect(error, findsNothing);
+        expect(find.byIcon(Icons.circle), findsOneWidget);
+        expect(gap(), 48);
+      });
+    }
+  }
+
   testWidgets('incorrect transaction PIN allows retry', (tester) async {
     await openTransactionApproval(tester);
 

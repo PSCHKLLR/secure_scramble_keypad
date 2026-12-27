@@ -86,4 +86,6 @@ flutter run
 
 The demo uses the fixed dummy PIN `123456`. Try `111111` to see rejected-entry retry feedback. The [login screen](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/screen/pin_login_screen.dart) and [transaction approval sheet](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/screen/transaction_approval_sheet.dart) share the [demo PIN widget](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/widgets/demo_pin_entry.dart). No real authentication or payment occurs.
 
+With larger text, scroll to read the wrapped retry message and reach the keypad. The next digit clears the message.
+
 See [installation](installation.md) and [platform support and limitations](platform-support.md).
