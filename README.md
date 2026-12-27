@@ -590,7 +590,7 @@ uses a fixed demo PIN solely to illustrate navigation and retry behavior.
 
 | Flutter SDK | Android debug APK | iOS CocoaPods Simulator | iOS SwiftPM Simulator |
 | --- | --- | --- | --- |
-| 3.27.0 (Dart 3.6.0) | Passed with the Android toolchain below | Passed | Not tested |
+| 3.27.0 (Dart 3.6.0) | Passed with the upgraded Android toolchain | Passed | Not tested |
 | 3.50.0 | Passed | Passed | Passed |
 
 The [minimum SDK workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50426337259)
