@@ -1,10 +1,26 @@
+## Unreleased
+
 ## 1.2.0
 
-- Add keyboard traversal with Tab and Shift+Tab, a visible focus indicator, and Enter/Space activation for enabled built-in digit and Backspace controls. Focus resets when reshuffling changes the focused digit; custom builders retain their own focus behavior ([#25](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/25)).
-- Add optional `backspaceSemanticsLabel` for localized spoken delete labels, including custom Backspace buttons. The existing English default and visible control are unchanged ([#27](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/27)).
-- Let users opt in to spoken digit labels before either demo; masking remains enabled by default. Progress announces only the entered digit count ([#16](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/16)).
-- Fix clipped retry messages at large text sizes in the example and refresh installation, integration, and demo guidance ([#24](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/24), [#4](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/4)).
-- Add tag-gated automated release validation, registry archive and checksum verification, clean consumer installation, and GitHub Release asset publication ([#6](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/6)). Manual validation does not publish.
+### Added
+
+- Navigate enabled built-in keys with Tab and Shift+Tab. A visible outline marks focus. Enter and Space activate the focused key once per press ([#25](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/25)).
+- Localize the spoken label for built-in and custom delete buttons with `backspaceSemanticsLabel`. The default remains `Backspace` ([#27](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/27)).
+- Turn on **Announce digits** before either demo to let screen readers identify shuffled keys. Labels stay masked by default, and progress announces only the digit count ([#16](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/16)).
+
+### Fixed
+
+- Let retry messages wrap above the keypad at large text sizes in both demos. The next digit clears the message and restores the original spacing ([#24](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/24)).
+
+### Documentation
+
+- Add a tested quick start, setup instructions and walkthroughs for both demos. Clarify platform requirements and distinguish simulator results from physical device checks ([#4](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/4)).
+- Record the verified publication of v1.1.0 ([PR #46](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/46)).
+
+### Maintenance
+
+- Add a release workflow that validates the package, publishes approved tags to pub.dev and verifies the archive and checksum before publishing a GitHub Release ([#6](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/6)).
+- Require a changelog update in every pull request and document how to prepare release notes in `AGENTS.md`.
 
 **Compatibility and verification:** Flutter 3.27 / Dart 3.6, Android API 24 and iOS 15 remain the declared floors. Existing PIN APIs and default digit masking are unchanged. Native iOS physical capture and simultaneous-scene verification remain outstanding; previous Android hardware evidence applies only to the tested commits and devices. iOS screenshots cannot be blocked, capture detection is reactive, and stable versioning is not a security certification.
 
