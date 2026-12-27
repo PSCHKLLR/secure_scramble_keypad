@@ -8,97 +8,43 @@ and native screen privacy controls on Android and iOS.
 > verification is incomplete (especially on iOS). Do not rely on the native
 > privacy controls for production security until verified on your target devices.
 
-[Install](#installation) · [Platform setup](#platform-requirements-and-integration) · [Basic usage](#basic-usage) · [Demos](#demos) · [Controller](#controller-and-lifecycle) · [Builders](#customization-and-builders) · [Security model](#security-model)
+[Quick start](#quick-start) · [Install](#installation) · [Platform setup](#platform-requirements-and-integration) · [Basic usage](#basic-usage) · [Demos](#demos) · [Controller](#controller-and-lifecycle) · [Builders](#customization-and-builders) · [Security model](#security-model)
 
-## Installation
+## Quick start
 
-The package declares Flutter `>=3.27.0` and Dart `>=3.6.0 <4.0.0`.
-The native plugin targets Android API 24+ and iOS 15.0+.
+Use Flutter 3.27.0+ with Dart `>=3.6.0 <4.0.0`. Check the
+[Android build tools](#android-setup) (API 24+, SDK Platform 36, JDK 17)
+or [iOS deployment target](#ios-setup) (15.0+) before installing.
 
-For Android, install SDK Platform 36 and JDK 17 and check the
-[host build tools](#android-setup). For iOS, set the Runner deployment
-target and choose [Swift Package Manager or CocoaPods](#ios-setup).
+From your app directory, add
+[secure_scramble_keypad 1.1.0](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0)
+and rebuild the app to register the native plugin.
 
-Add [secure_scramble_keypad 1.1.0](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0) to the existing
-`dependencies` section in your app's `pubspec.yaml`.
-
-```yaml
-dependencies:
-  secure_scramble_keypad: ^1.1.0
+```sh
+flutter pub add 'secure_scramble_keypad:^1.1.0'
 ```
 
-Alternatively, to use a local checkout, place `secure_scramble_keypad/` beside your Flutter
-app directory. Add the following entry under `dependencies` in your app's
-`pubspec.yaml`, keeping your existing Flutter SDK dependency.
-
-```yaml
-dependencies:
-  secure_scramble_keypad:
-    path: ../secure_scramble_keypad
-```
-
-The path is relative to the app's `pubspec.yaml`. Adjust it if the checkout
-is elsewhere. With either dependency, run `flutter pub get` from the app directory, then stop and
-rebuild the app so Flutter registers the native plugin.
-
-## Basic usage
-
-Add this widget to your app and place `PinEntry(onSubmit: verifyPin)` in a
-screen. Supply your own `Future<void> verifyPin(String pin)` method to verify
-the PIN and handle the result.
+Pass a controller owned by the screen and a stable verification callback
+to this widget. The controller sets the PIN length. Return the verification
+future to keep input locked until the check finishes.
 
 ```dart
 import 'package:flutter/widgets.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 
-/// A PIN entry screen component that delegates verification to its host.
-class PinEntry extends StatefulWidget {
-  /// Creates a keypad with the host's verification callback.
-  const PinEntry({super.key, required this.onSubmit});
-
-  /// Verifies the completed PIN; the keypad waits for this future.
-  final Future<void> Function(String pin) onSubmit;
-
-  @override
-  State<PinEntry> createState() => _PinEntryState();
-}
-
-class _PinEntryState extends State<PinEntry> {
-  final _controller = KeypadController(pinLength: 6);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        child: SizedBox(
-          width: 320,
-          child: SecureScrambleKeypad(
-            controller: _controller,
-            onCompleted: widget.onSubmit,
-            scrambleAfterEveryTap: true,
-          ),
-        ),
-      ),
-    );
-  }
+/// Builds the keypad for a controller owned by the enclosing screen.
+Widget buildPinPad(KeypadController entry, Future<void> Function(String) verify) {
+  return SizedBox(
+    width: 320,
+    child: SecureScrambleKeypad(controller: entry, onCompleted: verify),
+  );
 }
 ```
 
-The sixth digit triggers `onCompleted`. Keep the PIN as a string to preserve
-leading zeros. Return the verification future so input stays locked until
-it completes. Your app decides whether to accept the PIN and what to show next.
-
-Keep the controller and callback stable across rebuilds. See
-[ownership and disposal](#controller-and-lifecycle),
-[clearing and reshuffling](#manage-an-entry),
-[lifecycle policies](#choose-when-to-clear-a-partial-pin) and
-[custom builders](#customization-and-builders).
+The initial layout stays fixed during entry by default. See the
+[complete widget](#basic-usage) for controller creation, disposal and
+per-digit shuffling, or [manage an entry](#manage-an-entry) to clear or
+reshuffle manually.
 
 ## Demos
 
@@ -133,6 +79,32 @@ for the limits of the device testing.
 - Customize digit keys, backspace, the extra action and the capture shield
   without requiring Material or Cupertino widgets.
 - Configure haptics, visual tap feedback and when the app clears a partial PIN.
+
+## Installation
+
+For a hosted dependency, add this entry under `dependencies` in your
+app's `pubspec.yaml` if you did not use `flutter pub add` above.
+
+```yaml
+dependencies:
+  secure_scramble_keypad: ^1.1.0
+```
+
+### Install from a checkout
+
+Place `secure_scramble_keypad/` beside your Flutter
+app directory. Add the following entry under `dependencies` in your app's
+`pubspec.yaml`, keeping your existing Flutter SDK dependency.
+
+```yaml
+dependencies:
+  secure_scramble_keypad:
+    path: ../secure_scramble_keypad
+```
+
+The path is relative to the app's `pubspec.yaml`. Adjust it if the checkout
+is elsewhere. Run `flutter pub get` from the app directory, then stop and
+rebuild the app so Flutter registers the native plugin.
 
 ## Platform requirements and integration
 
@@ -200,6 +172,65 @@ and runs the native Swift tests and Flutter integration tests. It shuts down
 only a simulator it started. The [native example workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/workflows/native_example.yml)
 uses the same script to boot an iPhone, then runs both suites in separate
 steps in the Flutter 3.50.0 CocoaPods job.
+
+## Basic usage
+
+Add this widget to your app and place `PinEntry(onSubmit: verifyPin)` in a
+screen. Supply your own `Future<void> verifyPin(String pin)` method to verify
+the PIN and handle the result.
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
+
+/// A PIN entry screen component that delegates verification to its host.
+class PinEntry extends StatefulWidget {
+  /// Creates a keypad with the host's verification callback.
+  const PinEntry({super.key, required this.onSubmit});
+
+  /// Verifies the completed PIN; the keypad waits for this future.
+  final Future<void> Function(String pin) onSubmit;
+
+  @override
+  State<PinEntry> createState() => _PinEntryState();
+}
+
+class _PinEntryState extends State<PinEntry> {
+  final _controller = KeypadController(pinLength: 6);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        child: SizedBox(
+          width: 320,
+          child: SecureScrambleKeypad(
+            controller: _controller,
+            onCompleted: widget.onSubmit,
+            scrambleAfterEveryTap: true,
+          ),
+        ),
+      ),
+    );
+  }
+}
+```
+
+The sixth digit triggers `onCompleted`. Keep the PIN as a string to preserve
+leading zeros. Return the verification future so input stays locked until
+it completes. Your app decides whether to accept the PIN and what to show next.
+
+Keep the controller and callback stable across rebuilds. See
+[ownership and disposal](#controller-and-lifecycle),
+[clearing and reshuffling](#manage-an-entry),
+[lifecycle policies](#choose-when-to-clear-a-partial-pin) and
+[custom builders](#customization-and-builders).
 
 ## Controller and lifecycle
 
