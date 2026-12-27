@@ -20,7 +20,7 @@ typedef KeypadKeyBuilder = Widget Function(
 /// Builds the delete key using the supplied nullable tap callback.
 ///
 /// Pass the callback through unchanged. It is null when the entry is empty
-/// or input is disabled. The keypad supplies the Backspace semantics label.
+/// or input is disabled. The keypad supplies the spoken delete label.
 typedef KeypadBackspaceBuilder = Widget Function(
   BuildContext context,
   VoidCallback? onTap,
@@ -139,10 +139,16 @@ class SecureScrambleKeypad extends StatefulWidget {
   /// [maskSemantics] for how the keypad handles custom accessibility labels.
   final KeypadKeyBuilder? keyBuilder;
 
-  /// Builds the bottom-right delete control. Defaults to a backspace symbol.
+  /// Builds the trailing control in the bottom row. Defaults to a backspace symbol.
   final KeypadBackspaceBuilder? backspaceBuilder;
 
-  /// Builds the optional bottom-left action. The cell is empty by default.
+  /// Spoken label for the built-in or custom delete button.
+  ///
+  /// Defaults to "Backspace". Pass a localized action name from the host app.
+  /// The keypad excludes child semantics so the action is announced once.
+  final String backspaceSemanticsLabel;
+
+  /// Builds the optional leading action in the bottom row. Empty by default.
   ///
   /// The app controls whether this action is enabled. Check the controller
   /// state before allowing an action such as [KeypadController.clear].
@@ -168,6 +174,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     this.protectionErrorBuilder,
     this.keyBuilder,
     this.backspaceBuilder,
+    this.backspaceSemanticsLabel = 'Backspace',
     this.leftActionBuilder,
   })  : assert(spacing >= 0 && spacing < double.infinity),
         assert(childAspectRatio > 0 && childAspectRatio < double.infinity);
@@ -594,7 +601,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       container: true,
       button: true,
       enabled: !disabled,
-      label: 'Backspace',
+      label: widget.backspaceSemanticsLabel,
       excludeSemantics: true,
       onTap: onTap,
       child: child,

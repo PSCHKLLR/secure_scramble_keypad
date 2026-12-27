@@ -56,6 +56,10 @@ At width 320, allow about 430 logical pixels for the default grid. The wrapper a
 
 The sixth accepted digit completes entry. Returning the verification future keeps input locked until completion. A PIN is a string to preserve leading zeros, not an integer. The app must implement actual authentication and handle rejection; never log or retain real PINs in analytics or crash reports.
 
+The delete button is at the trailing edge of the bottom row. To localize its
+spoken label, pass your app's translation as `backspaceSemanticsLabel`
+(unreleased). The default is `Backspace`, including for a custom button.
+
 ## Controller and display
 
 Use one controller per independent keypad and dispose it with its owning state. `controller.value` exposes a read-only `KeypadState` with the shuffled layout, entered digit count, lock, capture and error state, not the digit buffer. Use `setError` for expected rejection, `clear` to discard entry and `lock` or `unlock` for manual input control. The default lifecycle policy clears on background transitions; choose `KeypadLifecycleClearPolicy.onInactive` to clear on inactive transitions too.
