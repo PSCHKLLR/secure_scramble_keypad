@@ -1679,6 +1679,71 @@ void main() {
     }
   }
 
+  for (final direction in TextDirection.values) {
+    for (final custom in [false, true]) {
+      testWidgets('localized Backspace $direction custom $custom',
+          (tester) async {
+        final controller = KeypadController(pinLength: 4);
+        addTearDown(controller.dispose);
+        final rtl = direction == TextDirection.rtl;
+        final label = rtl ? 'حذف' : 'Borrar';
+        await tester.pumpWidget(WidgetsApp(
+          color: const Color(0xFFFFFFFF),
+          builder: (_, __) => Directionality(
+            textDirection: direction,
+            child: Center(
+              child: SizedBox(
+                width: 320,
+                child: SecureScrambleKeypad(
+                  controller: controller,
+                  enablePlatformSecurity: false,
+                  enableHaptics: false,
+                  onCompleted: (_) {},
+                  backspaceSemanticsLabel: label,
+                  backspaceBuilder: custom ? buildCustomBackspace : null,
+                ),
+              ),
+            ),
+          ),
+        ));
+
+        void checkButton(bool enabled) {
+          final button = find.bySemanticsLabel(label);
+          expect(button, findsOneWidget);
+          expect(find.bySemanticsLabel('Backspace'), findsNothing);
+          expect(find.bySemanticsLabel('Delete'), findsNothing);
+          expect(
+              tester.getSemantics(button),
+              matchesSemantics(
+                label: label,
+                textDirection: direction,
+                isButton: true,
+                hasEnabledState: true,
+                isEnabled: enabled,
+                hasTapAction: enabled,
+              ));
+        }
+
+        checkButton(false);
+        final delete = find.text(custom ? 'Delete' : '⌫');
+        final middle = find.text('${controller.value.layout.last}');
+        final dx = tester.getCenter(delete).dx - tester.getCenter(middle).dx;
+        expect(dx, rtl ? lessThan(0) : greaterThan(0));
+        for (final digit in ['1', '2']) {
+          await tester.tap(find.text(digit));
+          await tester.pump();
+        }
+        for (final remaining in [1, 0]) {
+          checkButton(true);
+          tester.semantics.tap(find.semantics.byLabel(label));
+          await tester.pump();
+          expect(controller.value.enteredLength, remaining);
+        }
+        checkButton(false);
+      });
+    }
+  }
+
   testWidgets('renders custom backspace', (tester) async {
     final controller = KeypadController(pinLength: 4);
     addTearDown(controller.dispose);

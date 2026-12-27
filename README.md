@@ -283,7 +283,9 @@ policy, including `none`.
 
 You can override each part of the keypad independently. Omit a builder to
 keep its default. The grid has three columns and four rows. The last row
-holds the optional action, the last shuffled digit and backspace.
+holds the optional action, the last shuffled digit and backspace in reading
+order. Backspace is at the trailing edge, on the right in LTR and the left
+in RTL.
 
 | Builder | What it receives | How to use it |
 | --- | --- | --- |
@@ -404,8 +406,11 @@ its own guard because `clear()` also works while locked.
   focus, shortcuts and visual indicators.
 - **Accessibility.** With `maskSemantics` enabled, the keypad replaces custom
   digit semantics with the label `Keypad key`. If you turn masking off, supply
-  accessible digit controls. The keypad labels the delete action `Backspace`
-  even when its visible text is different.
+  accessible digit controls. The spoken delete label defaults to `Backspace`.
+  Set `backspaceSemanticsLabel` (unreleased) from your app's translations,
+  for example `backspaceSemanticsLabel: 'Borrar'`. This applies to both
+  built-in and custom delete buttons. The keypad announces one label and
+  leaves the visible symbol or builder text unchanged.
 
 ## Security model
 
