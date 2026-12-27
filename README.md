@@ -570,3 +570,10 @@ Do not rely on the native privacy controls for production security until you
 have verified the relevant behavior on your target devices.
 See the [physical-device verification checklist](doc/physical_device_verification.md)
 for reproducible test cases and evidence requirements.
+
+## Maintainer releases
+
+Follow the [release checklist](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/doc/stable_release_checklist.md)
+for validation, approval and recovery. Manual runs validate only. After setup,
+an approved version tag on `main` starts publication and verification of the
+pub.dev archive and its SHA-256 file on GitHub Releases.
