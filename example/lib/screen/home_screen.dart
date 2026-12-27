@@ -3,8 +3,15 @@ import 'package:secure_scramble_keypad_example/screen/capture_diagnostics_screen
 import 'package:secure_scramble_keypad_example/screen/pin_login_screen.dart';
 import 'package:secure_scramble_keypad_example/screen/transaction_approval_sheet.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _announceDigits = false;
 
   void _openDiagnostics(BuildContext context) {
     Navigator.of(context).push<void>(MaterialPageRoute<void>(
@@ -15,7 +22,7 @@ class HomeScreen extends StatelessWidget {
   Future<void> _openPinLogin(BuildContext context) async {
     final success = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => const PinLoginScreen(),
+        builder: (_) => PinLoginScreen(announceDigits: _announceDigits),
       ),
     );
 
@@ -34,7 +41,7 @@ class HomeScreen extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => const TransactionApprovalSheet(),
+      builder: (_) => TransactionApprovalSheet(announceDigits: _announceDigits),
     );
 
     if (!context.mounted || approved != true) return;
@@ -56,6 +63,14 @@ class HomeScreen extends StatelessWidget {
           Text(
             'Examples',
             style: Theme.of(context).textTheme.titleMedium,
+          ),
+          SwitchListTile(
+            title: const Text('Announce digits'),
+            subtitle: const Text(
+              'Screen readers can identify each key. People nearby may hear the digits you select.',
+            ),
+            value: _announceDigits,
+            onChanged: (value) => setState(() => _announceDigits = value),
           ),
           const SizedBox(height: 12),
           Card(

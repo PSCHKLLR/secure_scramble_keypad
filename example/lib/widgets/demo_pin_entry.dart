@@ -3,11 +3,13 @@ import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 
 class DemoPinEntry extends StatefulWidget {
   final String title;
+  final bool announceDigits;
   final VoidCallback onVerified;
 
   const DemoPinEntry({
     super.key,
     required this.title,
+    required this.announceDigits,
     required this.onVerified,
   });
 
@@ -102,7 +104,7 @@ class _DemoPinEntryState extends State<DemoPinEntry> {
       enablePlatformSecurity: true,
       enableHaptics: true,
       enableVisualTapFeedback: false,
-      maskSemantics: true,
+      maskSemantics: !widget.announceDigits,
       childAspectRatio: 1.4,
     );
   }

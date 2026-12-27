@@ -28,6 +28,11 @@ flutter pub get
 flutter run
 ```
 
+In the checkout, **Announce digits** starts off. Turn it on before opening
+either demo to let a screen reader identify each key. People nearby may hear
+your selections. Progress reports only the count. See the [screen reader
+checks](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/README.md#screen-reader-checks).
+
 Use the demo PIN `123456`. Try `111111` first to see the retry behavior.
 The example checks the PIN locally and sends no payment. These iOS Simulator
 recordings demonstrate the UI. See [verification status](#verification-status)

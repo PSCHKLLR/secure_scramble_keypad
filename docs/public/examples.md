@@ -84,6 +84,11 @@ flutter pub get
 flutter run
 ```
 
+In the checkout, turn on **Announce digits** before opening either flow
+to expose the shuffled digit labels to a screen reader. This is off by
+default because others may hear the selected digits. Progress reports only
+the count. See the [TalkBack and VoiceOver checks](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/README.md#screen-reader-checks).
+
 The demo uses the fixed dummy PIN `123456`. Try `111111` to see rejected-entry retry feedback. The [login screen](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/screen/pin_login_screen.dart) and [transaction approval sheet](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/screen/transaction_approval_sheet.dart) share the [demo PIN widget](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/widgets/demo_pin_entry.dart). No real authentication or payment occurs.
 
 See [installation](installation.md) and [platform support and limitations](platform-support.md).
