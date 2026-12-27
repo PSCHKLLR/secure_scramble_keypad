@@ -76,8 +76,8 @@ class _DemoPinEntryState extends State<DemoPinEntry> {
       builder: (context, state, child) {
         final error = state.errorMessage;
 
-        return SizedBox(
-          height: 48,
+        return ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
           child: Center(
             child: error == null
                 ? const SizedBox.shrink()

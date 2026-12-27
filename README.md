@@ -71,6 +71,9 @@ The example checks the PIN locally and sends no payment. These iOS Simulator
 recordings demonstrate the UI. See [verification status](#verification-status)
 for the limits of the device testing.
 
+At larger text sizes, the retry message wraps above the keypad. Scroll to
+reach the keys and enter a digit to clear the message.
+
 ## Features
 
 - Choose the PIN length, clear an entry, or lock input with `KeypadController`.
