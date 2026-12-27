@@ -1,3 +1,25 @@
+## Unreleased
+
+### Added
+
+- Navigate enabled built-in keys with Tab and Shift+Tab. A visible outline marks focus. Enter and Space activate the focused key once per press ([#25](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/25)).
+- Localize the spoken label for built-in and custom delete buttons with `backspaceSemanticsLabel`. The default remains `Backspace` ([#27](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/27)).
+- Turn on **Announce digits** before either demo to let screen readers identify shuffled keys. Labels stay masked by default, and progress announces only the digit count ([#16](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/16)).
+
+### Fixed
+
+- Let retry messages wrap above the keypad at large text sizes in both demos. The next digit clears the message and restores the original spacing ([#24](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/24)).
+
+### Documentation
+
+- Add a tested quick start, setup instructions and walkthroughs for both demos. Clarify platform requirements and distinguish simulator results from physical device checks ([#4](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/4)).
+- Record the verified publication of v1.1.0 ([PR #46](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/46)).
+
+### Maintenance
+
+- Add a release workflow that validates the package, publishes approved tags to pub.dev and verifies the archive and checksum before publishing a GitHub Release ([#6](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/6)).
+- Require a changelog update in every pull request and document how to prepare release notes in `AGENTS.md`.
+
 ## 1.1.0
 
 - On Android, avoid recording callback registration without `DETECT_SCREEN_RECORDING` and tolerate permission denial during cleanup. Repeated capture queries safely fall back when optional recording detection is unavailable, without changing window protection ([#37](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/37)).
