@@ -89,6 +89,21 @@ the package during recovery.
   maintainer. Never overwrite an asset. A bad published package requires a
   separately approved corrective version.
 
+# v1.2.0 release checklist — candidate preparation
+
+**Status:** preparation only. The maintainer requested on 2026-12-27 to hold publication for a few days after the v1.1.0 release. Do not create or push `v1.2.0`, publish to pub.dev, or create a GitHub Release until renewed explicit approval. Keep production on v1.1.0.
+
+- [x] Scope reviewed: #25, #27, #16, #24, #4 implemented and merged to trunk; #6 release workflow implemented in #47, but live OIDC setup and first publication/asset verification remain pending. #20 and #2 are separate follow-ups.
+- [x] Prepare 1.2.0 changelog, Dart/Android/iOS metadata, example dependency lock and CocoaPods checksum, README and public guides; preserve independent example version and platform floors.
+- [x] Local canonical Flutter 3.47.9 / Dart 3.13.7 checks on this preparation tree: 236 package tests, 36 example tests and 9 release-helper tests passed; format, analysis and example lock enforcement passed. No physical-device claims.
+- [ ] Review candidate PR and validate exact candidate using both development SDKs, minimum SDK, native compatibility, native integrations, package quality and release preflight (manual validation only; no tag).
+- [ ] Record exact-candidate Android affected-path and accessibility verification; previous v1.1.0 results are historical only. Confirm physical iOS I01–I08 (#11/#13) or obtain a new explicit scoped exception for this release. Older Android physical scope also requires a release-specific decision; retain supported SDK floors.
+- [ ] Verify pending #6 one-time configuration: protected `pub.dev` environment, tag protection and authorized pub.dev OIDC setup. Do not change publication settings without maintainer direction.
+- [ ] Recheck the approved candidate, release timing, CI and hardware gates before promoting to main and obtaining separate release approval.
+- [ ] Only after approval: create new matching tag, verify tag workflow, pub.dev archive, fresh consumer and GitHub Release assets; reconcile trunk and record evidence, then update portfolio separately.
+
+---
+
 # v1.1.0 release checklist
 
 **Status (2026-12-27):** v1.1.0 was published at 12:22 MYT within maintainer-approved scope; [pub.dev](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0) and [GitHub release](https://github.com/PSCHKLLR/secure_scramble_keypad/releases/tag/v1.1.0) verified. Production commit/tag `adedae71aea33149650e5e2cb228f11ddad86fee`. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.

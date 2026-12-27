@@ -5,7 +5,7 @@ description: Native screen privacy capabilities, verification scope and remainin
 
 ## Screen privacy
 
-**Version 1.1.0.** Stable API versioning does not establish security certification or production readiness.
+**Version 1.2.0.** Stable API versioning does not establish security certification or production readiness.
 
 Platform protection is enabled by default. The grid stays hidden during setup and the initial capture query. An active reported capture clears the partial PIN, locks input and replaces the keypad with a shield. Surrounding content is the host application's responsibility.
 

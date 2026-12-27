@@ -3,7 +3,7 @@
 A Flutter PIN keypad with randomized digits, configurable input clearing
 and native screen privacy controls on Android and iOS.
 
-> **1.1.0 — explicit protection status, recovery, and keypad layout.** Stable versioning does not certify
+> **1.2.0 — keyboard access and localized keypad semantics.** Stable versioning does not certify
 > the native privacy controls or imply a security audit. Physical-device
 > verification is incomplete (especially on iOS). Do not rely on the native
 > privacy controls for production security until verified on your target devices.
@@ -17,11 +17,12 @@ Use Flutter 3.27.0+ with Dart `>=3.6.0 <4.0.0`. Check the
 or [iOS deployment target](#ios-setup) (15.0+) before installing.
 
 From your app directory, add
-[secure_scramble_keypad 1.1.0](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0)
-and rebuild the app to register the native plugin.
+[secure_scramble_keypad](https://pub.dev/packages/secure_scramble_keypad)
+version 1.2.0 once it is listed, and rebuild the app to register the native
+plugin. Before publication, use a local checkout or the current hosted version.
 
 ```sh
-flutter pub add 'secure_scramble_keypad:^1.1.0'
+flutter pub add 'secure_scramble_keypad:^1.2.0'
 ```
 
 Pass a controller owned by the screen and a stable verification callback
@@ -95,7 +96,7 @@ app's `pubspec.yaml` if you did not use `flutter pub add` above.
 
 ```yaml
 dependencies:
-  secure_scramble_keypad: ^1.1.0
+  secure_scramble_keypad: ^1.2.0
 ```
 
 ### Install from a checkout
@@ -440,7 +441,7 @@ its own guard because `clear()` also works while locked.
   and the parent handles scrolling.
 - **Feedback.** `enableHaptics` defaults to true. Custom digit keys control
   their own visual feedback. This example adds no tap highlight.
-- **Keyboard (unreleased).** Tab and Shift+Tab move through enabled built-in
+- **Keyboard.** Tab and Shift+Tab move through enabled built-in
   keys in reading order. A blue outline marks focus. Press Enter or Space to
   activate the focused key once. Holding a key does not repeat input. There
   are no direct digit shortcuts. If a shuffle changes the focused digit in
@@ -449,7 +450,7 @@ its own guard because `clear()` also works while locked.
 - **Accessibility.** With `maskSemantics` enabled, the keypad replaces custom
   digit semantics with the label `Keypad key`. If you turn masking off, supply
   accessible digit controls. The spoken delete label defaults to `Backspace`.
-  Set `backspaceSemanticsLabel` (unreleased) from your app's translations,
+  Set `backspaceSemanticsLabel` from your app's translations,
   for example `backspaceSemanticsLabel: 'Borrar'`. This applies to both
   built-in and custom delete buttons. The keypad announces one label and
   leaves the visible symbol or builder text unchanged.
