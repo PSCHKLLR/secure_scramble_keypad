@@ -8,66 +8,26 @@ and native screen privacy controls on Android and iOS.
 > verification is incomplete (especially on iOS). Do not rely on the native
 > privacy controls for production security until verified on your target devices.
 
-[Install](#installation) · [Platform setup](#platform-requirements-and-integration) · [Basic usage](#basic-usage) · [Controller](#controller-and-lifecycle) · [Builders](#customization-and-builders) · [Security model](#security-model)
-
-## Demos
-
-The keys move after each digit you enter. Watch the progress dots reset
-after a failed login and the transaction sheet close after approval.
-
-| [PIN login](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/lib/screen/pin_login_screen.dart) | [Transaction approval](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/example/lib/screen/transaction_approval_sheet.dart) |
-| :---: | :---: |
-| ![A rejected PIN clears the six dots. A second attempt succeeds.](https://raw.githubusercontent.com/PSCHKLLR/secure_scramble_keypad/main/doc/demo/login.gif) | ![A fictional RM 250 transfer is approved after six digits.](https://raw.githubusercontent.com/PSCHKLLR/secure_scramble_keypad/main/doc/demo/approval.gif) |
-
-To try either flow, run these commands from the repository root with an
-Android emulator or iOS Simulator running.
-
-```sh
-cd example
-flutter pub get
-flutter run
-```
-
-Use the demo PIN `123456`. Try `111111` first to see the retry behavior.
-The example checks the PIN locally and sends no payment. These iOS Simulator
-recordings demonstrate the UI. See [verification status](#verification-status)
-for the limits of the device testing.
-
-## Features
-
-- Choose the PIN length, clear an entry, or lock input with `KeypadController`.
-- Shuffle the digits at startup with `Random.secure()`. Enable
-  `scrambleAfterEveryTap` to reshuffle after each accepted digit.
-- Customize digit keys, backspace, the extra action and the capture shield
-  without requiring Material or Cupertino widgets.
-- Configure haptics, visual tap feedback and when the app clears a partial PIN.
+[Install](#installation) · [Platform setup](#platform-requirements-and-integration) · [Basic usage](#basic-usage) · [Demos](#demos) · [Controller](#controller-and-lifecycle) · [Builders](#customization-and-builders) · [Security model](#security-model)
 
 ## Installation
 
 The package declares Flutter `>=3.27.0` and Dart `>=3.6.0 <4.0.0`.
 The native plugin targets Android API 24+ and iOS 15.0+.
 
-### Verified consumer compatibility
+For Android, install SDK Platform 36 and JDK 17 and check the
+[host build tools](#android-setup). For iOS, set the Runner deployment
+target and choose [Swift Package Manager or CocoaPods](#ios-setup).
 
-| Flutter SDK | Android debug APK | iOS CocoaPods Simulator | iOS SwiftPM Simulator |
-| --- | --- | --- | --- |
-| 3.27.0 (Dart 3.6.0) | Passed with the Android toolchain below | Passed | Not tested |
-| 3.50.0 | Passed | Passed | Passed |
-
-The [minimum SDK workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50426337259)
-passed 187 Dart tests in an isolated consumer. The [native build workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50428864000)
-passed all five builds. Later [native compatibility checks for #39](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323269) also passed the five supported lanes. These checks establish build and package compatibility,
-not runtime security behavior on physical devices or compatibility of the
-newer development and example dependencies with the minimum Flutter SDK.
-
-These instructions target 1.1.0. Check that [pub.dev](https://pub.dev/packages/secure_scramble_keypad) lists 1.1.0 before using the hosted dependency below. If it is not yet available, use a local checkout instead.
+Add [secure_scramble_keypad 1.1.0](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0) to the existing
+`dependencies` section in your app's `pubspec.yaml`.
 
 ```yaml
 dependencies:
   secure_scramble_keypad: ^1.1.0
 ```
 
-Run `flutter pub get` and rebuild the app. Alternatively, to use a local checkout, place `secure_scramble_keypad/` beside your Flutter
+Alternatively, to use a local checkout, place `secure_scramble_keypad/` beside your Flutter
 app directory. Add the following entry under `dependencies` in your app's
 `pubspec.yaml`, keeping your existing Flutter SDK dependency.
 
@@ -78,75 +38,8 @@ dependencies:
 ```
 
 The path is relative to the app's `pubspec.yaml`. Adjust it if the checkout
-is elsewhere. Run `flutter pub get` from the app directory, then stop and
+is elsewhere. With either dependency, run `flutter pub get` from the app directory, then stop and
 rebuild the app so Flutter registers the native plugin.
-
-## Platform requirements and integration
-
-Flutter registers the native plugin on Android and iOS. The keypad enables
-platform protection by default. On other platforms, the package provides no
-native screen protection or capture monitoring.
-
-### Android setup
-
-- **App minimum.** Check `defaultConfig` in `android/app/build.gradle.kts` or
-  `android/app/build.gradle`. If the resolved `minSdk` is below 24, raise it to
-  24 or higher. Keep a higher minimum if your app already requires one.
-- **Build tools.** The [plugin module](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/android/build.gradle.kts) compiles
-  against Android SDK Platform 36 and targets Java and Kotlin bytecode
-  version 17. Install SDK Platform 36 and JDK 17 on your build machine. Use
-  a host app with Android Gradle Plugin 8.9.1 or newer (see the [Android
-  build-tool compatibility table](https://developer.android.com/build/releases/about-agp))
-  and compatible Gradle and Kotlin versions. The stock Flutter 3.27.0
-  Android template uses AGP 8.1.0, which is not supported for compileSdk 36;
-  upgrade the Android host build tools if using that Flutter SDK. The native
-  compatibility workflow passed at the floor SDK with AGP 8.10.1, Gradle 8.11.1,
-  and Kotlin 2.2.21. Devices can still run the plugin from API 24.
-- **Recording detection.** The [plugin manifest](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/android/src/main/AndroidManifest.xml)
-  declares [`android.permission.DETECT_SCREEN_RECORDING`](https://developer.android.com/reference/android/Manifest.permission#DETECT_SCREEN_RECORDING).
-  Android classifies it as a normal permission, so there is no runtime
-  permission prompt. If you customize manifest merging, check that the
-  permission is present in the app's merged manifest.
-
-The plugin uses the attached Activity's window for protection. The recording
-callback requires Android 15 (API 35) or later. On an older device a capture
-query returns `false` even if recording is underway.
-
-### iOS setup
-
-Set the Runner target's minimum deployment to iOS 15.0 or later in Xcode.
-Keep the same minimum across build configurations. Use the dependency
-manager configured for your Flutter app.
-
-- **Swift Package Manager.** Let Flutter integrate the plugin through its
-  [Swift package](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/ios/secure_scramble_keypad/Package.swift). It references
-  Flutter's generated `FlutterFramework` dependency. Follow Flutter's
-  [Swift Package Manager guide](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers)
-  if your host project needs migration.
-- **CocoaPods.** Match the deployment target in `ios/Podfile`, for example
-  `platform :ios, '15.0'`. Run `pod install` from the app's `ios/` directory
-  after changing the target. Open `Runner.xcworkspace` when building in
-  Xcode. Flutter picks up the [podspec](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/ios/secure_scramble_keypad.podspec)
-  from the plugin dependency.
-
-Both integrations package the same Swift source and `PrivacyInfo.xcprivacy`.
-Avoid adding a second copy of the plugin manually.
-
-### Test on an iPhone Simulator
-
-On a Mac with Flutter, Xcode, CocoaPods, Python 3 and an installed iPhone
-simulator, run this command from the repository root with screen capture off.
-
-```sh
-bash tool/test_iphone_simulator.sh
-```
-
-The [test script](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/tool/test_iphone_simulator.sh)
-selects an iPhone on the newest available iOS runtime, boots it if needed
-and runs the native Swift tests and Flutter integration tests. It shuts down
-only a simulator it started. The [native example workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/workflows/native_example.yml)
-uses the same script to boot an iPhone, then runs both suites in separate
-steps in the Flutter 3.50.0 CocoaPods job.
 
 ## Basic usage
 
@@ -158,9 +51,12 @@ the PIN and handle the result.
 import 'package:flutter/widgets.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
 
+/// A PIN entry screen component that delegates verification to its host.
 class PinEntry extends StatefulWidget {
+  /// Creates a keypad with the host's verification callback.
   const PinEntry({super.key, required this.onSubmit});
 
+  /// Verifies the completed PIN; the keypad waits for this future.
   final Future<void> Function(String pin) onSubmit;
 
   @override
@@ -197,6 +93,113 @@ class _PinEntryState extends State<PinEntry> {
 The sixth digit triggers `onCompleted`. Keep the PIN as a string to preserve
 leading zeros. Return the verification future so input stays locked until
 it completes. Your app decides whether to accept the PIN and what to show next.
+
+Keep the controller and callback stable across rebuilds. See
+[ownership and disposal](#controller-and-lifecycle),
+[clearing and reshuffling](#manage-an-entry),
+[lifecycle policies](#choose-when-to-clear-a-partial-pin) and
+[custom builders](#customization-and-builders).
+
+## Demos
+
+The keys move after each digit you enter. Watch the progress dots reset
+after a failed login and the transaction sheet close after approval.
+
+| [PIN login](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/lib/screen/pin_login_screen.dart) | [Transaction approval](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/lib/screen/transaction_approval_sheet.dart) |
+| :---: | :---: |
+| ![A rejected PIN clears the six dots. A second attempt succeeds.](https://raw.githubusercontent.com/PSCHKLLR/secure_scramble_keypad/c6fde79ad3224a46a7ea342feb7316f9c3d486e8/doc/demo/login.gif) | ![A fictional RM 250 transfer is approved after six digits.](https://raw.githubusercontent.com/PSCHKLLR/secure_scramble_keypad/c6fde79ad3224a46a7ea342feb7316f9c3d486e8/doc/demo/approval.gif) |
+
+To try either flow, run these commands from the repository root with an
+Android emulator or iOS Simulator running. Use Flutter 3.47.9 for the
+example lockfile. See the [example guide](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/README.md)
+for SDK setup, device selection and both walkthroughs.
+
+```sh
+cd example
+flutter pub get --enforce-lockfile
+flutter run
+```
+
+Use the demo PIN `123456`. Try `111111` first to see the retry behavior.
+The example checks the PIN locally and sends no payment. These iOS Simulator
+recordings demonstrate the UI. See [verification status](#verification-status)
+for the limits of the device testing.
+
+## Features
+
+- Choose the PIN length, clear an entry, or lock input with `KeypadController`.
+- Shuffle the digits at startup with `Random.secure()`. Enable
+  `scrambleAfterEveryTap` to reshuffle after each accepted digit.
+- Customize digit keys, backspace, the extra action and the capture shield
+  without requiring Material or Cupertino widgets.
+- Configure haptics, visual tap feedback and when the app clears a partial PIN.
+
+## Platform requirements and integration
+
+Flutter registers the native plugin on Android and iOS. The keypad enables
+platform protection by default. On other platforms, the package provides no
+native screen protection or capture monitoring.
+
+### Android setup
+
+- **App minimum.** Check `defaultConfig` in `android/app/build.gradle.kts` or
+  `android/app/build.gradle`. If the resolved `minSdk` is below 24, raise it to
+  24 or higher. Keep a higher minimum if your app already requires one.
+- **Build tools.** The [plugin module](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/android/build.gradle.kts) compiles
+  against Android SDK Platform 36 and targets Java and Kotlin bytecode
+  version 17. Install SDK Platform 36 and JDK 17 on your build machine. Use
+  a host app with Android Gradle Plugin 8.9.1 or newer (see the [Android
+  build-tool compatibility table](https://developer.android.com/build/releases/about-agp))
+  and compatible Gradle and Kotlin versions. The stock Flutter 3.27.0
+  Android template uses AGP 8.1.0, which is not supported for compileSdk 36;
+  upgrade the Android host build tools if using that Flutter SDK. The native
+  compatibility workflow passed at the floor SDK with AGP 8.10.1, Gradle 8.11.1,
+  and Kotlin 2.2.21. Devices can still run the plugin from API 24.
+- **Recording detection.** The [plugin manifest](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/android/src/main/AndroidManifest.xml)
+  declares [`android.permission.DETECT_SCREEN_RECORDING`](https://developer.android.com/reference/android/Manifest.permission#DETECT_SCREEN_RECORDING).
+  Android classifies it as a normal permission, so there is no runtime
+  permission prompt. If you customize manifest merging, check that the
+  permission is present in the app's merged manifest.
+
+The plugin uses the attached Activity's window for protection. The recording
+callback requires Android 15 (API 35) or later. On an older device a capture
+query returns `false` even if recording is underway.
+
+### iOS setup
+
+Set the Runner target's minimum deployment to iOS 15.0 or later in Xcode.
+Keep the same minimum across build configurations. Use the dependency
+manager configured for your Flutter app.
+
+- **Swift Package Manager.** Let Flutter integrate the plugin through its
+  [Swift package](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/ios/secure_scramble_keypad/Package.swift). It references
+  Flutter's generated `FlutterFramework` dependency. Follow Flutter's
+  [Swift Package Manager guide](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers)
+  if your host project needs migration.
+- **CocoaPods.** Match the deployment target in `ios/Podfile`, for example
+  `platform :ios, '15.0'`. Run `pod install` from the app's `ios/` directory
+  after changing the target. Open `Runner.xcworkspace` when building in
+  Xcode. Flutter picks up the [podspec](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/ios/secure_scramble_keypad.podspec)
+  from the plugin dependency.
+
+Both integrations package the same Swift source and `PrivacyInfo.xcprivacy`.
+Avoid adding a second copy of the plugin manually.
+
+### Test on an iPhone Simulator
+
+On a Mac with Flutter, Xcode, CocoaPods, Python 3 and an installed iPhone
+simulator, run this command from the repository root with screen capture off.
+
+```sh
+bash tool/test_iphone_simulator.sh
+```
+
+The [test script](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/tool/test_iphone_simulator.sh)
+selects an iPhone on the newest available iOS runtime, boots it if needed
+and runs the native Swift tests and Flutter integration tests. It shuts down
+only a simulator it started. The [native example workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/workflows/native_example.yml)
+uses the same script to boot an iPhone, then runs both suites in separate
+steps in the Flutter 3.50.0 CocoaPods job.
 
 ## Controller and lifecycle
 
@@ -511,7 +514,7 @@ prior policy after the last protected route closes. Test your supported assistiv
 tools with the policy enabled and disabled.
 
 On Android 15 (API 35) and later, the plugin also uses a
-[recording callback](https://developer.android.com/reference/android/view/WindowManager#addScreenRecordingCallback(java.util.concurrent.Executor,java.util.function.Consumer))
+[recording callback](https://developer.android.com/reference/android/view/WindowManager#addScreenRecordingCallback(java.util.concurrent.Executor,%20java.util.function.Consumer%3Cjava.lang.Integer%3E))
 to detect when the app is visible in a recording. The plugin manifest declares
 `DETECT_SCREEN_RECORDING`. On earlier versions, or if the host removes that
 permission, window protection remains available but this callback cannot
@@ -552,14 +555,29 @@ uses a fixed demo PIN solely to illustrate navigation and retry behavior.
 
 ## Verification status
 
-**iPhone 17 Pro Simulator, iOS 26.5.** The following checks passed locally on
-December 26, 2026 with Flutter 3.50.0, Xcode 26.6 and CocoaPods.
+### Verified consumer compatibility
+
+| Flutter SDK | Android debug APK | iOS CocoaPods Simulator | iOS SwiftPM Simulator |
+| --- | --- | --- | --- |
+| 3.27.0 (Dart 3.6.0) | Passed with the Android toolchain below | Passed | Not tested |
+| 3.50.0 | Passed | Passed | Passed |
+
+The [minimum SDK workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50426337259)
+passed 187 Dart tests in an isolated consumer. The [native build workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50428864000)
+passed all five builds. Later [native compatibility checks for #39](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/51967323269) also passed the five supported lanes. These checks establish build and package compatibility,
+not runtime security behavior on physical devices or compatibility of the
+newer development and example dependencies with the minimum Flutter SDK.
+
+### Example tests
+
+**iPhone 17 Pro Simulator, iOS 26.5.** The following checks passed locally
+on the [reviewed checkout](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/c6fde79ad3224a46a7ea342feb7316f9c3d486e8/tool/test_iphone_simulator.sh) with Flutter 3.50.0 and CocoaPods.
 [Run the simulator tests](#test-on-an-iphone-simulator).
 
 | Suite | Result | What it checks |
 | --- | --- | --- |
 | [Flutter integration](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/integration_test/plugin_integration_test.dart) | 4/4 passed | Native protection cycle, idle capture query and resubscription, login retry after a wrong PIN, and clearing a partial PIN on cancellation before approving a demo transaction. |
-| [Native Swift lifecycle](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/ios/RunnerTests/RunnerTests.swift) | 7/7 passed | Registration, engine teardown, reference counting and re-enabling, capture resubscription, unattached engines, host changes with simulated scenes and lookup across two Flutter engines. |
+| [Native Swift lifecycle](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/ios/RunnerTests/RunnerTests.swift) | 8/8 passed | Protection status before attachment, registration, engine teardown, reference counting and re-enabling, capture resubscription, unattached engines, host changes with simulated scenes and lookup across two Flutter engines. |
 
 **Physical iOS devices.** Live recording and mirroring, capture shield
 transitions, app-switcher blur and two simultaneously active scenes still
@@ -575,7 +593,7 @@ permission-omitted regression retest on [commit 3c81b03](https://github.com/PSCH
 passed 35 native fixture assertions and 10 sampled screenshots, as well as
 fresh repeated queries during active app-only sharing. These are scoped
 results on earlier commits, not exhaustive frame or target-device guarantees.
-Physical API 24–34 coverage remains deferred; see [#12](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/12).
+Physical API 24–34 and host overlay checks remain outstanding. For older devices, see [#12](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/12).
 
 Do not rely on the native privacy controls for production security until you
 have verified the relevant behavior on your target devices.
@@ -584,7 +602,7 @@ for reproducible test cases and evidence requirements.
 
 ## Maintainer releases
 
-Follow the [release checklist](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/main/doc/stable_release_checklist.md)
+Follow the [release checklist](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/doc/stable_release_checklist.md)
 for validation, approval and recovery. Manual runs validate only. After setup,
 an approved version tag on `main` starts publication and verification of the
 pub.dev archive and its SHA-256 file on GitHub Releases.

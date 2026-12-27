@@ -52,6 +52,8 @@ class _PinEntryState extends State<PinEntry> {
 }
 ```
 
+Both demos and this snippet opt into shuffling after each accepted digit. By default, `scrambleAfterEveryTap` is false.
+
 At width 320, allow about 430 logical pixels for the default grid. The wrapper above scrolls the full page. A keypad placed directly in a shorter panel scrolls its own rows. Aim for keys at least 48 × 48 logical pixels.
 
 The sixth accepted digit completes entry. Returning the verification future keeps input locked until completion. A PIN is a string to preserve leading zeros, not an integer. The app must implement actual authentication and handle rejection; never log or retain real PINs in analytics or crash reports.
@@ -76,14 +78,14 @@ keyboard behavior.
 
 ## Run the demo
 
-From the reviewed repository checkout, run with an Android emulator or iOS Simulator:
+Use Flutter 3.47.9 and start an Android emulator or iOS Simulator. From the repository root, follow the [example guide](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/README.md) or run the following commands.
 
 ```sh
 cd example
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter run
 ```
 
-The demo uses the fixed dummy PIN `123456`. Try `111111` to see rejected-entry retry feedback. The [login screen](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/screen/pin_login_screen.dart) and [transaction approval sheet](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/screen/transaction_approval_sheet.dart) share the [demo PIN widget](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/f2b0ac85fb4b37756a2fc9870b69bee0f09d08d3/example/lib/widgets/demo_pin_entry.dart). No real authentication or payment occurs.
+The demo uses the fixed dummy PIN `123456`. Try `111111` to see rejected-entry retry feedback. The [login screen](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/c6fde79ad3224a46a7ea342feb7316f9c3d486e8/example/lib/screen/pin_login_screen.dart) and [transaction approval sheet](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/c6fde79ad3224a46a7ea342feb7316f9c3d486e8/example/lib/screen/transaction_approval_sheet.dart) share the [demo PIN widget](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/c6fde79ad3224a46a7ea342feb7316f9c3d486e8/example/lib/widgets/demo_pin_entry.dart). No real authentication or payment occurs.
 
 See [installation](installation.md) and [platform support and limitations](platform-support.md).
