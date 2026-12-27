@@ -396,6 +396,12 @@ its own guard because `clear()` also works while locked.
   and the parent handles scrolling.
 - **Feedback.** `enableHaptics` defaults to true. Custom digit keys control
   their own visual feedback. This example adds no tap highlight.
+- **Keyboard (unreleased).** Tab and Shift+Tab move through enabled built-in
+  keys in reading order. A blue outline marks focus. Press Enter or Space to
+  activate the focused key once. Holding a key does not repeat input. There
+  are no direct digit shortcuts. If a shuffle changes the focused digit in
+  its cell, use Tab to select a key again. Custom builders manage their own
+  focus, shortcuts and visual indicators.
 - **Accessibility.** With `maskSemantics` enabled, the keypad replaces custom
   digit semantics with the label `Keypad key`. If you turn masking off, supply
   accessible digit controls. The keypad labels the delete action `Backspace`

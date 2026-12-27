@@ -590,7 +590,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     final child =
         builder?.call(context, onTap) ?? _buildDefaultBackspace(onTap);
 
-    return Semantics(
+    final button = Semantics(
       container: true,
       button: true,
       enabled: !disabled,
@@ -599,6 +599,9 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       onTap: onTap,
       child: child,
     );
+    return builder == null
+        ? BuiltInKeyFocus(onActivate: onTap, child: button)
+        : button;
   }
 
   List<Widget> _buildKeys(List<int> layout) {
