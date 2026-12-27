@@ -1602,7 +1602,7 @@ void main() {
           expect(find.bySemanticsLabel('Delete'), findsNothing);
           expect(
               tester.getSemantics(button),
-              containsSemantics(
+              matchesSemantics(
                 label: label,
                 textDirection: direction,
                 isButton: true,
