@@ -428,7 +428,7 @@ void main() {
         installFakePlatform();
         await tester.pumpWidget(const MyApp());
         final demo = find.text(flow);
-        await tester.ensureVisible(demo);
+        await tester.scrollUntilVisible(demo, 200);
         await tester.pumpAndSettle();
         await tester.tap(demo);
         await tester.pumpAndSettle();
