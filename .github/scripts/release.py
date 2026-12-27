@@ -216,9 +216,9 @@ def upload_asset(tag, path):
     run('gh', 'release', 'upload', tag, str(path), '--repo', REPO)
 
 
-def make_public(tag, prerelease):
-    run('gh', 'release', 'edit', tag, '--repo', REPO, '--draft=false',
-        '--verify-tag', f'--latest={str(not prerelease).lower()}')
+def make_public(release_id, prerelease):
+    run('gh', 'api', '--silent', '--method', 'PATCH', f'repos/{REPO}/releases/{release_id}',
+        '-F', 'draft=false', '-f', f'make_latest={str(not prerelease).lower()}')
 
 
 def finish(tag, body, files):
@@ -243,7 +243,7 @@ def finish(tag, body, files):
         check(current and current['id'] == release['id'] and current['draft'] and
               current['body'].replace('\r\n', '\n').strip() == body and
               current['prerelease'] == prerelease, 'Draft changed during verification')
-        make_public(tag, prerelease)
+        make_public(release['id'], prerelease)
 
 
 def main(command):

@@ -19,10 +19,29 @@ class ReleaseTests(unittest.TestCase):
 
     def test_manual_and_pr_cannot_write(self):
         for event in ['pull_request', 'workflow_dispatch']:
-            with patch.dict(r.os.environ, GITHUB_EVENT_NAME=event,
+            with patch.dict(r.os.environ, GITHUB_EVENT_NAME=event, GITHUB_REPOSITORY=r.REPO,
                             GITHUB_REF='refs/tags/v1.2.3'):
                 with self.assertRaises(ValueError):
                     r.require_push('1.2.3')
+
+    def test_prerelease_is_never_latest(self):
+        with patch.object(r, 'run') as run:
+            r.make_public(7, True)
+            self.assertIn('make_latest=false', run.call_args.args)
+            self.assertIn(f'repos/{r.REPO}/releases/7', run.call_args.args)
+
+    def test_invalid_uploaded_bytes_keep_draft_private(self):
+        draft = {'id': 7, 'draft': True, 'body': 'notes', 'prerelease': False}
+        with tempfile.TemporaryDirectory() as tmp:
+            asset = Path(tmp) / 'asset'
+            asset.write_bytes(b'expected')
+            with patch.object(r, 'find_release', return_value=draft), \
+                 patch.object(r, 'upload_asset'), \
+                 patch.object(r, 'asset_bytes', side_effect=[None, b'corrupt']), \
+                 patch.object(r, 'make_public') as publish:
+                with self.assertRaises(ValueError):
+                    r.finish('v1.2.3', 'notes', [asset])
+                publish.assert_not_called()
 
     def test_registry_retry_is_bounded(self):
         with patch.object(r, 'lookup', return_value=None) as get, patch.object(r.time, 'sleep'):
@@ -80,5 +99,5 @@ class ReleaseTests(unittest.TestCase):
                 send.side_effect = lambda _, p: assets.update({p.name: p.read_bytes()})
                 r.finish('v1.2.3-rc.1', 'notes', files)
                 create.assert_called_once()
-                publish.assert_called_once_with('v1.2.3-rc.1', True)
+                publish.assert_called_once_with(7, True)
                 self.assertEqual(send.call_count, 3)
