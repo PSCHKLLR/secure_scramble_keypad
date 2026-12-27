@@ -52,6 +52,8 @@ class _PinEntryState extends State<PinEntry> {
 }
 ```
 
+Both demos and this snippet opt into shuffling after each accepted digit. By default, `scrambleAfterEveryTap` is false.
+
 At width 320, allow about 430 logical pixels for the default grid. The wrapper above scrolls the full page. A keypad placed directly in a shorter panel scrolls its own rows. Aim for keys at least 48 × 48 logical pixels.
 
 The sixth accepted digit completes entry. Returning the verification future keeps input locked until completion. A PIN is a string to preserve leading zeros, not an integer. The app must implement actual authentication and handle rejection; never log or retain real PINs in analytics or crash reports.
@@ -76,11 +78,11 @@ keyboard behavior.
 
 ## Run the demo
 
-From the reviewed repository checkout, run with an Android emulator or iOS Simulator:
+Use Flutter 3.47.9 and start an Android emulator or iOS Simulator. From the repository root, follow the [example guide](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/example/README.md) or run the following commands.
 
 ```sh
 cd example
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter run
 ```
 

@@ -1,6 +1,45 @@
 # secure_scramble_keypad_example
 
-Demonstrates how to use the secure_scramble_keypad plugin.
+Run PIN login and transaction approval against the local plugin in the parent
+directory. Use dummy digits only. Both flows check the PIN locally and send
+no payment.
+
+## Run the app
+
+Use Flutter 3.47.9 for the committed lockfile. Follow the
+[Android or iOS setup](../README.md#platform-requirements-and-integration)
+first. Start an Android emulator (API 24+) or an iOS Simulator (iOS 15+ on a
+Mac with Xcode), or connect a configured device. From a clean checkout at the
+repository root, run the following commands.
+
+```sh
+cd example
+flutter pub get --enforce-lockfile
+flutter devices
+flutter run
+```
+
+If Flutter lists multiple targets, select your mobile device or use
+`flutter run -d DEVICE_ID` with the ID from `flutter devices`. Stop and
+rebuild the app after changing native settings.
+
+## Try both flows
+
+Watch the labels as you enter digits. Both demos reshuffle after each
+accepted digit. The package default keeps the initial layout during entry.
+
+1. Open **PIN login** and enter `111111`. The dots clear and you should see
+   “Incorrect PIN. Please try again.”
+2. Enter `123456`. The app returns home and shows “Demo login successful”.
+3. Open **Transaction approval**, review the simulated RM 250.00 transfer,
+   and enter `123456`. The sheet closes and shows “Demo transaction approved”.
+4. Reopen the sheet, enter two digits and tap **Cancel**. Open it again to
+   check that all six dots are empty.
+
+A successful walkthrough checks the UI. It cannot establish screenshot or
+recording protection. Review the [test evidence](../README.md#verification-status)
+and [physical device checklist](../doc/physical_device_verification.md).
+Physical iOS verification is outstanding. iOS cannot block screenshots.
 
 ## Reproducible dependencies
 
@@ -35,17 +74,3 @@ window protection. The screen starts with **Capture: unknown**.
   monitoring state and timestamp before using a reading in a device report.
 
 A false reading can also mean that the recording signal is unavailable.
-
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
