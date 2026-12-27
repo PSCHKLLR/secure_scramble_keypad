@@ -1,6 +1,6 @@
 # v1.1.0 release checklist
 
-**Status (2026-12-27):** v1.1.0 candidate qualified within maintainer-approved scope and merged into trunk, not published. Promotion and registry verification pending. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.
+**Status (2026-12-27):** v1.1.0 was published at 12:22 MYT within maintainer-approved scope; [pub.dev](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0) and [GitHub release](https://github.com/PSCHKLLR/secure_scramble_keypad/releases/tag/v1.1.0) verified. Production commit/tag `adedae71aea33149650e5e2cb228f11ddad86fee`. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.
 
 ## 1. Scope and issue completion
 
@@ -37,11 +37,12 @@
 
 ## 4. Publish and verify
 
-- [ ] Open trunk → main release promotion PR, validate exact candidate and merge with maintainer approval.
-- [ ] From the verified clean release commit, run the approved publish process (manual authenticated publication while #6 is deferred). Never publish from an unreviewed branch.
-- [ ] Confirm exact 1.1.0 on pub.dev and perform a clean consumer dependency installation. Verify archive SHA-256 against registry metadata.
-- [ ] Create matching `v1.1.0` tag and GitHub Release with release notes, official registry archive and checksum; validate version, tag and published asset identity.
-- [ ] Sync release commit back to trunk; update portfolio documentation and announcement once registry/version evidence is confirmed.
+- [x] [#45](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/45) promotion merged with maintainer approval; exact tree equality verified. All five promotion and main workflows passed, including final [iOS integration retry](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/52005406075) and [native SDK matrix](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/52005406126). Previous cancellations and timeouts were not counted.
+- [x] Published from clean verified main with authenticated Dart CLI after canonical lock enforcement, zero drift, and 108 KB / zero-warning dry run. Registry recorded `2026-12-27T04:22:41.569372Z`.
+- [x] [Registry version 1.1.0](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0) verified. Fresh hosted consumer resolved exact 1.1.0; lock checksum matched. All 106 archive files matched the tagged commit byte-for-byte. [Official archive](https://pub.dev/api/archives/secure_scramble_keypad-1.1.0.tar.gz) SHA-256: `2481d80a76097f3baee414755ba724ced54f93ebcf130d3419bc489c6d5e66e2`.
+- [x] [GitHub Release v1.1.0](https://github.com/PSCHKLLR/secure_scramble_keypad/releases/tag/v1.1.0) published with release notes, official registry archive link and checksum; tag verified at exact production commit.
+- [x] Recreated `trunk` at the exact published main commit after promotion removed the source branch; verified both refs identical before this archive-excluded documentation follow-up.
+- [ ] Update portfolio documentation and prepare an announcement separately; publication of an announcement requires maintainer direction.
 
 ---
 
