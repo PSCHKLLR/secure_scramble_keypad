@@ -1,3 +1,94 @@
+# Automated release checklist
+
+Use this procedure for future releases. The version-specific sections below
+are historical records, including their manual publication order.
+
+## One-time setup
+
+1. Promote the workflow from `trunk` to `main` through a reviewed PR. Protect
+   `main`, restrict creation of `v*` tags to release maintainers and block tag
+   updates and deletion. Allow GitHub Actions to create releases.
+2. Create the GitHub environment `pub.dev`, restrict it to release tags and
+   require a maintainer to review deployments. Review the tagged workflow and
+   commit before approving. A tag selects the workflow code that runs.
+3. Confirm [the registered package](https://pub.dev/packages/secure_scramble_keypad)
+   and uploader access. In the package's Admin tab, configure
+   [automated publishing](https://dart.dev/tools/pub/automated-publishing)
+   from `PSCHKLLR/secure_scramble_keypad` with tag pattern `v{{version}}`.
+   Require the GitHub environment `pub.dev`. Only the publish job requests
+   OIDC credentials. Only the final job can write GitHub Releases.
+   Do not store a pub token or a personal access token.
+
+## Prepare and validate
+
+- [ ] Choose a stable or prerelease version such as `1.2.0-rc.1`. Align
+      pubspec, Android version, podspec, canonical example lockfile and CocoaPods
+      checksum. Keep the example's own version. Add one nonempty changelog
+      section headed `## <version>` and review the upgrade notes.
+- [ ] Record physical verification and any explicit exceptions for this
+      candidate. Earlier approvals do not transfer. Complete review and
+      promote the approved tree from `trunk` to `main`.
+- [ ] In Actions run **Validate and publish keypad** manually on the candidate.
+      This runs the five existing CI workflows and preflight without publication.
+      A release-workflow PR runs preflight alongside the usual PR checks.
+      Inspect the exact commit's analysis, tests, coverage, minimum SDK,
+      native builds, integrations, quality score, lock enforcement and package
+      selection. Resolve warnings before tagging.
+
+For a local preflight use a clean checkout with Flutter 3.47.9 and Python 3.9+.
+The helper checks the verbose Pub file listing against tracked package files
+and fails closed if the canonical output format changes.
+
+```sh
+(cd example && flutter pub get --enforce-lockfile)
+flutter pub get
+python3 -B -m unittest discover -s .github/scripts -v
+python3 -B .github/scripts/release.py preflight
+git status --short
+```
+
+## Authorize a release
+
+Only after explicit release approval, set `VERSION` and `APPROVED_SHA` to the
+reviewed version and full production commit. The following push starts a live
+release. A tag must be new, match the version exactly and point into `main`.
+
+```sh
+git fetch origin main --tags
+git merge-base --is-ancestor "$APPROVED_SHA" origin/main &&
+  git tag -a "v$VERSION" "$APPROVED_SHA" -m "v$VERSION" &&
+  git push origin "refs/tags/v$VERSION"
+```
+
+- [ ] Check the tag run and approve the protected deployment. The workflow
+      repeats preflight, skips an existing pub.dev version, polls the exact
+      version up to 12 times, compares its archive checksum and file contents,
+      and installs the exact version in a fresh Flutter consumer.
+- [ ] Verify the GitHub Release notes, registry link and both assets. The
+      workflow downloads both assets from the draft and verifies their bytes
+      before publication. Prereleases stay out of Latest. After downloading
+      both assets, run `shasum -a 256 -c secure_scramble_keypad-$VERSION.tar.gz.sha256`.
+      Record the release links and update public documentation.
+
+## Recovery
+
+Use **Re-run failed jobs** on the original tag run. Manual dispatch validates
+only. Runs for one ref are serialized. Do not move a tag or manually upload
+the package during recovery.
+
+- Before publication, resolve transient failures and retry the same run. If
+  source changes are needed, prepare a new reviewed version and tag.
+- After a timeout, check the exact pub.dev version before retrying. If publication
+  may have succeeded, wait for the registry to settle. The publish step checks
+  for an existing version. Verification and release jobs never publish to pub.dev.
+  To check a published tag locally, check out its clean commit and run
+  `python3 -B .github/scripts/release.py verify`.
+- A matching draft resumes with missing files only. An existing public release
+  is checked without edits. A checksum, content, notes or asset conflict stops
+  the run. Keep the draft private and investigate the discrepancy with the
+  maintainer. Never overwrite an asset. A bad published package requires a
+  separately approved corrective version.
+
 # v1.1.0 release checklist
 
 **Status (2026-12-27):** v1.1.0 was published at 12:22 MYT within maintainer-approved scope; [pub.dev](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0) and [GitHub release](https://github.com/PSCHKLLR/secure_scramble_keypad/releases/tag/v1.1.0) verified. Production commit/tag `adedae71aea33149650e5e2cb228f11ddad86fee`. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.

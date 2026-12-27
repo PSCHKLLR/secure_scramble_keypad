@@ -1,6 +1,7 @@
 name: Package quality
 
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [main]
@@ -38,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: package_quality-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

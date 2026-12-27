@@ -1,6 +1,7 @@
 name: Minimum Flutter SDK compatibility
 
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [main]
@@ -20,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: minimum_flutter_sdk-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
