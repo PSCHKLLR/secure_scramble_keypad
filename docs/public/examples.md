@@ -62,6 +62,14 @@ Use one controller per independent keypad and dispose it with its owning state. 
 
 The keypad's capture shield does not cover your surrounding indicators, errors or account details. Hide sensitive surrounding UI separately when capture is reported.
 
+## Keyboard entry (unreleased)
+
+Tab and Shift+Tab traverse enabled built-in controls in reading order.
+Enter and Space activate the outlined key once per press. Backspace joins
+the traversal when there is a digit to delete. If a shuffle replaces the
+focused digit, press Tab to choose a key again. Custom builders own their
+keyboard behavior.
+
 ## Run the demo
 
 From the reviewed repository checkout, run with an Android emulator or iOS Simulator:

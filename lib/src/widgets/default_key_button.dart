@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// Built-in digit control with optional feedback and a single semantics node.
@@ -98,14 +99,69 @@ class _DefaultKeyButtonState extends State<DefaultKeyButton> {
       ),
     );
 
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: widget.onTap != null,
-      label: widget.maskSemantics ? 'Keypad key' : '${widget.digit}',
-      excludeSemantics: true,
-      onTap: widget.onTap == null ? null : _handleTap,
-      child: button,
+    return BuiltInKeyFocus(
+      onActivate: widget.onTap == null ? null : _handleTap,
+      child: Semantics(
+        container: true,
+        button: true,
+        enabled: widget.onTap != null,
+        label: widget.maskSemantics ? 'Keypad key' : '${widget.digit}',
+        excludeSemantics: true,
+        onTap: widget.onTap == null ? null : _handleTap,
+        child: button,
+      ),
+    );
+  }
+}
+
+/// Keyboard handling shared by the built-in digit and delete controls.
+class BuiltInKeyFocus extends StatelessWidget {
+  /// The same guarded action used for pointer activation.
+  final VoidCallback? onActivate;
+
+  /// The labeled button, including its gesture recognizer.
+  final Widget child;
+
+  /// Keeps focus and feedback scoped to the current keyed cell.
+  const BuiltInKeyFocus(
+      {super.key, required this.onActivate, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Shortcuts(
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.enter, includeRepeats: false):
+            ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.space, includeRepeats: false):
+            ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.numpadEnter, includeRepeats: false):
+            ActivateIntent(),
+        // Consume repeats before the host's default shortcuts can activate again.
+        SingleActivator(LogicalKeyboardKey.enter): DoNothingIntent(),
+        SingleActivator(LogicalKeyboardKey.space): DoNothingIntent(),
+        SingleActivator(LogicalKeyboardKey.numpadEnter): DoNothingIntent(),
+      },
+      child: Actions(
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) => onActivate?.call()),
+        },
+        child: Focus(
+          canRequestFocus: onActivate != null,
+          child: Builder(builder: (context) {
+            final focused = Focus.of(context).hasPrimaryFocus;
+            return DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: focused
+                    ? Border.all(color: const Color(0xFF2563EB), width: 3)
+                    : null,
+              ),
+              child: child,
+            );
+          }),
+        ),
+      ),
     );
   }
 }
