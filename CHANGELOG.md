@@ -12,6 +12,7 @@
 
 ### Documentation
 
+- Record physical iPhone 11 release-mode app-switcher, recording, capture-shield and screenshot observations; retain explicit legacy iOS, mirroring and multi-scene verification limitations ([#11](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/11), [#13](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/13)).
 - Add a tested quick start, setup instructions and walkthroughs for both demos. Clarify platform requirements and distinguish simulator results from physical device checks ([#4](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/4)).
 - Record the verified publication of v1.1.0 ([PR #46](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/46)).
 

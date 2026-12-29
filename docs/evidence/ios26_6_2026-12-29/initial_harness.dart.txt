@@ -1,0 +1,374 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
+
+final platform = SecureScrambleKeypadPlatform.instance;
+final navigator = GlobalKey<NavigatorState>();
+final instruction = ValueNotifier<String>('Starting…');
+final ack = ValueNotifier<List<String>>([]);
+Completer<String>? answer;
+final records = <Map<String, Object?>>[];
+final clock = Stopwatch()..start();
+String phase = 'startup';
+final file = File('${Directory.systemTemp.path}/keypad-ios-report.json');
+
+Future<void> save() async {
+  final pending = File('${file.path}.pending');
+  await pending.writeAsString(
+      jsonEncode({
+        'source': '7d3ca57582cce0579f8320e2c4cb55b9d7bad048',
+        'mode': kReleaseMode
+            ? 'release'
+            : kProfileMode
+                ? 'profile'
+                : 'debug',
+        'os': Platform.operatingSystemVersion,
+        'phase': phase,
+        'instruction': instruction.value,
+        'records': records
+      }),
+      flush: true);
+  await pending.rename(file.path);
+}
+
+void record(String name, [Object? value]) {
+  records.add({
+    'phase': phase,
+    'name': name,
+    'value': value,
+    'elapsedMs': clock.elapsedMilliseconds
+  });
+  debugPrintSynchronously('KEYPAD_QA $name $value');
+}
+
+Future<void> step(String id, String text) async {
+  phase = id;
+  instruction.value = text;
+  record('ready');
+  await save();
+}
+
+void check(bool b, String name) {
+  record(name, b);
+  if (!b) throw StateError('FAIL $name');
+}
+
+Future<void> waitFor(FutureOr<bool> Function() test,
+    {Duration timeout = const Duration(minutes: 3)}) async {
+  final sw = Stopwatch()..start();
+  while (sw.elapsed < timeout) {
+    try {
+      if (await test()) return;
+    } catch (_) {}
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  }
+  throw TimeoutException('Waiting for $phase');
+}
+
+Future<String> confirm(List<String> options) async {
+  answer = Completer<String>();
+  ack.value = options;
+  final result = await answer!.future.timeout(const Duration(minutes: 3));
+  ack.value = [];
+  answer = null;
+  return result;
+}
+
+class Life with WidgetsBindingObserver {
+  int pauses = 0, resumes = 0;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    record('lifecycle', state.name);
+    if (state == AppLifecycleState.paused) pauses++;
+    if (state == AppLifecycleState.resumed) resumes++;
+  }
+}
+
+final life = Life();
+
+class Fixture {
+  final controller = KeypadController(pinLength: 6);
+  final gridKey = GlobalKey();
+  final shieldKey = GlobalKey();
+  VoidCallback? tap;
+  int completed = 0;
+  void complete(String _) {
+    completed++;
+  }
+
+  bool get visible => gridKey.currentContext != null;
+  bool get shield => shieldKey.currentContext != null;
+  Widget body(String title, bool sheet) => SafeArea(
+      child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(title, style: const TextStyle(fontSize: 20)),
+            if (sheet)
+              const Text('DUMMY TRANSACTION · RM 250.00 · TEST RECEIVER',
+                  style: TextStyle(fontSize: 18)),
+            const Instructions(),
+            ValueListenableBuilder<KeypadState>(
+                valueListenable: controller,
+                builder: (_, s, __) => Text(
+                    'Dummy digits: ${s.enteredLength}/6 · locked: ${s.isLocked}')),
+            ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 270),
+                child: SecureScrambleKeypad(
+                  controller: controller,
+                  onCompleted: complete,
+                  scrambleAfterEveryTap: false,
+                  enablePlatformSecurity: true,
+                  enableHaptics: false,
+                  childAspectRatio: 1.65,
+                  keyBuilder: (_, digit, onTap, locked) {
+                    if (digit == 1) tap = onTap;
+                    return TextButton(
+                        key: digit == 1 ? gridKey : null,
+                        onPressed: locked ? null : onTap,
+                        child: Text('$digit',
+                            style: const TextStyle(fontSize: 21)));
+                  },
+                  screenCapturedBuilder: (_) => Text(
+                      'Screen capture detected. Keypad hidden.',
+                      key: shieldKey),
+                )),
+          ])));
+  Future<void> mount(String title, bool sheet) async {
+    if (sheet) {
+      unawaited(showModalBottomSheet<void>(
+          context: navigator.currentContext!,
+          isScrollControlled: true,
+          builder: (_) => body(title, true)));
+    } else {
+      unawaited(navigator.currentState!.push<void>(MaterialPageRoute(
+          builder: (_) => Scaffold(
+              appBar: AppBar(title: Text(title)), body: body(title, false)))));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+  }
+
+  Future<void> idle() async {
+    await waitFor(() async =>
+        visible &&
+        !controller.value.isLocked &&
+        await platform.getScreenProtectionStatus(requireMonitoring: true) ==
+            ScreenProtectionStatus.operational);
+  }
+
+  Future<void> captured() async {
+    await waitFor(() async =>
+        shield &&
+        !visible &&
+        controller.value.isScreenCaptured &&
+        controller.value.isLocked &&
+        await platform.getScreenProtectionStatus(requireMonitoring: true) ==
+            ScreenProtectionStatus.captured);
+    check(controller.value.enteredLength == 0, 'capture cleared count');
+    check(shield && !visible, 'shield mounted and grid absent');
+    final old = tap;
+    old?.call();
+    await controller.addDigit(2, onCompleted: complete);
+    check(controller.value.enteredLength == 0 && completed == 0,
+        'captured input rejected');
+  }
+
+  Future<void> seed() async {
+    controller.clear();
+    await idle();
+    tap!();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    tap!();
+    await waitFor(() => controller.value.enteredLength == 2,
+        timeout: const Duration(seconds: 5));
+    check(true, 'two dummy key callbacks accepted');
+  }
+
+  Future<void> close() async {
+    navigator.currentState!.pop();
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    check(
+        await platform.getScreenProtectionStatus() ==
+            ScreenProtectionStatus.inactive,
+        'final protection released');
+    controller.dispose();
+  }
+}
+
+class Instructions extends StatelessWidget {
+  const Instructions({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        ValueListenableBuilder<String>(
+            valueListenable: instruction,
+            builder: (_, s, __) => Text(s,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.bold))),
+        ValueListenableBuilder<List<String>>(
+            valueListenable: ack,
+            builder: (_, choices, __) => Wrap(
+                children: choices
+                    .map((s) => TextButton(
+                        onPressed: () {
+                          if (answer != null && !answer!.isCompleted)
+                            answer!.complete(s);
+                        },
+                        child: Text(s)))
+                    .toList()))
+      ]);
+}
+
+Future<void> background(Fixture f, String id) async {
+  await f.seed();
+  final p = life.pauses, r = life.resumes;
+  await step(id,
+      'Open the app switcher. Look at ONLY this dummy app preview, then go Home, wait 5 seconds and return here.');
+  await waitFor(() => life.pauses > p && life.resumes > r);
+  await f.idle();
+  check(f.controller.value.enteredLength == 0,
+      'background cleared partial count');
+  instruction.value = 'On the app switcher, was this app preview unreadable?';
+  final result =
+      await confirm(['Preview obscured', 'Preview readable', 'Not observed']);
+  record('owner preview observation', result);
+  await save();
+  await f.seed();
+  check(f.visible, 'fresh entry works after resume');
+  f.controller.clear();
+}
+
+Future<void> captureOnMounted(Fixture f, String id) async {
+  await f.seed();
+  final old = f.tap;
+  await step(id,
+      'Start a real iOS screen recording via Control Center, then return here. Dummy data ONLY.');
+  await f.captured();
+  old?.call();
+  await Future<void>.delayed(const Duration(milliseconds: 100));
+  check(f.controller.value.enteredLength == 0, 'stale pre-capture key blocked');
+  await step('${id}_stop',
+      'Capture detected and shield verified. Stop screen recording, return here.');
+  await f.idle();
+  check(f.controller.value.enteredLength == 0, 'same-route recovery fresh');
+  await f.seed();
+  f.controller.clear();
+}
+
+Future<void> run() async {
+  try {
+    WidgetsBinding.instance.addObserver(life);
+    await waitFor(
+        () async =>
+            await platform.getScreenProtectionStatus() ==
+            ScreenProtectionStatus.inactive,
+        timeout: const Duration(seconds: 5));
+    check(!await platform.isScreenCaptured(), 'idle query false');
+    final login = Fixture();
+    await login.mount('Dummy PIN login', false);
+    await login.idle();
+    await background(login, 'I01_I02_login');
+    await login.close();
+    final sheet = Fixture();
+    await sheet.mount('Dummy approval sheet', true);
+    await sheet.idle();
+    await background(sheet, 'I01_I02_approval');
+    await sheet.close();
+    final states = <bool>[];
+    var sub = platform.onScreenCaptureChanged.listen((s) {
+      states.add(s);
+      record('diagnostic event', s);
+    });
+    await waitFor(() => states.isNotEmpty);
+    check(states.single == false, 'idle initial stream');
+    await step(
+        'I03_start', 'Start screen recording via Control Center, return here.');
+    await waitFor(
+        () async => states.last == true && await platform.isScreenCaptured());
+    check(states.length == 2 && states[0] == false && states[1] == true,
+        'first real recording transition');
+    await step('I03_stop', 'Stop recording, return here.');
+    await waitFor(
+        () async => states.last == false && !await platform.isScreenCaptured());
+    check(states.length == 3,
+        'recording stream false true false without duplicates');
+    await sub.cancel();
+    final original = states.length;
+    await step('I05_cancel_start',
+        'Start recording again while diagnostics has NO subscription, then return.');
+    await waitFor(() async => await platform.isScreenCaptured());
+    check(states.length == original, 'cancel suppresses real recording start');
+    await step('I05_cancel_stop', 'Stop recording while unsubscribed, return.');
+    await waitFor(() async => !await platform.isScreenCaptured());
+    check(states.length == original, 'cancel suppresses real recording stop');
+    await step('I05_active_resubscribe',
+        'Start recording again. I will resubscribe while capture is active.');
+    await waitFor(() async => await platform.isScreenCaptured());
+    final fresh = <bool>[];
+    sub = platform.onScreenCaptureChanged.listen((s) {
+      fresh.add(s);
+      record('resubscribe event', s);
+    });
+    await waitFor(() => fresh.isNotEmpty);
+    check(fresh.single == true, 'active resubscription emits true');
+    await sub.cancel();
+    // Still recording: mount login with real capture already active.
+    phase = 'I04_preexisting_login';
+    final active = Fixture();
+    await active.mount('Dummy PIN login — recording already active', false);
+    await active.captured();
+    await step('I04_preexisting_login_stop',
+        'Login opened while recording: shield verified. Stop recording, return.');
+    await active.idle();
+    await active.seed();
+    active.controller.clear();
+    await captureOnMounted(active, 'I04_mounted_login');
+    await active.close();
+    await step('I04_preexisting_sheet_start',
+        'Start recording before opening dummy approval sheet, return.');
+    await waitFor(() async => await platform.isScreenCaptured());
+    final activeSheet = Fixture();
+    await activeSheet.mount(
+        'Dummy approval sheet — recording already active', true);
+    await activeSheet.captured();
+    await step('I04_preexisting_sheet_stop',
+        'Approval sheet opened shielded. Stop recording, return.');
+    await activeSheet.idle();
+    await activeSheet.seed();
+    activeSheet.controller.clear();
+    await captureOnMounted(activeSheet, 'I04_mounted_sheet');
+    await step('I06_screenshot',
+        'Take a normal hardware screenshot with ONLY this dummy app on screen. Review its thumbnail, then choose below.');
+    final screenshot = await confirm(
+        ['Screenshot visible', 'Screenshot blocked', 'Not observed']);
+    record('owner screenshot observation', screenshot);
+    check(!await platform.isScreenCaptured(),
+        'screenshot is not persistent capture');
+    await activeSheet.close();
+    phase = 'COMPLETE';
+    instruction.value =
+        'COMPLETE — all automated checks passed. Tell dot you are done.';
+    await save();
+  } catch (e, st) {
+    record('failure', e.toString());
+    debugPrintSynchronously('$e\n$st');
+    phase = 'FAIL';
+    instruction.value = 'FAIL: $e — tell dot';
+    await save();
+  }
+}
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(MaterialApp(
+      navigatorKey: navigator,
+      home: Scaffold(
+          appBar: AppBar(title: const Text('Keypad Hardware QA')),
+          body: const Center(child: Instructions()))));
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(run());
+  });
+}

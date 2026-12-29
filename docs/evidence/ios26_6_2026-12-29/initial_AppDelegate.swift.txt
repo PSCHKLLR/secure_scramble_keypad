@@ -1,0 +1,51 @@
+import Flutter
+import UIKit
+
+@main
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  override func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    for name in [
+      UIScene.willDeactivateNotification, UIScene.didEnterBackgroundNotification,
+      UIScene.didActivateNotification, UIApplication.userDidTakeScreenshotNotification,
+    ] {
+      NotificationCenter.default.addObserver(self, selector: #selector(qaObserve(_:)), name: name, object: nil)
+    }
+  }
+  @objc private func qaObserve(_ note: Notification) {
+    qaRecord(note.name.rawValue)
+    if note.name == UIScene.didActivateNotification || note.name == UIScene.willDeactivateNotification {
+      DispatchQueue.main.async { [weak self] in
+        self?.qaRecord(note.name.rawValue + ":next")
+      }
+    }
+  }
+
+  private func qaRecord(_ event: String) {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let windows = scenes.flatMap { $0.windows }.filter { $0.rootViewController is FlutterViewController }
+    let data: [String: Any] = [
+      "event": event, "uptime": ProcessInfo.processInfo.systemUptime,
+      "sceneCount": scenes.count, "hostWindows": windows.count,
+      "windows": windows.map { window -> [String: Any] in
+        let blurs = window.subviews.compactMap { $0 as? UIVisualEffectView }.filter { $0.effect is UIBlurEffect }
+        return ["blurCount": blurs.count,
+                "coversWindow": blurs.contains { $0.frame.equalTo(window.bounds) },
+                "nonInteractive": blurs.allSatisfy { !$0.isUserInteractionEnabled },
+                "activation": window.windowScene?.activationState.rawValue ?? -1]
+      }
+    ]
+    guard let bytes = try? JSONSerialization.data(withJSONObject: data) else { return }
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("keypad-ios-native.jsonl")
+    var prior = (try? Data(contentsOf: file)) ?? Data()
+    prior.append(bytes); prior.append(10)
+    try? prior.write(to: file, options: .atomic)
+  }
+}
