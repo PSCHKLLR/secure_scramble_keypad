@@ -1,0 +1,1871 @@
+{
+  "schema": 1,
+  "date": "2026-12-29",
+  "sourceCommit": "7d3ca57582cce0579f8320e2c4cb55b9d7bad048",
+  "candidateVersion": "1.2.0-preparation",
+  "hardware": {
+    "model": "iPhone 11",
+    "os": "iOS 26.6 (23G71)",
+    "architecture": "arm64e",
+    "physical": true
+  },
+  "toolchain": {
+    "Flutter": "3.47.9",
+    "Dart": "3.13.7",
+    "Xcode": "26.6"
+  },
+  "scope": "Release-mode disposable Flutter host with dummy login and approval modal; package source unchanged, custom key and shield builders expose test-only mounted state and guarded callbacks. UI owner observation, native app-scoped notification probes, real OS Control Center recording; no synthetic capture events. Visual app-switcher/screenshot owner-confirmed, no recorded pixel/frame inspection. No actual mirroring, iOS 15\u201316, independent simultaneous scenes/engine teardown, or full frozen candidate promotion. Initial attempt timed out after verified preexisting-capture login recovery while seeding a new partial entry: harness reused stale key callback around clear/resume; no package failure asserted. Focused retry waits for resumed lifecycle/current privacy revision/frame before injecting callbacks. Original app binary hash was not captured before reinstall; retry binary hash recorded. No personal content captured by harness.",
+  "initial": {
+    "source": "7d3ca57582cce0579f8320e2c4cb55b9d7bad048",
+    "mode": "release",
+    "os": "Version 26.6 (Build 23G71)",
+    "phase": "FAIL",
+    "instruction": "FAIL: TimeoutException: Waiting for I04_preexisting_login_stop \u2014 tell dot",
+    "records": [
+      {
+        "phase": "startup",
+        "name": "idle query false",
+        "value": true,
+        "elapsedMs": 0
+      },
+      {
+        "phase": "startup",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 50
+      },
+      {
+        "phase": "startup",
+        "name": "two dummy key callbacks accepted",
+        "value": true,
+        "elapsedMs": 856
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 856
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 32484
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "lifecycle",
+        "value": "hidden",
+        "elapsedMs": 39319
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "lifecycle",
+        "value": "paused",
+        "elapsedMs": 39319
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "lifecycle",
+        "value": "hidden",
+        "elapsedMs": 50010
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 50010
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 50332
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "background cleared partial count",
+        "value": true,
+        "elapsedMs": 50414
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "owner preview observation",
+        "value": "Preview obscured",
+        "elapsedMs": 64796
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "two dummy key callbacks accepted",
+        "value": true,
+        "elapsedMs": 64953
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "fresh entry works after resume",
+        "value": true,
+        "elapsedMs": 64954
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "final protection released",
+        "value": true,
+        "elapsedMs": 65657
+      },
+      {
+        "phase": "I01_I02_login",
+        "name": "two dummy key callbacks accepted",
+        "value": true,
+        "elapsedMs": 66514
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 66514
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 70819
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "lifecycle",
+        "value": "hidden",
+        "elapsedMs": 73824
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "lifecycle",
+        "value": "paused",
+        "elapsedMs": 73824
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "lifecycle",
+        "value": "hidden",
+        "elapsedMs": 80741
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 80742
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 81064
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "background cleared partial count",
+        "value": true,
+        "elapsedMs": 81143
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "owner preview observation",
+        "value": "Preview obscured",
+        "elapsedMs": 85446
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "two dummy key callbacks accepted",
+        "value": true,
+        "elapsedMs": 85615
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "fresh entry works after resume",
+        "value": true,
+        "elapsedMs": 85616
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "final protection released",
+        "value": true,
+        "elapsedMs": 86318
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "diagnostic event",
+        "value": false,
+        "elapsedMs": 86321
+      },
+      {
+        "phase": "I01_I02_approval",
+        "name": "idle initial stream",
+        "value": true,
+        "elapsedMs": 86521
+      },
+      {
+        "phase": "I03_start",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 86521
+      },
+      {
+        "phase": "I03_start",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 90280
+      },
+      {
+        "phase": "I03_start",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 94153
+      },
+      {
+        "phase": "I03_start",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 94213
+      },
+      {
+        "phase": "I03_start",
+        "name": "diagnostic event",
+        "value": true,
+        "elapsedMs": 99090
+      },
+      {
+        "phase": "I03_start",
+        "name": "first real recording transition",
+        "value": true,
+        "elapsedMs": 99289
+      },
+      {
+        "phase": "I03_stop",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 99289
+      },
+      {
+        "phase": "I03_stop",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 101946
+      },
+      {
+        "phase": "I03_stop",
+        "name": "diagnostic event",
+        "value": false,
+        "elapsedMs": 103450
+      },
+      {
+        "phase": "I03_stop",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 103491
+      },
+      {
+        "phase": "I03_stop",
+        "name": "recording stream false true false without duplicates",
+        "value": true,
+        "elapsedMs": 103566
+      },
+      {
+        "phase": "I05_cancel_start",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 103566
+      },
+      {
+        "phase": "I05_cancel_start",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 104764
+      },
+      {
+        "phase": "I05_cancel_start",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 113821
+      },
+      {
+        "phase": "I05_cancel_start",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 117493
+      },
+      {
+        "phase": "I05_cancel_start",
+        "name": "cancel suppresses real recording start",
+        "value": true,
+        "elapsedMs": 117784
+      },
+      {
+        "phase": "I05_cancel_stop",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 117785
+      },
+      {
+        "phase": "I05_cancel_stop",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 121117
+      },
+      {
+        "phase": "I05_cancel_stop",
+        "name": "cancel suppresses real recording stop",
+        "value": true,
+        "elapsedMs": 121237
+      },
+      {
+        "phase": "I05_active_resubscribe",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 121237
+      },
+      {
+        "phase": "I05_active_resubscribe",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 122442
+      },
+      {
+        "phase": "I05_active_resubscribe",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 128669
+      },
+      {
+        "phase": "I05_active_resubscribe",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 131217
+      },
+      {
+        "phase": "I05_active_resubscribe",
+        "name": "resubscribe event",
+        "value": true,
+        "elapsedMs": 132839
+      },
+      {
+        "phase": "I05_active_resubscribe",
+        "name": "active resubscription emits true",
+        "value": true,
+        "elapsedMs": 133041
+      },
+      {
+        "phase": "I04_preexisting_login",
+        "name": "capture cleared count",
+        "value": true,
+        "elapsedMs": 133745
+      },
+      {
+        "phase": "I04_preexisting_login",
+        "name": "shield mounted and grid absent",
+        "value": true,
+        "elapsedMs": 133745
+      },
+      {
+        "phase": "I04_preexisting_login",
+        "name": "captured input rejected",
+        "value": true,
+        "elapsedMs": 133745
+      },
+      {
+        "phase": "I04_preexisting_login_stop",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 133745
+      },
+      {
+        "phase": "I04_preexisting_login_stop",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 139179
+      },
+      {
+        "phase": "I04_preexisting_login_stop",
+        "name": "two dummy key callbacks accepted",
+        "value": true,
+        "elapsedMs": 139378
+      },
+      {
+        "phase": "I04_preexisting_login_stop",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 140413
+      },
+      {
+        "phase": "I04_preexisting_login_stop",
+        "name": "failure",
+        "value": "TimeoutException: Waiting for I04_preexisting_login_stop",
+        "elapsedMs": 144588
+      }
+    ]
+  },
+  "initialNative": [
+    {
+      "sceneCount": 1,
+      "windows": [
+        {
+          "activation": 0,
+          "blurCount": 0,
+          "coversWindow": false,
+          "nonInteractive": true
+        }
+      ],
+      "uptime": 27901.770850583336,
+      "event": "UISceneDidActivateNotification",
+      "hostWindows": 1
+    },
+    {
+      "hostWindows": 1,
+      "event": "UISceneDidActivateNotification:next",
+      "windows": [
+        {
+          "activation": 0,
+          "blurCount": 0,
+          "coversWindow": false,
+          "nonInteractive": true
+        }
+      ],
+      "uptime": 27901.779261583335,
+      "sceneCount": 1
+    },
+    {
+      "uptime": 27934.201221125,
+      "event": "UISceneWillDeactivateNotification",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "nonInteractive": true,
+          "activation": 0,
+          "blurCount": 1,
+          "coversWindow": true
+        }
+      ],
+      "sceneCount": 1
+    },
+    {
+      "uptime": 27934.216644458334,
+      "event": "UISceneWillDeactivateNotification:next",
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "windows": [
+        {
+          "nonInteractive": true,
+          "blurCount": 1,
+          "coversWindow": true,
+          "activation": 1
+        }
+      ]
+    },
+    {
+      "hostWindows": 1,
+      "windows": [
+        {
+          "activation": 2,
+          "blurCount": 1,
+          "coversWindow": true,
+          "nonInteractive": true
+        }
+      ],
+      "event": "UISceneDidEnterBackgroundNotification",
+      "uptime": 27941.039978,
+      "sceneCount": 1
+    },
+    {
+      "uptime": 27952.037109375,
+      "hostWindows": 1,
+      "event": "UISceneDidActivateNotification",
+      "sceneCount": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 0,
+          "blurCount": 0
+        }
+      ]
+    },
+    {
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 0,
+          "blurCount": 0
+        }
+      ],
+      "uptime": 27952.056759291667,
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "event": "UISceneDidActivateNotification:next"
+    },
+    {
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification",
+      "uptime": 27972.53449829167,
+      "hostWindows": 1,
+      "windows": [
+        {
+          "blurCount": 1,
+          "coversWindow": true,
+          "activation": 0,
+          "nonInteractive": true
+        }
+      ]
+    },
+    {
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification:next",
+      "windows": [
+        {
+          "activation": 1,
+          "nonInteractive": true,
+          "coversWindow": true,
+          "blurCount": 1
+        }
+      ],
+      "uptime": 27972.551001791668,
+      "hostWindows": 1
+    },
+    {
+      "uptime": 27975.535584833335,
+      "event": "UISceneDidEnterBackgroundNotification",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "activation": 2,
+          "blurCount": 1,
+          "nonInteractive": true,
+          "coversWindow": true
+        }
+      ],
+      "sceneCount": 1
+    },
+    {
+      "uptime": 27982.77065691667,
+      "sceneCount": 1,
+      "event": "UISceneDidActivateNotification",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "blurCount": 0,
+          "activation": 0
+        }
+      ]
+    },
+    {
+      "event": "UISceneDidActivateNotification:next",
+      "windows": [
+        {
+          "blurCount": 0,
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 0
+        }
+      ],
+      "uptime": 27982.789280166668,
+      "sceneCount": 1,
+      "hostWindows": 1
+    },
+    {
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification",
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 0,
+          "blurCount": 0
+        }
+      ],
+      "hostWindows": 1,
+      "uptime": 27991.99709554167
+    },
+    {
+      "hostWindows": 1,
+      "uptime": 27992.012345833336,
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification:next",
+      "windows": [
+        {
+          "nonInteractive": true,
+          "coversWindow": false,
+          "activation": 1,
+          "blurCount": 0
+        }
+      ]
+    },
+    {
+      "hostWindows": 1,
+      "uptime": 27995.857363208335,
+      "sceneCount": 1,
+      "event": "UISceneDidActivateNotification",
+      "windows": [
+        {
+          "coversWindow": false,
+          "activation": 0,
+          "nonInteractive": true,
+          "blurCount": 0
+        }
+      ]
+    },
+    {
+      "event": "UISceneDidActivateNotification:next",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "blurCount": 0,
+          "coversWindow": false
+        }
+      ],
+      "uptime": 27995.874799750003,
+      "sceneCount": 1
+    },
+    {
+      "hostWindows": 1,
+      "uptime": 27995.94024429167,
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification",
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 0,
+          "blurCount": 0
+        }
+      ]
+    },
+    {
+      "event": "UISceneWillDeactivateNotification:next",
+      "windows": [
+        {
+          "blurCount": 0,
+          "activation": 1,
+          "coversWindow": false,
+          "nonInteractive": true
+        }
+      ],
+      "hostWindows": 1,
+      "uptime": 27995.944962,
+      "sceneCount": 1
+    },
+    {
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "windows": [
+        {
+          "blurCount": 0,
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 0
+        }
+      ],
+      "event": "UISceneDidActivateNotification",
+      "uptime": 28003.6407055
+    },
+    {
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "activation": 0,
+          "nonInteractive": true,
+          "blurCount": 0
+        }
+      ],
+      "event": "UISceneDidActivateNotification:next",
+      "uptime": 28003.67087754167
+    },
+    {
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "event": "UISceneWillDeactivateNotification",
+      "uptime": 28005.217533791667,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "blurCount": 0,
+          "coversWindow": false
+        }
+      ]
+    },
+    {
+      "uptime": 28005.223456083335,
+      "hostWindows": 1,
+      "event": "UISceneWillDeactivateNotification:next",
+      "sceneCount": 1,
+      "windows": [
+        {
+          "blurCount": 0,
+          "coversWindow": false,
+          "activation": 1,
+          "nonInteractive": true
+        }
+      ]
+    },
+    {
+      "uptime": 28006.480115458337,
+      "event": "UISceneDidActivateNotification",
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "windows": [
+        {
+          "blurCount": 0,
+          "nonInteractive": true,
+          "activation": 0,
+          "coversWindow": false
+        }
+      ]
+    },
+    {
+      "hostWindows": 1,
+      "sceneCount": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "blurCount": 0,
+          "activation": 0
+        }
+      ],
+      "event": "UISceneDidActivateNotification:next",
+      "uptime": 28006.48638216667
+    },
+    {
+      "uptime": 28015.536453208337,
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "activation": 0,
+          "nonInteractive": true,
+          "blurCount": 0
+        }
+      ],
+      "event": "UISceneWillDeactivateNotification"
+    },
+    {
+      "event": "UISceneWillDeactivateNotification:next",
+      "uptime": 28015.55306079167,
+      "hostWindows": 1,
+      "sceneCount": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 1,
+          "blurCount": 0
+        }
+      ]
+    },
+    {
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "uptime": 28019.196214458334,
+      "windows": [
+        {
+          "blurCount": 0,
+          "coversWindow": false,
+          "activation": 0,
+          "nonInteractive": true
+        }
+      ],
+      "event": "UISceneDidActivateNotification"
+    },
+    {
+      "event": "UISceneDidActivateNotification:next",
+      "hostWindows": 1,
+      "sceneCount": 1,
+      "uptime": 28019.214250125002,
+      "windows": [
+        {
+          "coversWindow": false,
+          "activation": 0,
+          "nonInteractive": true,
+          "blurCount": 0
+        }
+      ]
+    },
+    {
+      "event": "UISceneWillDeactivateNotification",
+      "sceneCount": 1,
+      "windows": [
+        {
+          "blurCount": 0,
+          "activation": 0,
+          "coversWindow": false,
+          "nonInteractive": true
+        }
+      ],
+      "hostWindows": 1,
+      "uptime": 28022.842482125
+    },
+    {
+      "hostWindows": 1,
+      "uptime": 28022.849371250002,
+      "windows": [
+        {
+          "blurCount": 0,
+          "coversWindow": false,
+          "activation": 1,
+          "nonInteractive": true
+        }
+      ],
+      "event": "UISceneWillDeactivateNotification:next",
+      "sceneCount": 1
+    },
+    {
+      "windows": [
+        {
+          "activation": 0,
+          "coversWindow": false,
+          "blurCount": 0,
+          "nonInteractive": true
+        }
+      ],
+      "event": "UISceneDidActivateNotification",
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "uptime": 28024.159499625002
+    },
+    {
+      "event": "UISceneDidActivateNotification:next",
+      "sceneCount": 1,
+      "windows": [
+        {
+          "nonInteractive": true,
+          "activation": 0,
+          "blurCount": 0,
+          "coversWindow": false
+        }
+      ],
+      "hostWindows": 1,
+      "uptime": 28024.167864208335
+    },
+    {
+      "hostWindows": 1,
+      "uptime": 28030.385763041668,
+      "windows": [
+        {
+          "blurCount": 0,
+          "activation": 0,
+          "coversWindow": false,
+          "nonInteractive": true
+        }
+      ],
+      "event": "UISceneWillDeactivateNotification",
+      "sceneCount": 1
+    },
+    {
+      "event": "UISceneWillDeactivateNotification:next",
+      "hostWindows": 1,
+      "sceneCount": 1,
+      "uptime": 28030.40140641667,
+      "windows": [
+        {
+          "nonInteractive": true,
+          "blurCount": 0,
+          "coversWindow": false,
+          "activation": 1
+        }
+      ]
+    },
+    {
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "uptime": 28032.926028083333,
+      "event": "UISceneDidActivateNotification",
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 0,
+          "blurCount": 0
+        }
+      ]
+    },
+    {
+      "event": "UISceneDidActivateNotification:next",
+      "uptime": 28032.942809583335,
+      "hostWindows": 1,
+      "sceneCount": 1,
+      "windows": [
+        {
+          "blurCount": 0,
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 0
+        }
+      ]
+    },
+    {
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": true,
+          "blurCount": 1,
+          "activation": 0,
+          "nonInteractive": true
+        }
+      ],
+      "uptime": 28040.903019375
+    },
+    {
+      "sceneCount": 1,
+      "windows": [
+        {
+          "blurCount": 1,
+          "coversWindow": true,
+          "nonInteractive": true,
+          "activation": 1
+        }
+      ],
+      "uptime": 28040.91093641667,
+      "event": "UISceneWillDeactivateNotification:next",
+      "hostWindows": 1
+    },
+    {
+      "uptime": 28042.129599791668,
+      "event": "UISceneDidActivateNotification",
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "windows": [
+        {
+          "blurCount": 0,
+          "activation": 0,
+          "nonInteractive": true,
+          "coversWindow": false
+        }
+      ]
+    },
+    {
+      "sceneCount": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "blurCount": 0,
+          "activation": 0,
+          "nonInteractive": true
+        }
+      ],
+      "event": "UISceneDidActivateNotification:next",
+      "uptime": 28042.136884583335,
+      "hostWindows": 1
+    }
+  ],
+  "retry": {
+    "source": "7d3ca57582cce0579f8320e2c4cb55b9d7bad048",
+    "mode": "release",
+    "os": "Version 26.6 (Build 23G71)",
+    "phase": "COMPLETE",
+    "instruction": "COMPLETE \u2014 all automated checks passed. Tell dot you are done.",
+    "records": [
+      {
+        "phase": "startup",
+        "name": "idle query false",
+        "value": true,
+        "elapsedMs": 0
+      },
+      {
+        "phase": "startup",
+        "name": "retry scope",
+        "value": "Resume after successful initial I01/I02/I03/I05 and I04 preexisting login; previous report preserved.",
+        "elapsedMs": 0
+      },
+      {
+        "phase": "startup",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 111
+      },
+      {
+        "phase": "startup",
+        "name": "fresh key callback revision",
+        "value": true,
+        "elapsedMs": 711
+      },
+      {
+        "phase": "startup",
+        "name": "fresh key callback revision",
+        "value": true,
+        "elapsedMs": 732
+      },
+      {
+        "phase": "startup",
+        "name": "two dummy key callbacks accepted",
+        "value": true,
+        "elapsedMs": 732
+      },
+      {
+        "phase": "I04_mounted_login",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 732
+      },
+      {
+        "phase": "I04_mounted_login",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 15889
+      },
+      {
+        "phase": "I04_mounted_login",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 19907
+      },
+      {
+        "phase": "I04_mounted_login",
+        "name": "capture cleared count",
+        "value": true,
+        "elapsedMs": 20588
+      },
+      {
+        "phase": "I04_mounted_login",
+        "name": "shield mounted and grid absent",
+        "value": true,
+        "elapsedMs": 20588
+      },
+      {
+        "phase": "I04_mounted_login",
+        "name": "captured input rejected",
+        "value": true,
+        "elapsedMs": 20588
+      },
+      {
+        "phase": "I04_mounted_login",
+        "name": "stale pre-capture key blocked",
+        "value": true,
+        "elapsedMs": 20690
+      },
+      {
+        "phase": "I04_mounted_login_stop",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 20690
+      },
+      {
+        "phase": "I04_mounted_login_stop",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 22805
+      },
+      {
+        "phase": "I04_mounted_login_stop",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 23835
+      },
+      {
+        "phase": "I04_mounted_login_stop",
+        "name": "same-route recovery fresh",
+        "value": true,
+        "elapsedMs": 23942
+      },
+      {
+        "phase": "I04_mounted_login_stop",
+        "name": "fresh key callback revision",
+        "value": true,
+        "elapsedMs": 23943
+      },
+      {
+        "phase": "I04_mounted_login_stop",
+        "name": "fresh key callback revision",
+        "value": true,
+        "elapsedMs": 23964
+      },
+      {
+        "phase": "I04_mounted_login_stop",
+        "name": "two dummy key callbacks accepted",
+        "value": true,
+        "elapsedMs": 23965
+      },
+      {
+        "phase": "I04_mounted_login_stop",
+        "name": "final protection released",
+        "value": true,
+        "elapsedMs": 24668
+      },
+      {
+        "phase": "I04_preexisting_sheet_start",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 24668
+      },
+      {
+        "phase": "I04_preexisting_sheet_start",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 30235
+      },
+      {
+        "phase": "I04_preexisting_sheet_start",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 33068
+      },
+      {
+        "phase": "I04_preexisting_sheet_start",
+        "name": "capture cleared count",
+        "value": true,
+        "elapsedMs": 35124
+      },
+      {
+        "phase": "I04_preexisting_sheet_start",
+        "name": "shield mounted and grid absent",
+        "value": true,
+        "elapsedMs": 35125
+      },
+      {
+        "phase": "I04_preexisting_sheet_start",
+        "name": "captured input rejected",
+        "value": true,
+        "elapsedMs": 35125
+      },
+      {
+        "phase": "I04_preexisting_sheet_stop",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 35125
+      },
+      {
+        "phase": "I04_preexisting_sheet_stop",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 39339
+      },
+      {
+        "phase": "I04_preexisting_sheet_stop",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 40484
+      },
+      {
+        "phase": "I04_preexisting_sheet_stop",
+        "name": "fresh key callback revision",
+        "value": true,
+        "elapsedMs": 40609
+      },
+      {
+        "phase": "I04_preexisting_sheet_stop",
+        "name": "fresh key callback revision",
+        "value": true,
+        "elapsedMs": 40630
+      },
+      {
+        "phase": "I04_preexisting_sheet_stop",
+        "name": "two dummy key callbacks accepted",
+        "value": true,
+        "elapsedMs": 40630
+      },
+      {
+        "phase": "I04_preexisting_sheet_stop",
+        "name": "fresh key callback revision",
+        "value": true,
+        "elapsedMs": 40842
+      },
+      {
+        "phase": "I04_preexisting_sheet_stop",
+        "name": "fresh key callback revision",
+        "value": true,
+        "elapsedMs": 40863
+      },
+      {
+        "phase": "I04_preexisting_sheet_stop",
+        "name": "two dummy key callbacks accepted",
+        "value": true,
+        "elapsedMs": 40863
+      },
+      {
+        "phase": "I04_mounted_sheet",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 40863
+      },
+      {
+        "phase": "I04_mounted_sheet",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 44035
+      },
+      {
+        "phase": "I04_mounted_sheet",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 46751
+      },
+      {
+        "phase": "I04_mounted_sheet",
+        "name": "capture cleared count",
+        "value": true,
+        "elapsedMs": 48167
+      },
+      {
+        "phase": "I04_mounted_sheet",
+        "name": "shield mounted and grid absent",
+        "value": true,
+        "elapsedMs": 48167
+      },
+      {
+        "phase": "I04_mounted_sheet",
+        "name": "captured input rejected",
+        "value": true,
+        "elapsedMs": 48167
+      },
+      {
+        "phase": "I04_mounted_sheet",
+        "name": "stale pre-capture key blocked",
+        "value": true,
+        "elapsedMs": 48270
+      },
+      {
+        "phase": "I04_mounted_sheet_stop",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 48270
+      },
+      {
+        "phase": "I04_mounted_sheet_stop",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 50089
+      },
+      {
+        "phase": "I04_mounted_sheet_stop",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 51156
+      },
+      {
+        "phase": "I04_mounted_sheet_stop",
+        "name": "same-route recovery fresh",
+        "value": true,
+        "elapsedMs": 51315
+      },
+      {
+        "phase": "I04_mounted_sheet_stop",
+        "name": "fresh key callback revision",
+        "value": true,
+        "elapsedMs": 51325
+      },
+      {
+        "phase": "I04_mounted_sheet_stop",
+        "name": "fresh key callback revision",
+        "value": true,
+        "elapsedMs": 51346
+      },
+      {
+        "phase": "I04_mounted_sheet_stop",
+        "name": "two dummy key callbacks accepted",
+        "value": true,
+        "elapsedMs": 51346
+      },
+      {
+        "phase": "I06_screenshot",
+        "name": "ready",
+        "value": null,
+        "elapsedMs": 51346
+      },
+      {
+        "phase": "I06_screenshot",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 59185
+      },
+      {
+        "phase": "I06_screenshot",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 67225
+      },
+      {
+        "phase": "I06_screenshot",
+        "name": "lifecycle",
+        "value": "inactive",
+        "elapsedMs": 73935
+      },
+      {
+        "phase": "I06_screenshot",
+        "name": "lifecycle",
+        "value": "resumed",
+        "elapsedMs": 84350
+      },
+      {
+        "phase": "I06_screenshot",
+        "name": "owner screenshot observation",
+        "value": "Screenshot visible",
+        "elapsedMs": 86225
+      },
+      {
+        "phase": "I06_screenshot",
+        "name": "screenshot is not persistent capture",
+        "value": true,
+        "elapsedMs": 86226
+      },
+      {
+        "phase": "I06_screenshot",
+        "name": "final protection released",
+        "value": true,
+        "elapsedMs": 86929
+      }
+    ]
+  },
+  "retryNative": [
+    {
+      "windows": [
+        {
+          "coversWindow": false,
+          "activation": 0,
+          "blurCount": 0,
+          "nonInteractive": true
+        }
+      ],
+      "sceneCount": 1,
+      "uptime": 28417.833360666667,
+      "event": "UISceneDidActivateNotification",
+      "hostWindows": 1
+    },
+    {
+      "sceneCount": 1,
+      "event": "UISceneDidActivateNotification:next",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 0,
+          "blurCount": 0
+        }
+      ],
+      "uptime": 28417.84744316667
+    },
+    {
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": true,
+          "nonInteractive": true,
+          "blurCount": 1,
+          "activation": 0
+        }
+      ],
+      "uptime": 28433.613522333337,
+      "event": "UISceneWillDeactivateNotification",
+      "sceneCount": 1
+    },
+    {
+      "uptime": 28433.629222333337,
+      "windows": [
+        {
+          "activation": 1,
+          "nonInteractive": true,
+          "coversWindow": true,
+          "blurCount": 1
+        }
+      ],
+      "hostWindows": 1,
+      "event": "UISceneWillDeactivateNotification:next",
+      "sceneCount": 1
+    },
+    {
+      "uptime": 28437.619168958336,
+      "sceneCount": 1,
+      "event": "UISceneDidActivateNotification",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "blurCount": 0,
+          "nonInteractive": true,
+          "activation": 0
+        }
+      ]
+    },
+    {
+      "sceneCount": 1,
+      "event": "UISceneDidActivateNotification:next",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "nonInteractive": true,
+          "blurCount": 0,
+          "activation": 0,
+          "coversWindow": false
+        }
+      ],
+      "uptime": 28437.63617475
+    },
+    {
+      "event": "UISceneWillDeactivateNotification",
+      "uptime": 28440.539879666667,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "coversWindow": true,
+          "blurCount": 1
+        }
+      ],
+      "sceneCount": 1,
+      "hostWindows": 1
+    },
+    {
+      "uptime": 28440.545842208336,
+      "hostWindows": 1,
+      "event": "UISceneWillDeactivateNotification:next",
+      "sceneCount": 1,
+      "windows": [
+        {
+          "coversWindow": true,
+          "activation": 1,
+          "blurCount": 1,
+          "nonInteractive": true
+        }
+      ]
+    },
+    {
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "blurCount": 0,
+          "activation": 0
+        }
+      ],
+      "uptime": 28441.560764916667,
+      "event": "UISceneDidActivateNotification",
+      "sceneCount": 1
+    },
+    {
+      "uptime": 28441.568858625003,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "coversWindow": false,
+          "blurCount": 0
+        }
+      ],
+      "hostWindows": 1,
+      "event": "UISceneDidActivateNotification:next",
+      "sceneCount": 1
+    },
+    {
+      "hostWindows": 1,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "blurCount": 0,
+          "coversWindow": false
+        }
+      ],
+      "uptime": 28447.96012966667,
+      "event": "UISceneWillDeactivateNotification",
+      "sceneCount": 1
+    },
+    {
+      "uptime": 28447.97576675,
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification:next",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "blurCount": 0,
+          "nonInteractive": true,
+          "activation": 1
+        }
+      ]
+    },
+    {
+      "event": "UISceneDidActivateNotification",
+      "uptime": 28450.785231708334,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "coversWindow": false,
+          "blurCount": 0
+        }
+      ],
+      "sceneCount": 1,
+      "hostWindows": 1
+    },
+    {
+      "uptime": 28450.802327458336,
+      "hostWindows": 1,
+      "event": "UISceneDidActivateNotification:next",
+      "sceneCount": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "activation": 0,
+          "blurCount": 0,
+          "nonInteractive": true
+        }
+      ]
+    },
+    {
+      "windows": [
+        {
+          "coversWindow": true,
+          "nonInteractive": true,
+          "activation": 0,
+          "blurCount": 1
+        }
+      ],
+      "sceneCount": 1,
+      "uptime": 28457.072313625,
+      "event": "UISceneWillDeactivateNotification",
+      "hostWindows": 1
+    },
+    {
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": true,
+          "nonInteractive": true,
+          "blurCount": 1,
+          "activation": 1
+        }
+      ],
+      "uptime": 28457.079117166668,
+      "event": "UISceneWillDeactivateNotification:next",
+      "sceneCount": 1
+    },
+    {
+      "hostWindows": 1,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "blurCount": 0,
+          "coversWindow": false
+        }
+      ],
+      "uptime": 28458.20962604167,
+      "event": "UISceneDidActivateNotification",
+      "sceneCount": 1
+    },
+    {
+      "uptime": 28458.215894333334,
+      "sceneCount": 1,
+      "event": "UISceneDidActivateNotification:next",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "blurCount": 0,
+          "nonInteractive": true,
+          "activation": 0
+        }
+      ]
+    },
+    {
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "nonInteractive": true,
+          "blurCount": 1,
+          "activation": 0,
+          "coversWindow": true
+        }
+      ],
+      "uptime": 28461.761159958336
+    },
+    {
+      "event": "UISceneWillDeactivateNotification:next",
+      "uptime": 28461.776033583334,
+      "windows": [
+        {
+          "activation": 1,
+          "nonInteractive": true,
+          "coversWindow": true,
+          "blurCount": 1
+        }
+      ],
+      "sceneCount": 1,
+      "hostWindows": 1
+    },
+    {
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 0,
+          "blurCount": 0
+        }
+      ],
+      "sceneCount": 1,
+      "uptime": 28464.46646766667,
+      "event": "UISceneDidActivateNotification",
+      "hostWindows": 1
+    },
+    {
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "nonInteractive": true,
+          "blurCount": 0,
+          "activation": 0
+        }
+      ],
+      "uptime": 28464.4837425,
+      "event": "UISceneDidActivateNotification:next",
+      "sceneCount": 1
+    },
+    {
+      "uptime": 28467.824282041667,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "coversWindow": true,
+          "blurCount": 1
+        }
+      ],
+      "hostWindows": 1,
+      "event": "UISceneWillDeactivateNotification",
+      "sceneCount": 1
+    },
+    {
+      "uptime": 28467.829981291667,
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification:next",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": true,
+          "blurCount": 1,
+          "nonInteractive": true,
+          "activation": 1
+        }
+      ]
+    },
+    {
+      "sceneCount": 1,
+      "event": "UISceneDidActivateNotification",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "nonInteractive": true,
+          "blurCount": 0,
+          "activation": 0,
+          "coversWindow": false
+        }
+      ],
+      "uptime": 28468.881557125
+    },
+    {
+      "event": "UISceneDidActivateNotification:next",
+      "uptime": 28468.888186208336,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "coversWindow": false,
+          "blurCount": 0
+        }
+      ],
+      "sceneCount": 1,
+      "hostWindows": 1
+    },
+    {
+      "hostWindows": 1,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "blurCount": 1,
+          "coversWindow": true
+        }
+      ],
+      "uptime": 28476.9091735,
+      "event": "UISceneWillDeactivateNotification",
+      "sceneCount": 1
+    },
+    {
+      "uptime": 28476.925467083336,
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification:next",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": true,
+          "blurCount": 1,
+          "nonInteractive": true,
+          "activation": 1
+        }
+      ]
+    },
+    {
+      "uptime": 28484.93576279167,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "coversWindow": false,
+          "blurCount": 0
+        }
+      ],
+      "hostWindows": 1,
+      "event": "UISceneDidActivateNotification",
+      "sceneCount": 1
+    },
+    {
+      "uptime": 28484.9546015,
+      "hostWindows": 1,
+      "event": "UISceneDidActivateNotification:next",
+      "sceneCount": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "activation": 0,
+          "blurCount": 0,
+          "nonInteractive": true
+        }
+      ]
+    },
+    {
+      "hostWindows": 1,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "blurCount": 0,
+          "coversWindow": false
+        }
+      ],
+      "uptime": 28486.706518875002,
+      "event": "UIApplicationUserDidTakeScreenshotNotification",
+      "sceneCount": 1
+    },
+    {
+      "event": "UISceneWillDeactivateNotification",
+      "uptime": 28491.66747425,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "coversWindow": true,
+          "blurCount": 1
+        }
+      ],
+      "sceneCount": 1,
+      "hostWindows": 1
+    },
+    {
+      "uptime": 28491.675321500003,
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification:next",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": true,
+          "blurCount": 1,
+          "nonInteractive": true,
+          "activation": 1
+        }
+      ]
+    },
+    {
+      "event": "UISceneDidActivateNotification",
+      "sceneCount": 1,
+      "uptime": 28502.06568016667,
+      "windows": [
+        {
+          "nonInteractive": true,
+          "blurCount": 0,
+          "coversWindow": false,
+          "activation": 0
+        }
+      ],
+      "hostWindows": 1
+    },
+    {
+      "event": "UISceneDidActivateNotification:next",
+      "sceneCount": 1,
+      "hostWindows": 1,
+      "windows": [
+        {
+          "blurCount": 0,
+          "nonInteractive": true,
+          "activation": 0,
+          "coversWindow": false
+        }
+      ],
+      "uptime": 28502.081948833336
+    },
+    {
+      "event": "UISceneWillDeactivateNotification",
+      "uptime": 28522.66789379167,
+      "windows": [
+        {
+          "activation": 0,
+          "nonInteractive": true,
+          "coversWindow": false,
+          "blurCount": 0
+        }
+      ],
+      "sceneCount": 1,
+      "hostWindows": 1
+    },
+    {
+      "uptime": 28522.683159708336,
+      "sceneCount": 1,
+      "event": "UISceneWillDeactivateNotification:next",
+      "hostWindows": 1,
+      "windows": [
+        {
+          "coversWindow": false,
+          "blurCount": 0,
+          "nonInteractive": true,
+          "activation": 1
+        }
+      ]
+    },
+    {
+      "hostWindows": 1,
+      "event": "UISceneDidEnterBackgroundNotification",
+      "uptime": 28523.388983625002,
+      "windows": [
+        {
+          "blurCount": 0,
+          "coversWindow": false,
+          "nonInteractive": true,
+          "activation": 2
+        }
+      ],
+      "sceneCount": 1
+    }
+  ],
+  "assertionsPassed": {
+    "initial": 21,
+    "retry": 32,
+    "total": 53
+  },
+  "hashes": {
+    "original-ios-qualification.dart": "3dc3c7d30732a1fd754449be0d6d83fa6ca50c05d0617ca707ce7a1fb505201a",
+    "original-AppDelegate.swift": "ca11feb62d9da179d2c55412df1a8486b26eedcacada1561323970b657b05463",
+    "repo/example/lib/ios_qualification.dart": "fddca8c9edb999e41e20264cca4d917645ec230c4c63ef3cc14946d4beacafee",
+    "repo/example/ios/Runner/AppDelegate.swift": "7fe62895aec90e7704e937c340fe42df25062f880e4fbd94aff77257c8463115",
+    "repo/example/pubspec.lock": "ea0522e89474650b0af3614cca2434a7de2226a2db50873dca5330f9042688f0",
+    "repo/example/build/ios/Release-iphoneos/Runner.app/Frameworks/App.framework/App": "a0ca90f88ace440691dafa964d883e339fe1c1e70e2a357a28c36de66bc7fb58"
+  }
+}
