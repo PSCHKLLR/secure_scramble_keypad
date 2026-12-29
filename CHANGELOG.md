@@ -14,6 +14,7 @@
 
 ### Documentation
 
+- Record physical iPhone 11 release-mode app-switcher, recording, capture-shield and screenshot observations; retain explicit legacy iOS, mirroring and multi-scene verification limitations ([#11](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/11), [#13](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/13)).
 - Add a tested quick start, setup instructions and walkthroughs for both demos. Clarify platform requirements and distinguish simulator results from physical device checks ([#4](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/4)).
 - Record the verified publication of v1.1.0 ([PR #46](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/46)).
 
@@ -22,7 +23,7 @@
 - Add a release workflow that validates the package, publishes approved tags to pub.dev and verifies the archive and checksum before publishing a GitHub Release ([#6](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/6)).
 - Require a changelog update in every pull request and document how to prepare release notes in `AGENTS.md`.
 
-**Compatibility and verification:** Flutter 3.27 / Dart 3.6, Android API 24 and iOS 15 remain the declared floors. Existing PIN APIs and default digit masking are unchanged. Native iOS physical capture and simultaneous-scene verification remain outstanding; previous Android hardware evidence applies only to the tested commits and devices. iOS screenshots cannot be blocked, capture detection is reactive, and stable versioning is not a security certification.
+**Compatibility and verification:** Flutter 3.27 / Dart 3.6, Android API 24 and iOS 15 remain the declared floors. Existing PIN APIs and default digit masking are unchanged. Release-mode physical iPhone 11 (iOS 26.6) observations cover app-switcher blur, real recording detection, shield/input clearing and recovery, and the expected screenshot limitation. Physical mirroring, recorded-frame review, older iOS 15–16 capture and simultaneous-scene verification remain outstanding; previous Android hardware evidence applies only to the tested commits and devices. iOS screenshots cannot be blocked, capture detection is reactive, and stable versioning is not a security certification.
 
 ## 1.1.0
 

@@ -144,3 +144,7 @@ A dedicated Galaxy A16 5G (SM-A166P), Android 17/API 37, exercised the release d
 | A11 | Galaxy A16 5G / Android 17 / API 37 | Release-compiled native fixture | Pass | Reference count and host flag behavior passed. |
 
 The physical acceptance gate remains unmet. Re-run affected paths on the final candidate (later trunk commits change key widgets and capture diagnostics). No iOS physical or A12 evidence was collected in this session.
+
+### iOS 26.6 physical release-mode evidence — 2026-12-29
+
+On a physical iPhone 11, tested the held v1.2.0 preparation commit `7d3ca57582cce0579f8320e2c4cb55b9d7bad048` with an isolated, release-mode login/approval fixture. See [case-by-case iOS evidence](verification/ios26_6_2026-12-29.md) for the 53 successful assertions across the initial and focused retry, real Control Center recording events, native full-window blur observations, owner preview/screenshot confirmation and test-driver timeout. I01–I03 and I05 passed in the observed single-scene/recording scope. I04 passed observed recording shield, clear, lock and recovery checks but mirroring and frame leakage remain unverified. I06 confirmed iOS's expected screenshot limitation. I07 modern scene-host scope is partial; the legacy iOS 15–16 path remains blocked. I08 remains blocked on a real multi-window iPad. No physical acceptance gate promotion, support-scope change or release authorization follows from this run. Requalify affected paths on the final candidate.
