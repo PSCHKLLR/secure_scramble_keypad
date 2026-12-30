@@ -66,6 +66,8 @@ spoken label, pass your app's translation as `backspaceSemanticsLabel`
 
 Use one controller per independent keypad and dispose it with its owning state. `controller.value` exposes a read-only `KeypadState` with the shuffled layout, entered digit count, lock, capture and error state, not the digit buffer. Use `setError` for expected rejection, `clear` to discard entry and `lock` or `unlock` for manual input control. The default lifecycle policy clears on background transitions; choose `KeypadLifecycleClearPolicy.onInactive` to clear on inactive transitions too.
 
+If the mounted keypad has confirmed capture, it retains the shield during protection opt-out and transfers its capture lock to a replacement controller. Independent capture, manual and submission locks remain separate. If monitoring fails while opting out, re-enable protection for a fresh check. Disposing the keypad releases only its own capture lock.
+
 The keypad's capture shield does not cover your surrounding indicators, errors or account details. Hide sensitive surrounding UI separately when capture is reported.
 
 ## Keyboard entry (unreleased)

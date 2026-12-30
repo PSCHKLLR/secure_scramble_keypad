@@ -18,6 +18,10 @@ final class KeypadController extends ValueNotifier<KeypadState> {
   bool _isDisposed = false;
   bool _isManuallyLocked = false;
   bool _isSubmitting = false;
+  bool _externalCapture = false;
+  final _captureOwners = Set<Object>.identity();
+  bool _deferCaptureNotification = false;
+  bool _captureNotificationPending = false;
   int _privacyRevision = 0;
 
   /// Increases when entry ends, capture begins or a lifecycle policy clears input.
@@ -76,8 +80,16 @@ final class KeypadController extends ValueNotifier<KeypadState> {
   /// Updates capture state and clears the entry when capture begins.
   ///
   /// Input stays locked during capture. Ending capture preserves any manual
-  /// or submission lock. The keypad forwards native events automatically.
+  /// or submission lock. A mounted keypad tracks its native capture session
+  /// separately; this method cannot clear a capture reported by that session.
   void handleScreenCaptureChanged(bool captured) {
+    if (_isDisposed || _externalCapture == captured) return;
+    _externalCapture = captured;
+    _updateCapture();
+  }
+
+  void _updateCapture({bool deferNotification = false}) {
+    final captured = _externalCapture || _captureOwners.isNotEmpty;
     if (_isDisposed || value.isScreenCaptured == captured) return;
 
     if (captured) {
@@ -86,10 +98,33 @@ final class KeypadController extends ValueNotifier<KeypadState> {
       assert(_pinBuffer.every((digit) => digit == 0));
     }
 
-    super.value = value.copyWith(
-        isScreenCaptured: captured,
-        isLocked: _isManuallyLocked || captured || _isSubmitting,
-        enteredLength: captured ? 0 : value.enteredLength);
+    _deferCaptureNotification = deferNotification;
+    try {
+      super.value = value.copyWith(
+          isScreenCaptured: captured,
+          isLocked: _isManuallyLocked || captured || _isSubmitting,
+          enteredLength: captured ? 0 : value.enteredLength);
+    } finally {
+      _deferCaptureNotification = false;
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    if (_deferCaptureNotification) {
+      // Capture ownership changes synchronously during widget replacement or
+      // disposal. Defer notifying external listeners until the frame exits.
+      if (_captureNotificationPending) return;
+      _captureNotificationPending = true;
+      scheduleMicrotask(() {
+        if (_isDisposed || !_captureNotificationPending) return;
+        _captureNotificationPending = false;
+        super.notifyListeners();
+      });
+      return;
+    }
+    _captureNotificationPending = false;
+    super.notifyListeners();
   }
 
   /// Clears the entry if [state] matches [policy].
@@ -294,11 +329,27 @@ final class KeypadController extends ValueNotifier<KeypadState> {
     if (_isDisposed) return;
 
     _isDisposed = true;
+    _captureOwners.clear();
     _wipeBuffer();
     assert(
       _pinBuffer.every((digit) => digit == 0),
       'PIN buffer must be zeroed before disposal.',
     );
     super.dispose();
+  }
+}
+
+/// Private package bridge for capture ownership, not exported to consumers.
+extension KeypadCaptureSession on KeypadController {
+  /// Updates one widget-owned capture session without modifying other owners.
+  void setSessionCapture(Object owner, bool captured,
+      {bool deferNotification = false}) {
+    if (_isDisposed) return;
+    if (captured) {
+      _captureOwners.add(owner);
+    } else {
+      _captureOwners.remove(owner);
+    }
+    _updateCapture(deferNotification: deferNotification);
   }
 }
