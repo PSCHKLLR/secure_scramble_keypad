@@ -475,10 +475,15 @@ with a privacy shield. **The shield covers only the keypad.** Your app must
 separately protect nearby content such as account details or transfer amounts.
 
 If you turn off `enablePlatformSecurity` while the keypad is monitoring an
-active capture, it keeps the shield and listener until capture ends. Manual
-and submission locks remain in effect. If the stream fails or your platform
-only supports queries, re-enable protection to check again on the same
-controller.
+active capture, it keeps the shield and listener until capture ends, even if
+you replace the controller. The mounted keypad owns that capture session; it
+clears and locks a replacement controller and releases only its own lock on
+the departing controller. Independent capture, manual and submission locks
+remain in effect. A direct call to `handleScreenCaptureChanged(false)` cannot
+release the mounted keypad's capture lock. If monitoring fails or your
+platform only supports queries, the shield remains while protection is off;
+re-enable protection for a fresh check. Disposing the keypad releases its
+session, but not independent capture or other locks.
 
 **Recovering from a protection error.** With platform security
 enabled, the keypad hides the grid during setup and the initial capture check.

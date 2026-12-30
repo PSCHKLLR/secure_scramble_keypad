@@ -9,6 +9,7 @@
 ### Fixed
 
 - Let retry messages wrap above the keypad at large text sizes in both demos. The next digit clears the message and restores the original spacing ([#24](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/24)).
+- Preserve the mounted keypad's capture shield during controller changes and protection opt-out; retain independent input locks ([#56](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/56)).
 
 ### Documentation
 
