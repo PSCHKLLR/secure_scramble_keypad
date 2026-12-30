@@ -42,6 +42,7 @@ Record the monitoring state, reading source and timestamp. Confirm that the scre
 | A10 | On an API 24–34 physical device, repeat A01/A02/A07. On an API 35+ test fixture with recording permission intentionally removed, repeat A01/A07 and query. | Window protection remains functional; no recording callbacks are promised below API 35 or with permission removed. Query safely returns false. |
 | A11 | Temporary reference-count fixture: enable native protection twice, disable once, then disable again. Verify each stage with a screenshot; repeat with the host flag present. | Remains protected after first disable; clears after final disable only when host did not own protection. |
 | A12 | In a test host on API 31+, compare the host overlay policy off and on using a trusted non-system overlay with dummy content. Check PIN entry, nested routes, Activity recreation and return to the previous screen. Repeat with an already enabled host policy and with supported assistive tools. On API 24–30 check that the host skips the API 31 call. | Record overlay visibility separately from screenshot results. With suppression enabled, the test overlay stays hidden on the protected window. After the last protected route closes, the prior policy remains in effect. Verify intended focus, activation and navigation with assistive tools in each mode. |
+| A13 | Run the expanded native fixture: two plugin instances share an Activity window; exercise both release orders, nested calls, both initial flag states, engine/Activity detach and config-change reattachment. Also attach to a second real Activity window. | Protection persists until the last owner leaves; final ordinary release restores the host flag; windows remain independent. Record native status and sampled central screenshot checks separately. |
 
 **Recording note:** not all Samsung models expose a built-in recorder. If the test device cannot start a legitimate MediaProjection recording that includes this app, mark A02–A05 as Blocked and use a suitable test device/recorder later. ADB screenrecord alone is not a substitute for verifying the API 35 recording-visibility callback. Never use real banking screens or PINs.
 
@@ -116,6 +117,7 @@ Reproduce with the [test-only fixture instructions](https://github.com/PSCHKLLR/
 | A10 | Galaxy A16 5G / Android 16 / API 36 | Release-compiled native plugin fixture | Partial pass | Permission-omitted idle query/stream/callback and screenshot protection/release passed; API 24–34 and active capture still open. |
 | A11 | Galaxy A16 5G / Android 16 / API 36 | Release-compiled native plugin fixture | Pass | Double enable, first disable, last disable and host-owned flag checks passed; sampled captures black/visible as expected. |
 | A12 | | | Not run | Requires a host that opts into overlay controls and a physical device. |
+| A13 | | | Not run | New shared-window fixture and two additional sampled screenshots. |
 | I01 | | | Not run | |
 | I02 | | | Not run | |
 | I03 | | | Not run | |

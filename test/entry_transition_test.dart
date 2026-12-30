@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
+import 'package:secure_scramble_keypad/src/widgets/default_key_button.dart';
 
 import 'widget_test.dart' show buildKeypadApp, installFakePlatform;
 
@@ -160,9 +161,18 @@ void main() {
             ? const SizedBox()
             : buildKeypadApp(next, onCompleted: submit));
         await tester.pumpAndSettle();
+        expect(controller.value.isScreenCaptured, isFalse);
+        expect(next.value.isScreenCaptured, isTrue);
+        if (mode == 'replace') {
+          expect(platform.captureEvents.hasListener, isTrue);
+          expect(platform.calls, ['enable']);
+          platform.captureEvents.add(false);
+          await tester.pumpAndSettle();
+          expect(next.value.isScreenCaptured, isTrue);
+          expect(next.value.isLocked, isTrue);
+        }
         expect(platform.captureEvents.hasListener, isFalse);
         expect(platform.calls, ['enable', 'disable']);
-        expect(next.value.isScreenCaptured, isTrue);
         return;
       }
       if (mode == 'reenable') {
@@ -188,4 +198,263 @@ void main() {
           platform.calls.where((c) => c == 'disable').length);
     });
   }
+
+  for (final later in [false, true]) {
+    testWidgets('fresh controller stays shielded on opt-out, later=$later',
+        (tester) async {
+      final platform = installFakePlatform();
+      final first = KeypadController(pinLength: 4);
+      final next = KeypadController(pinLength: 4);
+      addTearDown(first.dispose);
+      addTearDown(next.dispose);
+      Widget build(KeypadController controller, bool enabled) => buildKeypadApp(
+            controller,
+            onCompleted: submit,
+            enablePlatformSecurity: enabled,
+          );
+
+      await tester.pumpWidget(build(first, true));
+      await tester.pumpAndSettle();
+      final staleTap = tester
+          .widget<DefaultKeyButton>(
+            find.byType(DefaultKeyButton).first,
+          )
+          .onTap!;
+      await next.addDigit(7);
+      platform.captureEvents.add(true);
+      await tester.pumpAndSettle();
+      if (later) {
+        await tester.pumpWidget(build(first, false));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pumpWidget(build(next, false));
+      await tester.pumpAndSettle();
+      expect(find.byType(GridView), findsNothing);
+      expect(next.value.isScreenCaptured, isTrue);
+      expect(next.value.isLocked, isTrue);
+      expect(next.value.enteredLength, 0);
+      expect(first.value.isScreenCaptured, isFalse);
+      expect(platform.captureEvents.hasListener, isTrue);
+      expect(platform.calls, ['enable']);
+
+      // A stale callback, direct input and an independent negative report
+      // must not release the privacy lock of the mounted session.
+      staleTap();
+      next.handleScreenCaptureChanged(false);
+      await next.addDigit(9);
+      await tester.pumpAndSettle();
+      expect(next.value.enteredLength, 0);
+      expect(find.byType(GridView), findsNothing);
+
+      platform.captureEvents.add(false);
+      await tester.pumpAndSettle();
+      expect(next.value.isScreenCaptured, isFalse);
+      expect(next.value.isLocked, isFalse);
+      expect(find.byType(GridView), findsOneWidget);
+      expect(platform.captureEvents.hasListener, isFalse);
+      expect(platform.calls, ['enable', 'disable']);
+      staleTap();
+      await tester.pumpAndSettle();
+      expect(next.value.enteredLength, 0);
+      await tester.tap(find.text('3'));
+      await tester.pump();
+      expect(next.value.enteredLength, 1);
+    });
+  }
+
+  testWidgets('transfer preserves independent manual and capture locks',
+      (tester) async {
+    final platform = installFakePlatform();
+    final first = KeypadController(pinLength: 4);
+    final next = KeypadController(pinLength: 4);
+    addTearDown(first.dispose);
+    addTearDown(next.dispose);
+
+    first.handleScreenCaptureChanged(true);
+    first.lock();
+    await tester
+        .pumpWidget(buildKeypadApp(first, enablePlatformSecurity: true));
+    await tester.pumpAndSettle();
+    expect(first.value.isScreenCaptured, isTrue);
+    platform.captureEvents.add(true);
+    await tester.pumpAndSettle();
+    next.handleScreenCaptureChanged(true);
+    next.lock();
+    await tester.pumpWidget(buildKeypadApp(next));
+    await tester.pumpAndSettle();
+    expect(first.value.isScreenCaptured, isTrue);
+    expect(first.value.isLocked, isTrue);
+    expect(next.value.isScreenCaptured, isTrue);
+    expect(platform.captureEvents.hasListener, isTrue);
+
+    platform.captureEvents.add(false);
+    await tester.pumpAndSettle();
+    expect(next.value.isScreenCaptured, isTrue);
+    next.handleScreenCaptureChanged(false);
+    await tester.pumpAndSettle();
+    expect(next.value.isScreenCaptured, isFalse);
+    expect(next.value.isLocked, isTrue);
+    next.unlock();
+    expect(next.value.isLocked, isFalse);
+    first.handleScreenCaptureChanged(false);
+    expect(first.value.isLocked, isTrue);
+  });
+
+  testWidgets('swap after opt-out monitoring failure stays shielded',
+      (tester) async {
+    final platform = installFakePlatform();
+    final first = KeypadController(pinLength: 4);
+    final next = KeypadController(pinLength: 4);
+    addTearDown(first.dispose);
+    addTearDown(next.dispose);
+    Widget build(KeypadController controller, bool enabled) => buildKeypadApp(
+          controller,
+          onCompleted: submit,
+          enablePlatformSecurity: enabled,
+        );
+    await tester.pumpWidget(build(first, true));
+    await tester.pumpAndSettle();
+    platform.captureEvents.add(true);
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(build(first, false));
+    await tester.pumpAndSettle();
+    platform.captureEvents.addError(StateError('Unavailable'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isA<StateError>());
+
+    await tester.pumpWidget(build(next, false));
+    await tester.pumpAndSettle();
+    expect(find.byType(GridView), findsNothing);
+    expect(next.value.isLocked, isTrue);
+    await next.addDigit(8);
+    expect(next.value.enteredLength, 0);
+    expect(platform.calls, ['enable']);
+    platform.captureEvents.add(false);
+    await tester.pumpAndSettle();
+    expect(next.value.isScreenCaptured, isTrue);
+    expect(platform.captureEvents.hasListener, isFalse);
+
+    final gate = Completer<bool>();
+    platform.captureGate = gate;
+    await tester.pumpWidget(build(next, true));
+    await tester.pump();
+    expect(find.byType(GridView), findsNothing);
+    expect(next.value.isLocked, isTrue);
+    platform.captureEvents.add(true);
+    await tester.pump();
+    gate.complete(false);
+    await tester.pumpAndSettle();
+    expect(next.value.isScreenCaptured, isTrue);
+    platform.captureEvents.add(false);
+    await tester.pumpAndSettle();
+    expect(next.value.isLocked, isFalse);
+    expect(find.byType(GridView), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(platform.calls.where((c) => c == 'enable').length,
+        platform.calls.where((c) => c == 'disable').length);
+  });
+
+  testWidgets('replacement during pending opt-out invalidates old query',
+      (tester) async {
+    final platform = installFakePlatform();
+    final first = KeypadController(pinLength: 4);
+    final next = KeypadController(pinLength: 4);
+    addTearDown(first.dispose);
+    addTearDown(next.dispose);
+    final gate = Completer<bool>();
+    platform.captureGate = gate;
+    await tester
+        .pumpWidget(buildKeypadApp(first, enablePlatformSecurity: true));
+    await tester.pump();
+    platform.captureEvents.add(true);
+    await tester.pump();
+
+    await tester.pumpWidget(buildKeypadApp(next, onCompleted: submit));
+    await tester.pumpAndSettle();
+    gate.complete(false);
+    await tester.pumpAndSettle();
+    expect(next.value.isScreenCaptured, isTrue);
+    expect(find.byType(GridView), findsNothing);
+    platform.captureEvents.add(false);
+    await tester.pumpAndSettle();
+    expect(next.value.isScreenCaptured, isFalse);
+    expect(find.byType(GridView), findsOneWidget);
+  });
+
+  testWidgets('swap while pending submission preserves the submission lock',
+      (tester) async {
+    final platform = installFakePlatform();
+    final first = KeypadController(pinLength: 4);
+    final next = KeypadController(pinLength: 1);
+    addTearDown(first.dispose);
+    addTearDown(next.dispose);
+    final pending = Completer<void>();
+    final submission = next.addDigit(6, onCompleted: (_) => pending.future);
+    await tester
+        .pumpWidget(buildKeypadApp(first, enablePlatformSecurity: true));
+    await tester.pumpAndSettle();
+    platform.captureEvents.add(true);
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(buildKeypadApp(next, onCompleted: submit));
+    await tester.pumpAndSettle();
+    expect(next.value.isScreenCaptured, isTrue);
+    expect(next.value.isLocked, isTrue);
+    expect(next.value.enteredLength, 0);
+    platform.captureEvents.add(false);
+    await tester.pumpAndSettle();
+    expect(next.value.isScreenCaptured, isFalse);
+    expect(next.value.isLocked, isTrue);
+    pending.complete();
+    await submission;
+    await tester.pumpAndSettle();
+    expect(next.value.isLocked, isFalse);
+  });
+
+  testWidgets('capture transfer updates ancestor listeners outside build',
+      (tester) async {
+    final platform = installFakePlatform();
+    final first = KeypadController(pinLength: 4);
+    final next = KeypadController(pinLength: 4);
+    addTearDown(first.dispose);
+    addTearDown(next.dispose);
+    Widget build(KeypadController controller, bool enabled) => WidgetsApp(
+          color: const Color(0xFFFFFFFF),
+          builder: (context, child) => ValueListenableBuilder<KeypadState>(
+            valueListenable: controller,
+            builder: (context, state, child) => Column(
+              children: [
+                Text(state.isScreenCaptured ? 'Captured' : 'Uncaptured'),
+                SizedBox(
+                  width: 316,
+                  child: SecureScrambleKeypad(
+                    controller: controller,
+                    enablePlatformSecurity: enabled,
+                    onCompleted: submit,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+    await tester.pumpWidget(build(first, true));
+    await tester.pumpAndSettle();
+    platform.captureEvents.add(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Captured'), findsOneWidget);
+
+    await tester.pumpWidget(build(next, false));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Captured'), findsOneWidget);
+    expect(find.byType(GridView), findsNothing);
+
+    platform.captureEvents.add(false);
+    await tester.pumpAndSettle();
+    expect(find.text('Uncaptured'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

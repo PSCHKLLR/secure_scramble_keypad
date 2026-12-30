@@ -30,6 +30,19 @@ Unsupported platforms do not provide native protection or capture monitoring. Ca
 
 If the default platform adapter’s capture stream ends, read `onScreenCaptureChanged` again to start a new session. Concurrent listeners share the live stream.
 
+### Android window ownership
+
+Each attached plugin instance has its own nested protection request count.
+Instances sharing an Android window coordinate ownership on the platform
+(main) thread: the window stays protected while any owner remains. The
+final ordinary release restores the flag state observed before the first
+owner acquired it. Independent windows have independent ownership.
+During configuration-change detach, the departing instance relinquishes its
+ownership record but keeps a retiring last-owner surface protected until
+destruction; outstanding requests are applied to the recreated host.
+Do not independently change the host's secure-window policy while a keypad
+owns protection. Multi-engine behavior still needs target-device verification.
+
 ### Android overlays
 
 The plugin requests `FLAG_SECURE` for capture protection. It does not request overlay suppression. A negative recording result tells you nothing about other apps drawing over the window.
