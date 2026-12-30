@@ -15,13 +15,14 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
+import java.util.IdentityHashMap
 import java.util.function.Consumer
 
 /**
  * Android implementation of `secure_scramble_keypad`.
  *
- * Manages reference-counted `FLAG_SECURE` window protection (preserving any
- * pre-existing flag set by the host app) and Android 15+ screen-recording
+ * Manages per-window reference-counted `FLAG_SECURE` protection (preserving
+ * any pre-existing flag set by the host app) and Android 15+ screen-recording
  * callbacks.
  */
 class SecureScrambleKeypadPlugin :
@@ -34,6 +35,10 @@ class SecureScrambleKeypadPlugin :
         private const val METHOD_CHANNEL_NAME = "secure_scramble_keypad/methods"
         private const val EVENT_CHANNEL_NAME = "secure_scramble_keypad/events"
         private const val TAG = "SecureScrambleKeypad"
+
+        // ActivityAware and the default Flutter channels run on Android's main
+        // thread. One entry per Window tracks all attached plugin instances.
+        private val windowProtection = IdentityHashMap<Window, WindowProtection>()
     }
 
     private var methodChannel: MethodChannel? = null
@@ -41,8 +46,10 @@ class SecureScrambleKeypadPlugin :
     private var eventSink: EventChannel.EventSink? = null
     private var activity: Activity? = null
 
+    private class WindowProtection(val hostWasSecure: Boolean, var owners: Int)
+
     private var activeProtectionCount = 0
-    private var wasSecureBeforePlugin = false
+    private var protectedWindow: Window? = null
     private var isScreenRecorded = false
     private var screenRecordingCallback: Consumer<Int>? = null
 
@@ -61,7 +68,7 @@ class SecureScrambleKeypadPlugin :
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         Log.d(TAG, "Detached from Flutter Engine")
         eventSink = null
-        detachActivity(releaseProtection = true)
+        detachActivity(restoreWindowFlag = true)
         activeProtectionCount = 0
         isScreenRecorded = false
         methodChannel?.setMethodCallHandler(null)
@@ -102,12 +109,7 @@ class SecureScrambleKeypadPlugin :
         }
         activeProtectionCount -= 1
         if (activeProtectionCount == 0) {
-            val window = activity?.window
-            if (window != null) {
-                releaseWindowProtection(window)
-            } else {
-                wasSecureBeforePlugin = false
-            }
+            releaseWindowProtection()
         }
 
         result.success(null)
@@ -174,7 +176,7 @@ class SecureScrambleKeypadPlugin :
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
-        detachActivity(releaseProtection = false)
+        detachActivity(restoreWindowFlag = false)
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
@@ -182,7 +184,7 @@ class SecureScrambleKeypadPlugin :
     }
 
     override fun onDetachedFromActivity() {
-       detachActivity(releaseProtection = true)
+       detachActivity(restoreWindowFlag = true)
     }
 
     private fun isWindowSecure(window: Window): Boolean {
@@ -192,18 +194,34 @@ class SecureScrambleKeypadPlugin :
     }
 
     private fun applyWindowProtection(window: Window) {
-        wasSecureBeforePlugin = isWindowSecure(window)
+        if (protectedWindow === window) return
+        releaseWindowProtection()
 
-        if (!wasSecureBeforePlugin) {
+        val protection = windowProtection[window] ?: WindowProtection(
+            hostWasSecure = isWindowSecure(window),
+            owners = 0,
+        )
+        if (!isWindowSecure(window)) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
+        protection.owners += 1
+        windowProtection[window] = protection
+        protectedWindow = window
     }
 
-    private fun releaseWindowProtection(window: Window) {
-        if (!wasSecureBeforePlugin) {
+    private fun releaseWindowProtection(restoreWindowFlag: Boolean = true) {
+        val window = protectedWindow ?: return
+        protectedWindow = null
+        val protection = windowProtection.getValue(window)
+        protection.owners -= 1
+        if (protection.owners != 0) return
+
+        windowProtection.remove(window)
+        // A configuration-detached window is being destroyed. Leave its flag
+        // set to protect the old surface, but never keep its ownership record.
+        if (restoreWindowFlag && !protection.hostWasSecure) {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
-        wasSecureBeforePlugin = false
     }
 
     private fun attachActivity(newActivity: Activity) {
@@ -223,16 +241,16 @@ class SecureScrambleKeypadPlugin :
         }
     }
 
-    private fun detachActivity(releaseProtection: Boolean) {
+    private fun detachActivity(restoreWindowFlag: Boolean) {
         val currentActivity = activity
         activity = null
-        if (currentActivity != null) {
-            unregisterScreenRecordingCallback(currentActivity)
-            if (releaseProtection && activeProtectionCount > 0) {
-                releaseWindowProtection(currentActivity.window)
+        try {
+            if (currentActivity != null) {
+                unregisterScreenRecordingCallback(currentActivity)
             }
+        } finally {
+            releaseWindowProtection(restoreWindowFlag)
         }
-        wasSecureBeforePlugin = false
     }
 
     private fun registerScreenRecordingCallback(targetActivity: Activity) {

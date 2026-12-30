@@ -32,13 +32,23 @@ cleanup() {
   rm -rf "$D"
 }
 trap cleanup EXIT
-PLUG="$ROOT/example/build/secure_scramble_keypad/intermediates/runtime_library_classes_jar/release/bundleLibRuntimeToJarRelease/classes.jar"
+# The targeted emulator check reuses the already compiled debug plugin. The
+# full physical suite deliberately continues to use the release build.
+mode=release
+taskSuffix=Release
+variants=(normal nopermission)
+if [[ "${SSK_SHARED_WINDOW_ONLY:-0}" == 1 ]]; then
+  mode=debug
+  taskSuffix=Debug
+  variants=(normal)
+fi
+PLUG="$ROOT/example/build/secure_scramble_keypad/intermediates/runtime_library_classes_jar/$mode/bundleLibRuntimeToJar$taskSuffix/classes.jar"
 if [[ ! -s "$PLUG" ]]; then
-  echo "Build the example with flutter build apk --release before running this fixture."
+  echo "Build the example with flutter build apk --$mode before running this fixture."
   exit 1
 fi
 ENGINE="$(cat "$FLUTTER_ROOT/bin/cache/engine.stamp")"
-EMBED="$(find "$GRADLE_HOME/caches/modules-2/files-2.1/io.flutter/flutter_embedding_release/1.0.0-$ENGINE" -name '*.jar' | head -1)"
+EMBED="$(find "$GRADLE_HOME/caches/modules-2/files-2.1/io.flutter/flutter_embedding_$mode/1.0.0-$ENGINE" -name '*.jar' | head -1)"
 KOTLIN_VERSION="${KOTLIN_VERSION:-$(sed -nE 's/.*id\("org\.jetbrains\.kotlin\.android"\) version "([^"]+)".*/\1/p' "$ROOT/example/android/settings.gradle.kts")}"
 KOTLIN="$(find "$GRADLE_HOME/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/$KOTLIN_VERSION" -name '*.jar' | head -1)"
 test -s "$EMBED"; test -s "$KOTLIN"
@@ -47,11 +57,11 @@ printf 'Device model: '; device shell getprop ro.product.model
 printf 'Android API: %s\n' "$api"
 shasum -a 256 "$PLUG" "$ROOT/android/src/main/kotlin/dev/pschkllr/secure_scramble_keypad/SecureScrambleKeypadPlugin.kt"
 mkdir -p "$D/classes" "$D/dex"
-"$JAVA_HOME/bin/javac" -source 8 -target 8 -classpath "$ANDROID:$PLUG:$EMBED:$KOTLIN" -d "$D/classes" "$ROOT/tool/android_physical_fixture/FixtureActivity.java"
+"$JAVA_HOME/bin/javac" -source 8 -target 8 -classpath "$ANDROID:$PLUG:$EMBED:$KOTLIN" -d "$D/classes" "$ROOT/tool/android_physical_fixture/FixtureActivity.java" "$ROOT/tool/android_physical_fixture/SharedWindowChecks.java"
 "$JAVA_HOME/bin/jar" cf "$D/fixture.jar" -C "$D/classes" .
 "$BT/d8" --release --min-api 24 --lib "$ANDROID" --output "$D/dex" "$D/fixture.jar" "$PLUG" "$EMBED" "$KOTLIN" > "$D/d8.log" 2>&1 || { tail -50 "$D/d8.log"; exit 1; }
 "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$D/test.keystore" -storepass android -keypass android -alias fixture -keyalg RSA -keysize 2048 -dname 'CN=Disposable Test Fixture' -validity 2 >/dev/null 2>&1
-for variant in normal nopermission; do
+for variant in "${variants[@]}"; do
   app="$normal"
   perm='<uses-permission android:name="android.permission.DETECT_SCREEN_RECORDING"/>'
   if [[ "$variant" == nopermission ]]; then app="$no_permission"; perm=''; fi
@@ -61,6 +71,7 @@ for variant in normal nopermission; do
   $perm
   <application android:label="SSK TEST ONLY" android:theme="@android:style/Theme.Material.Light.NoActionBar">
     <activity android:name="dev.pschkllr.keypadfixture.FixtureActivity" android:launchMode="singleTop" android:exported="true"/>
+    <activity android:name="dev.pschkllr.keypadfixture.FixtureActivity\$OtherWindowActivity" android:exported="false"/>
   </application>
 </manifest>
 XML
@@ -73,17 +84,35 @@ XML
 done
 device install "$D/normal.apk"
 normal_installed=true
-device install "$D/nopermission.apk"
-no_permission_installed=true
+if [[ "${SSK_SHARED_WINDOW_ONLY:-0}" != 1 ]]; then
+  device install "$D/nopermission.apk"
+  no_permission_installed=true
+fi
 RUN="SSK-$(date +%s)"
 app="$normal"
 activity=dev.pschkllr.keypadfixture.FixtureActivity
 ensure_top() {
-  device shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$app/" >/dev/null
+  device shell dumpsys activity activities | grep 'topResumedActivity' | grep -F "$app/" |
+    grep -F 'FixtureActivity' | grep -v 'OtherWindowActivity' >/dev/null
 }
 stage() {
   device shell am start -W -n "$app/$activity" --es run "$RUN" --es stage "$1" >/dev/null
-  sleep 0.6
+  # The shared lifecycle stage briefly opens a second real Activity. Wait
+  # for its assertions to finish and for the primary fixture to resume.
+  if [[ "$1" == sharedLifecycle ]]; then
+    for i in $(seq 1 20); do
+      if device logcat -d -s SSKFixture:I | grep -F "$RUN STAGE $1 FAIL" >/dev/null; then
+        device logcat -d -s SSKFixture:I | grep -F "$RUN"
+        return 1
+      fi
+      if device logcat -d -s SSKFixture:I | grep -F "$RUN STAGE $1 COMPLETE" >/dev/null && ensure_top; then
+        break
+      fi
+      sleep 0.5
+    done
+  else
+    sleep 0.6
+  fi
   ensure_top
   device logcat -d -s SSKFixture:I | grep -F "$RUN STAGE $1 COMPLETE" | tail -1
 }
@@ -114,6 +143,17 @@ if not ok:
 PY
   rm -f "$D/screen.raw"
 }
+if [[ "${SSK_SHARED_WINDOW_ONLY:-0}" == 1 ]]; then
+  stage sharedFirst
+  stage sharedLast
+  stage sharedLifecycle
+  device logcat -d -s SSKFixture:I | grep -F "$RUN" > "$D/results.log"
+  if grep -F FAIL "$D/results.log"; then exit 1; fi
+  cat "$D/results.log"
+  test "$(grep -c ' A13_.* PASS$' "$D/results.log")" -eq 23
+  echo "23 shared-window native assertions passed (no screenshot claims)."
+  exit 0
+fi
 stage baseline
 pixel_check A11_baseline visible
 stage double
@@ -126,6 +166,11 @@ stage host
 pixel_check A08_host_after_releases protected
 stage clearHost
 pixel_check A08_reset visible
+stage sharedFirst
+pixel_check A13_first_owner_release protected
+stage sharedLast
+pixel_check A13_last_owner_release visible
+stage sharedLifecycle
 stage recreate
 sleep 2
 ensure_top
@@ -156,5 +201,5 @@ device logcat -d -s SSKFixture:I | grep -F "$RUN" > "$D/results.log"
 if grep -F FAIL "$D/results.log"; then exit 1; fi
 cat "$D/results.log"
 count="$(grep -c ' PASS$' "$D/results.log")"
-test "$count" -eq 35
-echo "35 native assertions and 10 sampled screenshot checks passed."
+test "$count" -eq 58
+echo "58 native assertions and 12 sampled screenshot checks passed."

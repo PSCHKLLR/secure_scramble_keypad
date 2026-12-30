@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- On Android, coordinate window protection across plugin instances so the remaining owner keeps the window protected, with the original host flag restored after the final release ([#55](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/55)).
 - Let retry messages wrap above the keypad at large text sizes in both demos. The next digit clears the message and restores the original spacing ([#24](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/24)).
 
 ### Documentation
