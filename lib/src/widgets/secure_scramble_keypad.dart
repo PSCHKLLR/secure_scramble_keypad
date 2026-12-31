@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:secure_scramble_keypad/secure_scramble_keypad.dart';
+import 'package:secure_scramble_keypad/src/controller/keypad_controller.dart'
+    show KeypadCaptureSession;
 import 'package:secure_scramble_keypad/src/widgets/default_key_button.dart';
 
 /// Builds a key for the displayed digit.
@@ -20,7 +22,7 @@ typedef KeypadKeyBuilder = Widget Function(
 /// Builds the delete key using the supplied nullable tap callback.
 ///
 /// Pass the callback through unchanged. It is null when the entry is empty
-/// or input is disabled. The keypad supplies the Backspace semantics label.
+/// or input is disabled. The keypad supplies the spoken delete label.
 typedef KeypadBackspaceBuilder = Widget Function(
   BuildContext context,
   VoidCallback? onTap,
@@ -94,9 +96,9 @@ class SecureScrambleKeypad extends StatefulWidget {
   /// uncaptured state without providing protection.
   ///
   /// If this keypad has detected active capture, disabling protection waits
-  /// for the stream to confirm capture has ended. If monitoring fails, enable
-  /// protection again to request a fresh check. Disabling this option leaves
-  /// [lifecycleClearPolicy] in effect.
+  /// for the stream to confirm capture has ended, even if the controller
+  /// changes. If monitoring fails, enable protection again for a fresh check.
+  /// Disabling this option leaves [lifecycleClearPolicy] in effect.
   final bool enablePlatformSecurity;
 
   /// When lifecycle changes clear the entry.
@@ -139,10 +141,16 @@ class SecureScrambleKeypad extends StatefulWidget {
   /// [maskSemantics] for how the keypad handles custom accessibility labels.
   final KeypadKeyBuilder? keyBuilder;
 
-  /// Builds the bottom-right delete control. Defaults to a backspace symbol.
+  /// Builds the trailing control in the bottom row. Defaults to a backspace symbol.
   final KeypadBackspaceBuilder? backspaceBuilder;
 
-  /// Builds the optional bottom-left action. The cell is empty by default.
+  /// Spoken label for the built-in or custom delete button.
+  ///
+  /// Defaults to "Backspace". Pass a localized action name from the host app.
+  /// The keypad excludes child semantics so the action is announced once.
+  final String backspaceSemanticsLabel;
+
+  /// Builds the optional leading action in the bottom row. Empty by default.
   ///
   /// The app controls whether this action is enabled. Check the controller
   /// state before allowing an action such as [KeypadController.clear].
@@ -168,6 +176,7 @@ class SecureScrambleKeypad extends StatefulWidget {
     this.protectionErrorBuilder,
     this.keyBuilder,
     this.backspaceBuilder,
+    this.backspaceSemanticsLabel = 'Backspace',
     this.leftActionBuilder,
   })  : assert(spacing >= 0 && spacing < double.infinity),
         assert(childAspectRatio > 0 && childAspectRatio < double.infinity);
@@ -188,6 +197,8 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   StreamSubscription<bool>? _captureSubscription;
   int _captureRevision = 0;
   bool _reportedCapture = false;
+  final _captureOwner = Object();
+  int _subscriptionVersion = 0;
 
   @override
   void initState() {
@@ -228,7 +239,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   }
 
   Future<void> _handleDigit(int digit) async {
-    if (!mounted || _waitingForProtection) return;
+    if (!mounted || _waitingForProtection || _reportedCapture) return;
 
     final controller = widget.controller;
     final callback = widget.onCompleted;
@@ -319,9 +330,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       captured = await _readCapture(platform, version);
       if (!isCurrent()) return;
 
-      if (revision != _captureRevision &&
-          captured &&
-          !widget.controller.value.isScreenCaptured) {
+      if (revision != _captureRevision && captured && !_reportedCapture) {
         revision = _captureRevision;
         captured = await _readCapture(platform, version);
       }
@@ -343,7 +352,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
   void _reportCapture(bool captured) {
     _reportedCapture = captured;
-    widget.controller.handleScreenCaptureChanged(captured);
+    widget.controller.setSessionCapture(_captureOwner, captured);
   }
 
   void _handleCaptureEvent(bool captured) {
@@ -405,14 +414,25 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
   void _subscribeToCapture(SecureScrambleKeypadPlatform platform) {
     if (!platform.expectsCaptureEvents) return;
+    final version = ++_subscriptionVersion;
+    bool isCurrent() => version == _subscriptionVersion;
+
     try {
       _captureSubscription = platform.onScreenCaptureChanged.listen(
-        _handleCaptureEvent,
-        onError: _protectionFailed,
-        onDone: () => _protectionFailed(
-          StateError('Capture monitoring ended unexpectedly.'),
-          StackTrace.current,
-        ),
+        (captured) {
+          if (isCurrent()) _handleCaptureEvent(captured);
+        },
+        onError: (Object error, StackTrace stack) {
+          if (isCurrent()) _protectionFailed(error, stack);
+        },
+        onDone: () {
+          if (isCurrent()) {
+            _protectionFailed(
+              StateError('Capture monitoring ended unexpectedly.'),
+              StackTrace.current,
+            );
+          }
+        },
       );
     } catch (error, stack) {
       _protectionFailed(error, stack);
@@ -453,6 +473,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   }
 
   Future<void> _cancelCaptureSubscription() async {
+    _subscriptionVersion++;
     final subscription = _captureSubscription;
     _captureSubscription = null;
 
@@ -474,7 +495,6 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
 
     _activePlatform = null;
     _protection = _ProtectionState.loading;
-    _reportedCapture = false;
     unawaited(_cancelCaptureSubscription());
 
     if (previous != null) unawaited(_disabledProtection(previous));
@@ -571,7 +591,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     final privacyRevision = widget.controller.privacyRevision;
 
     void handleBackspace() {
-      if (!mounted || _waitingForProtection) return;
+      if (!mounted || _waitingForProtection || _reportedCapture) return;
       if (version != _inputVersion) return;
       if (privacyRevision != widget.controller.privacyRevision) return;
 
@@ -590,15 +610,18 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     final child =
         builder?.call(context, onTap) ?? _buildDefaultBackspace(onTap);
 
-    return Semantics(
+    final button = Semantics(
       container: true,
       button: true,
       enabled: !disabled,
-      label: 'Backspace',
+      label: widget.backspaceSemanticsLabel,
       excludeSemantics: true,
       onTap: onTap,
       child: child,
     );
+    return builder == null
+        ? BuiltInKeyFocus(onActivate: onTap, child: button)
+        : button;
   }
 
   List<Widget> _buildKeys(List<int> layout) {
@@ -667,35 +690,46 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
     super.didUpdateWidget(oldWidget);
 
     final changedController = oldWidget.controller != widget.controller;
-    if (oldWidget.enablePlatformSecurity != widget.enablePlatformSecurity) {
-      if (!widget.enablePlatformSecurity &&
-          !changedController &&
-          _reportedCapture &&
-          widget.controller.value.isScreenCaptured &&
-          _captureSubscription != null &&
-          _protection != _ProtectionState.unavailable) {
-        // Ignore outstanding queries but retain this session until capture ends.
-        _protectionVersion++;
-      } else {
-        _updateProtection(widget.enablePlatformSecurity);
-      }
-    } else if (changedController &&
-        !widget.enablePlatformSecurity &&
-        _activePlatform != null) {
-      _updateProtection(false);
-    } else if (changedController &&
-        _protection == _ProtectionState.unavailable) {
-      _protectionVersion++;
-    } else if (changedController && _activePlatform != null) {
-      _reportedCapture = false;
-      final version = ++_protectionVersion;
-
-      unawaited(_queryCapture(_activePlatform!, version));
-    }
-
     if (changedController || oldWidget.onCompleted != widget.onCompleted) {
       _inputVersion++;
       _releaseEntry(oldWidget.controller);
+    }
+
+    if (changedController && _reportedCapture) {
+      // The session belongs to this mounted widget, not to a controller.
+      // Lock and wipe the replacement before the old controller is released.
+      widget.controller
+          .setSessionCapture(_captureOwner, true, deferNotification: true);
+      oldWidget.controller
+          .setSessionCapture(_captureOwner, false, deferNotification: true);
+    }
+
+    if (oldWidget.enablePlatformSecurity != widget.enablePlatformSecurity) {
+      if (!widget.enablePlatformSecurity && _reportedCapture) {
+        // Even if monitoring failed, retain the last confirmed capture and
+        // native request. Only a new negative reading or disposal releases it.
+        _protectionVersion++;
+      } else if (widget.enablePlatformSecurity &&
+          _reportedCapture &&
+          _activePlatform != null) {
+        final version = ++_protectionVersion;
+        final platform = _activePlatform!;
+        if (_protection == _ProtectionState.unavailable) {
+          _protection = _ProtectionState.loading;
+          _startMonitoring(platform, version);
+        } else {
+          unawaited(_queryCapture(platform, version));
+        }
+      } else {
+        _updateProtection(widget.enablePlatformSecurity);
+      }
+    } else if (changedController && widget.enablePlatformSecurity) {
+      if (_protection == _ProtectionState.unavailable) {
+        _protectionVersion++;
+      } else if (_activePlatform != null) {
+        final version = ++_protectionVersion;
+        unawaited(_queryCapture(_activePlatform!, version));
+      }
     }
   }
 
@@ -703,6 +737,8 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _updateProtection(false);
+    widget.controller
+        .setSessionCapture(_captureOwner, false, deferNotification: true);
     _releaseEntry(widget.controller);
     super.dispose();
   }
@@ -730,7 +766,7 @@ class _SecureScrambleKeypadState extends State<SecureScrambleKeypad>
       builder: (context, child) {
         final state = widget.controller.value;
 
-        return state.isScreenCaptured
+        return _reportedCapture || state.isScreenCaptured
             ? _buildCaptureShield(context)
             : _buildGrid(state.layout);
       },

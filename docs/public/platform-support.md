@@ -5,7 +5,7 @@ description: Native screen privacy capabilities, verification scope and remainin
 
 ## Screen privacy
 
-**Version 1.1.0.** Stable API versioning does not establish security certification or production readiness.
+**Version 1.2.0.** Stable API versioning does not establish security certification or production readiness.
 
 Platform protection is enabled by default. The grid stays hidden during setup and the initial capture query. An active reported capture clears the partial PIN, locks input and replaces the keypad with a shield. Surrounding content is the host application's responsibility.
 
@@ -30,6 +30,19 @@ Unsupported platforms do not provide native protection or capture monitoring. Ca
 
 If the default platform adapter’s capture stream ends, read `onScreenCaptureChanged` again to start a new session. Concurrent listeners share the live stream.
 
+### Android window ownership
+
+Each attached plugin instance has its own nested protection request count.
+Instances sharing an Android window coordinate ownership on the platform
+(main) thread: the window stays protected while any owner remains. The
+final ordinary release restores the flag state observed before the first
+owner acquired it. Independent windows have independent ownership.
+During configuration-change detach, the departing instance relinquishes its
+ownership record but keeps a retiring last-owner surface protected until
+destruction; outstanding requests are applied to the recreated host.
+Do not independently change the host's secure-window policy while a keypad
+owns protection. Multi-engine behavior still needs target-device verification.
+
 ### Android overlays
 
 The plugin requests `FLAG_SECURE` for capture protection. It does not request overlay suppression. A negative recording result tells you nothing about other apps drawing over the window.
@@ -44,12 +57,15 @@ Check supported accessibility tools, focus and navigation with the policy on and
 | --- | --- |
 | Flutter 3.27.0 / Dart 3.6.0 | Isolated consumer tests, Android build with upgraded toolchain, iOS CocoaPods Simulator build |
 | Flutter 3.50.0 | Android build and iOS CocoaPods and SwiftPM Simulator builds |
-| iOS Simulator | Seven lifecycle tests covering registration, teardown, reference counting, capture subscriptions, unattached engines, simulated scene changes and two-engine lookup |
+| iOS Simulator | Eight Swift lifecycle tests covering protection status before attachment, registration, teardown, reference counting, capture subscriptions, unattached engines, simulated scene changes and two-engine lookup. Four Flutter integration tests cover the protection cycle, idle monitoring, login retry and cancellation before approval. |
 | Physical Galaxy A16 5G, Android 16/API 36 | Maintainer-reported normal demo behavior; direct native fixture checks for host flag preservation, reference counting, Activity recreation with manual plugin callbacks, and permission-omitted protection |
+| Physical iPhone 11, iOS 26.6 | Release-mode single-host fixture; app-switcher blur, recording transitions, capture shield and recovery, expected screenshot limitation; 53 successful assertions across initial and focused retry. |
 
-Evidence: [minimum SDK checks](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50426337259), [native consumer builds](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50428864000), [simulator lifecycle checks](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50454021112).
+Evidence: [minimum SDK checks](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50426337259), [native consumer builds](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50428864000), [earlier simulator run](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/50454021112).
 
-Physical API 37 follow-up tests on earlier implementation commits exercised Flutter engine reattachment and app-only live capture. [PR #39 retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/39#issuecomment-8096574139) verified 35 native assertions, 10 sampled screenshots and fresh permission-omitted queries during active sharing. This does not establish exhaustive capture prevention or qualify every target device. Physical API 24–34 coverage remains deferred, and physical iOS multi-window, screenshot, blur and capture behavior remain unverified. Do not rely on native privacy controls for production security until the relevant behavior is verified on target devices.
+The [current simulator suite](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/c6fde79ad3224a46a7ea342feb7316f9c3d486e8/tool/test_iphone_simulator.sh) passed on an iPhone 17 Pro Simulator running iOS 26.5 with Flutter 3.50.0 and CocoaPods. See the [Android checklist](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/c6fde79ad3224a46a7ea342feb7316f9c3d486e8/doc/physical_device_verification.md#android-physical-device) and [iOS checklist](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/c6fde79ad3224a46a7ea342feb7316f9c3d486e8/doc/physical_device_verification.md#ios-physical-device) for hardware testing. The Android host overlay case remains unverified.
+
+Physical API 37 follow-up tests on earlier implementation commits exercised Flutter engine reattachment and app-only live capture. [PR #39 retest](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/39#issuecomment-8096574139) verified 35 native assertions, 10 sampled screenshots and fresh permission-omitted queries during active sharing. This does not establish exhaustive capture prevention or qualify every target device. Physical API 24–34 coverage remains deferred. The [physical iPhone 11 release-mode run](https://github.com/PSCHKLLR/secure_scramble_keypad/blob/trunk/doc/verification/ios26_6_2026-12-29.md) on iOS 26.6 and candidate `7d3ca575` verified single-scene app-switcher blur, real recording query/stream and capture shield/clear/lock/recovery, and confirmed that ordinary screenshots remain visible. Mirroring, recorded-frame exposure, older iOS 15–16 capture and multi-window hardware remain unverified. Do not rely on native privacy controls for production security until the relevant behavior is verified on target devices.
 
 ## PIN handling
 

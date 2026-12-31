@@ -243,6 +243,118 @@ void main() {
     }
   }
 
+  Widget keyboardHost(KeypadController controller, TextDirection direction,
+      ValueChanged<String> submit) {
+    return WidgetsApp(
+      color: const Color(0xFFFFFFFF),
+      // A route normally establishes the initial focus scope.
+      builder: (_, __) => FocusScope(
+        autofocus: true,
+        child: Directionality(
+          textDirection: direction,
+          child: Center(
+            child: SizedBox(
+              width: 320,
+              child: SecureScrambleKeypad(
+                controller: controller,
+                onCompleted: submit,
+                enableHaptics: false,
+                enablePlatformSecurity: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  for (final direction in TextDirection.values) {
+    testWidgets('keyboard traversal and activation in $direction',
+        (tester) async {
+      final controller = KeypadController(pinLength: 3);
+      addTearDown(controller.dispose);
+      String? submitted;
+      await tester.pumpWidget(
+          keyboardHost(controller, direction, (pin) => submitted = pin));
+      await tester.pumpAndSettle();
+      final layout = controller.value.layout;
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      void focused(String label) {
+        final finder = find.text(label);
+        expect(Focus.maybeOf(tester.element(finder))?.hasPrimaryFocus, isTrue,
+            reason: label);
+        expect(
+            find.ancestor(
+                of: finder,
+                matching: find.byWidgetPredicate((widget) =>
+                    widget is DecoratedBox &&
+                    widget.position == DecorationPosition.foreground &&
+                    widget.decoration is BoxDecoration &&
+                    (widget.decoration as BoxDecoration).border != null)),
+            findsOneWidget);
+      }
+
+      for (final digit in layout) {
+        await press(LogicalKeyboardKey.tab);
+        focused('$digit');
+      }
+      // Empty Backspace is disabled, so traversal wraps to the first key.
+      await press(LogicalKeyboardKey.tab);
+      focused('${layout.first}');
+      await press(LogicalKeyboardKey.digit2);
+      expect(controller.value.enteredLength, 0);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(controller.value.enteredLength, 1);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await press(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      focused('⌫');
+      await press(LogicalKeyboardKey.space);
+      expect(controller.value.enteredLength, 0);
+      await press(LogicalKeyboardKey.tab);
+      focused('${layout.first}');
+      await press(LogicalKeyboardKey.enter);
+      await press(LogicalKeyboardKey.tab);
+      await press(LogicalKeyboardKey.space);
+      await press(LogicalKeyboardKey.enter);
+      expect(submitted, '${layout[0]}${layout[1]}${layout[1]}');
+    });
+  }
+
+  testWidgets('keyboard drops replaced cells and skips locked controls',
+      (tester) async {
+    final controller = KeypadController(pinLength: 4);
+    addTearDown(controller.dispose);
+    await tester
+        .pumpWidget(keyboardHost(controller, TextDirection.ltr, (_) {}));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    final first = controller.value.layout.first;
+    expect(Focus.maybeOf(tester.element(find.text('$first')))?.hasPrimaryFocus,
+        isTrue);
+    controller.reshuffle();
+    await tester.pumpAndSettle();
+    final same = first == controller.value.layout.first;
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(controller.value.enteredLength, same ? 1 : 0);
+    controller.lock();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(controller.value.enteredLength, same ? 1 : 0);
+    expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+  });
+
   testWidgets('renders digit without Material', (tester) async {
     await tester.pumpWidget(
       buildTestApp(
@@ -1563,6 +1675,71 @@ void main() {
         final active = change == 'controller' ? second : first;
 
         expect(active.value.enteredLength, 1);
+      });
+    }
+  }
+
+  for (final direction in TextDirection.values) {
+    for (final custom in [false, true]) {
+      testWidgets('localized Backspace $direction custom $custom',
+          (tester) async {
+        final controller = KeypadController(pinLength: 4);
+        addTearDown(controller.dispose);
+        final rtl = direction == TextDirection.rtl;
+        final label = rtl ? 'حذف' : 'Borrar';
+        await tester.pumpWidget(WidgetsApp(
+          color: const Color(0xFFFFFFFF),
+          builder: (_, __) => Directionality(
+            textDirection: direction,
+            child: Center(
+              child: SizedBox(
+                width: 320,
+                child: SecureScrambleKeypad(
+                  controller: controller,
+                  enablePlatformSecurity: false,
+                  enableHaptics: false,
+                  onCompleted: (_) {},
+                  backspaceSemanticsLabel: label,
+                  backspaceBuilder: custom ? buildCustomBackspace : null,
+                ),
+              ),
+            ),
+          ),
+        ));
+
+        void checkButton(bool enabled) {
+          final button = find.bySemanticsLabel(label);
+          expect(button, findsOneWidget);
+          expect(find.bySemanticsLabel('Backspace'), findsNothing);
+          expect(find.bySemanticsLabel('Delete'), findsNothing);
+          expect(
+              tester.getSemantics(button),
+              matchesSemantics(
+                label: label,
+                textDirection: direction,
+                isButton: true,
+                hasEnabledState: true,
+                isEnabled: enabled,
+                hasTapAction: enabled,
+              ));
+        }
+
+        checkButton(false);
+        final delete = find.text(custom ? 'Delete' : '⌫');
+        final middle = find.text('${controller.value.layout.last}');
+        final dx = tester.getCenter(delete).dx - tester.getCenter(middle).dx;
+        expect(dx, rtl ? lessThan(0) : greaterThan(0));
+        for (final digit in ['1', '2']) {
+          await tester.tap(find.text(digit));
+          await tester.pump();
+        }
+        for (final remaining in [1, 0]) {
+          checkButton(true);
+          tester.semantics.tap(find.semantics.byLabel(label));
+          await tester.pump();
+          expect(controller.value.enteredLength, remaining);
+        }
+        checkButton(false);
       });
     }
   }

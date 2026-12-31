@@ -20,6 +20,8 @@ import io.flutter.plugin.common.EventChannel;
 public final class FixtureActivity extends Activity {
   private static final String TAG = "SSKFixture";
   private static SecureScrambleKeypadPlugin plugin;
+  private static SecureScrambleKeypadPlugin sharedPeer;
+  private static FixtureActivity pendingSharedActivity;
   private static boolean awaitingRecreate, detachedForConfig;
   private static int oldIdentity;
   private static Object oldCallback;
@@ -107,6 +109,11 @@ public final class FixtureActivity extends Activity {
       report("A09_STATUS_DETACHED", "pending".equals(call("getScreenProtectionStatus")));
       Log.i(TAG,run + " DETACH changing=" + detachedForConfig);
     } else if (plugin != null) {
+      if (sharedPeer != null) {
+        sharedPeer.onDetachedFromActivity();
+        sharedPeer = null;
+      }
+      if (pendingSharedActivity == this) pendingSharedActivity = null;
       plugin.onCancel(null);
       plugin.onDetachedFromActivity();
     }
@@ -136,6 +143,17 @@ public final class FixtureActivity extends Activity {
         case "clearHost":
           getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
           report("HOST_FIXTURE_RESET", !secure()); break;
+        case "sharedFirst":
+          sharedPeer = SharedWindowChecks.firstRelease(this, this::report);
+          break;
+        case "sharedLast":
+          SharedWindowChecks.finalRelease(this, sharedPeer, this::report);
+          sharedPeer = null;
+          break;
+        case "sharedLifecycle":
+          pendingSharedActivity = this;
+          startActivity(new Intent(this, OtherWindowActivity.class));
+          return; // The secondary Activity reports completion before returning.
         case "recreate":
           call("enableScreenProtection"); events = 0; lastEvent = null; listen();
           oldCallback = readField("screenRecordingCallback");
@@ -183,5 +201,22 @@ public final class FixtureActivity extends Activity {
       }
       Log.i(TAG,run + " STAGE " + action + " COMPLETE");
     } catch (Throwable ex) { Log.e(TAG,run + " STAGE " + action + " FAIL",ex); }
+  }
+
+  public static final class OtherWindowActivity extends Activity {
+    @Override public void onCreate(Bundle state) {
+      super.onCreate(state);
+      FixtureActivity parent = pendingSharedActivity;
+      pendingSharedActivity = null;
+      try {
+        if (parent == null) throw new AssertionError("Missing primary fixture Activity");
+        SharedWindowChecks.lifecycle(parent, this, parent::report);
+        Log.i(TAG, run + " STAGE sharedLifecycle COMPLETE");
+      } catch (Throwable ex) {
+        Log.e(TAG, run + " STAGE sharedLifecycle FAIL", ex);
+      } finally {
+        finish();
+      }
+    }
   }
 }

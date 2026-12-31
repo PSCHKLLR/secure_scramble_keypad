@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:secure_scramble_keypad_example/widgets/demo_pin_entry.dart';
 
 class TransactionApprovalSheet extends StatelessWidget {
-  const TransactionApprovalSheet({super.key});
+  final bool announceDigits;
+
+  const TransactionApprovalSheet({super.key, required this.announceDigits});
 
   Widget _buildTransactionDetails(BuildContext context) {
     final theme = Theme.of(context);
@@ -41,6 +43,7 @@ class TransactionApprovalSheet extends StatelessWidget {
 
   Widget _buildPinEntry(BuildContext context) {
     return DemoPinEntry(
+      announceDigits: announceDigits,
       title: 'Enter PIN to approve',
       onVerified: () => Navigator.of(context).pop(true),
     );

@@ -417,6 +417,44 @@ void main() {
     expect(find.text('Demo login successful'), findsNothing);
   });
 
+  for (final flow in ['PIN login', 'Transaction approval']) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('retry message fits in $flow at scale $scale',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        installFakePlatform();
+        await tester.pumpWidget(const MyApp());
+        final demo = find.text(flow);
+        await tester.scrollUntilVisible(demo, 200);
+        await tester.pumpAndSettle();
+        await tester.tap(demo);
+        await tester.pumpAndSettle();
+
+        double gap() =>
+            tester.getTopLeft(find.byType(SecureScrambleKeypad)).dy -
+            tester.getBottomLeft(find.byIcon(Icons.circle_outlined).first).dy;
+
+        expect(gap(), 48);
+        await enterPin(tester, '111111');
+        final error = find.text('Incorrect PIN. Please try again.');
+        await tester.ensureVisible(error);
+        await tester.pumpAndSettle();
+        final paragraph = tester.renderObject<RenderBox>(error);
+        final needed = paragraph.getMaxIntrinsicHeight(paragraph.size.width);
+        expect(paragraph.size.height, greaterThanOrEqualTo(needed));
+        expect(gap(), greaterThanOrEqualTo(needed));
+
+        await enterPin(tester, '7');
+        expect(error, findsNothing);
+        expect(find.byIcon(Icons.circle), findsOneWidget);
+        expect(gap(), 48);
+      });
+    }
+  }
+
   testWidgets('incorrect transaction PIN allows retry', (tester) async {
     await openTransactionApproval(tester);
 
@@ -547,6 +585,74 @@ void main() {
     expect(find.byIcon(Icons.circle), findsNothing);
     expect(find.byIcon(Icons.circle_outlined), findsNWidgets(6));
   });
+
+  for (final flow in ['PIN login', 'Transaction approval']) {
+    for (final announce in [false, true]) {
+      testWidgets('digit labels in $flow with announcement $announce',
+          (tester) async {
+        await tester.binding.setSurfaceSize(const Size(420, 1100));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final platform = installFakePlatform();
+        await tester.pumpWidget(const MyApp());
+        if (announce) {
+          await tester.tap(find.text('Announce digits'));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.text(flow));
+        await tester.pumpAndSettle();
+
+        void checkLabels() {
+          expect(find.bySemanticsLabel('Keypad key'),
+              findsNWidgets(announce ? 0 : 10));
+          for (var digit = 0; digit < 10; digit++) {
+            final key = find.bySemanticsLabel('$digit');
+            expect(key, announce ? findsOneWidget : findsNothing);
+            if (announce) {
+              expect(
+                  tester.getSemantics(key),
+                  matchesSemantics(
+                    label: '$digit',
+                    textDirection: TextDirection.ltr,
+                    isButton: true,
+                    hasEnabledState: true,
+                    isEnabled: true,
+                    hasTapAction: true,
+                  ));
+              expect(
+                  tester.getCenter(key), tester.getCenter(find.text('$digit')));
+            }
+          }
+        }
+
+        checkLabels();
+        final keypad = tester
+            .widget<SecureScrambleKeypad>(find.byType(SecureScrambleKeypad));
+        final before = keypad.controller.value.layout;
+        if (announce) {
+          tester.semantics.tap(find.semantics.byLabel('8'));
+          await tester.pumpAndSettle();
+        } else {
+          await enterPin(tester, '8');
+        }
+        expect(keypad.controller.value.layout, isNot(same(before)));
+        checkLabels();
+        final progress = find.bySemanticsLabel('PIN entry');
+        expect(tester.getSemantics(progress).value, '1 of 6 digits entered');
+
+        platform.events.add(true);
+        await tester.pumpAndSettle();
+        expect(find.byType(GridView), findsNothing);
+        expect(find.bySemanticsLabel(RegExp(r'^(Keypad key|[0-9]|Backspace)$')),
+            findsNothing);
+        expect(progress, findsNothing);
+
+        platform.events.add(false);
+        await tester.pumpAndSettle();
+        checkLabels();
+        expect(tester.getSemantics(progress).value, '0 of 6 digits entered');
+      });
+    }
+  }
 
   testWidgets('PIN semantics expose progress without digit values',
       (tester) async {

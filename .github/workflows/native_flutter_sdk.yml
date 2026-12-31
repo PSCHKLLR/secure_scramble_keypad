@@ -1,6 +1,7 @@
 name: Native Flutter SDK compatibility
 
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [main]
@@ -22,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: native_flutter_sdk-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

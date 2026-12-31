@@ -1,6 +1,116 @@
+# Automated release checklist
+
+Use this procedure for future releases. The version-specific sections below
+are historical records, including their manual publication order.
+
+## One-time setup
+
+1. Promote the workflow from `trunk` to `main` through a reviewed PR. Protect
+   `main`, restrict creation of `v*` tags to release maintainers and block tag
+   updates and deletion. Allow GitHub Actions to create releases.
+2. Create the GitHub environment `pub.dev`, restrict it to release tags and
+   require a maintainer to review deployments. Review the tagged workflow and
+   commit before approving. A tag selects the workflow code that runs.
+3. Confirm [the registered package](https://pub.dev/packages/secure_scramble_keypad)
+   and uploader access. In the package's Admin tab, configure
+   [automated publishing](https://dart.dev/tools/pub/automated-publishing)
+   from `PSCHKLLR/secure_scramble_keypad` with tag pattern `v{{version}}`.
+   Require the GitHub environment `pub.dev`. Only the publish job requests
+   OIDC credentials. Only the final job can write GitHub Releases.
+   Do not store a pub token or a personal access token.
+
+## Prepare and validate
+
+- [ ] Choose a stable or prerelease version such as `1.2.0-rc.1`. Align
+      pubspec, Android version, podspec, canonical example lockfile and CocoaPods
+      checksum. Keep the example's own version. Add one nonempty changelog
+      section headed `## <version>` and review the upgrade notes.
+- [ ] Record physical verification and any explicit exceptions for this
+      candidate. Earlier approvals do not transfer. Complete review and
+      promote the approved tree from `trunk` to `main`.
+- [ ] In Actions run **Validate and publish keypad** manually on the candidate.
+      This runs the five existing CI workflows and preflight without publication.
+      A release-workflow PR runs preflight alongside the usual PR checks.
+      Inspect the exact commit's analysis, tests, coverage, minimum SDK,
+      native builds, integrations, quality score, lock enforcement and package
+      selection. Resolve warnings before tagging.
+
+For a local preflight use a clean checkout with Flutter 3.47.9 and Python 3.9+.
+The helper checks the verbose Pub file listing against tracked package files
+and fails closed if the canonical output format changes.
+
+```sh
+(cd example && flutter pub get --enforce-lockfile)
+flutter pub get
+python3 -B -m unittest discover -s .github/scripts -v
+python3 -B .github/scripts/release.py preflight
+git status --short
+```
+
+## Authorize a release
+
+Only after explicit release approval, set `VERSION` and `APPROVED_SHA` to the
+reviewed version and full production commit. The following push starts a live
+release. A tag must be new, match the version exactly and point into `main`.
+
+```sh
+git fetch origin main --tags
+git merge-base --is-ancestor "$APPROVED_SHA" origin/main &&
+  git tag -a "v$VERSION" "$APPROVED_SHA" -m "v$VERSION" &&
+  git push origin "refs/tags/v$VERSION"
+```
+
+- [ ] Check the tag run and approve the protected deployment. The workflow
+      repeats preflight, skips an existing pub.dev version, polls the exact
+      version up to 12 times, compares its archive checksum and file contents,
+      and installs the exact version in a fresh Flutter consumer.
+- [ ] Verify the GitHub Release notes, registry link and both assets. The
+      workflow downloads both assets from the draft and verifies their bytes
+      before publication. Prereleases stay out of Latest. After downloading
+      both assets, run `shasum -a 256 -c secure_scramble_keypad-$VERSION.tar.gz.sha256`.
+      Record the release links and update public documentation.
+
+## Recovery
+
+Use **Re-run failed jobs** on the original tag run. Manual dispatch validates
+only. Runs for one ref are serialized. Do not move a tag or manually upload
+the package during recovery.
+
+- Before publication, resolve transient failures and retry the same run. If
+  source changes are needed, prepare a new reviewed version and tag.
+- After a timeout, check the exact pub.dev version before retrying. If publication
+  may have succeeded, wait for the registry to settle. The publish step checks
+  for an existing version. Verification and release jobs never publish to pub.dev.
+  To check a published tag locally, check out its clean commit and run
+  `python3 -B .github/scripts/release.py verify`.
+- A matching draft resumes with missing files only. An existing public release
+  is checked without edits. A checksum, content, notes or asset conflict stops
+  the run. Keep the draft private and investigate the discrepancy with the
+  maintainer. Never overwrite an asset. A bad published package requires a
+  separately approved corrective version.
+
+# v1.2.0 release checklist — candidate preparation
+
+**Status:** preparation only. The maintainer requested on 2026-12-27 to hold publication for a few days after the v1.1.0 release. Do not create or push `v1.2.0`, publish to pub.dev, or create a GitHub Release until renewed explicit approval. Keep production on v1.1.0.
+
+- [x] Scope reviewed: #25, #27, #16, #24, #4 implemented and merged to trunk; #6 release workflow implemented in #47, but live OIDC setup and first publication/asset verification remain pending. #20 and #2 are separate follow-ups.
+- [x] Prepare 1.2.0 changelog, Dart/Android/iOS metadata, example dependency lock and CocoaPods checksum, README and public guides; preserve independent example version and platform floors.
+- [x] Local canonical Flutter 3.47.9 / Dart 3.13.7 checks on the earlier preparation tree: 236 package tests, 36 example tests and 9 release-helper tests passed; format, analysis and example lock enforcement passed. Revalidate the updated candidate.
+- [ ] Review candidate PR and validate exact candidate using both development SDKs, minimum SDK, native compatibility, native integrations, package quality and release preflight (manual validation only; no tag).
+- [x] Incorporate [PR #57](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/57) (merged on trunk at `bdf65254a1e52086d73c871ddfc68cea11812202`): [physical iPhone 11 evidence](verification/ios26_6_2026-12-29.md) at tested candidate `7d3ca57582cce0579f8320e2c4cb55b9d7bad048`. 53 successful assertions across two release-mode attempts; I01–I03/I05 observed single-scene recording scope passed, I04 recording shield/lock/clear/recovery passed, I06 screenshot limitation confirmed. Original timeout retained; focused retry completed. Evidence applies to that runtime tree, not a new frozen candidate.
+- [ ] Complete remaining iOS physical scope (#11/#13): mirroring and recorded-frame/transition review, I07 legacy iOS 15–16 and I08 simultaneous-scene/multi-engine iPad cases, or obtain a separately approved release-specific exception. Requalify affected paths if final runtime changes.
+- [ ] Record exact-candidate Android affected-path and accessibility verification; previous v1.1.0 results remain historical. Older Android physical scope also requires a release-specific decision; retain supported SDK floors.
+- [x] Incorporate privacy fixes [#58](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/58) (#56) and [#59](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/59) (#55) from trunk `b25db6b2ef0d930f72798d716e7e8e4ac27054b9`. Both exact PR heads passed all 25 applicable hosted jobs; #56 passed 25 focused/widget, 243 package and 36 example tests; #55 passed the 23-assertion A13 Android API 35 emulator fixture and four Flutter integrations. #56 is closed for automated acceptance; #55 remains open for physical acceptance.
+- [ ] Verify both fixes on the combined v1.2.0 candidate. Run Android A13 on the A16 (58 native assertions and 12 sampled screenshot checks in the expanded full fixture), affected recording/embedding and accessibility paths, and retest iOS controller/opt-out capture transitions. Keep prior iPhone evidence scoped to the old runtime.
+- [ ] Verify pending #6 one-time configuration: protected `pub.dev` environment, tag protection and authorized pub.dev OIDC setup. Do not change publication settings without maintainer direction.
+- [ ] Recheck the approved candidate, release timing, CI and hardware gates before promoting to main and obtaining separate release approval.
+- [ ] Only after approval: create new matching tag, verify tag workflow, pub.dev archive, fresh consumer and GitHub Release assets; reconcile trunk and record evidence, then update portfolio separately.
+
+---
+
 # v1.1.0 release checklist
 
-**Status (2026-12-27):** v1.1.0 candidate qualified within maintainer-approved scope and merged into trunk, not published. Promotion and registry verification pending. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.
+**Status (2026-12-27):** v1.1.0 was published at 12:22 MYT within maintainer-approved scope; [pub.dev](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0) and [GitHub release](https://github.com/PSCHKLLR/secure_scramble_keypad/releases/tag/v1.1.0) verified. Production commit/tag `adedae71aea33149650e5e2cb228f11ddad86fee`. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.
 
 ## 1. Scope and issue completion
 
@@ -37,11 +147,12 @@
 
 ## 4. Publish and verify
 
-- [ ] Open trunk → main release promotion PR, validate exact candidate and merge with maintainer approval.
-- [ ] From the verified clean release commit, run the approved publish process (manual authenticated publication while #6 is deferred). Never publish from an unreviewed branch.
-- [ ] Confirm exact 1.1.0 on pub.dev and perform a clean consumer dependency installation. Verify archive SHA-256 against registry metadata.
-- [ ] Create matching `v1.1.0` tag and GitHub Release with release notes, official registry archive and checksum; validate version, tag and published asset identity.
-- [ ] Sync release commit back to trunk; update portfolio documentation and announcement once registry/version evidence is confirmed.
+- [x] [#45](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/45) promotion merged with maintainer approval; exact tree equality verified. All five promotion and main workflows passed, including final [iOS integration retry](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/52005406075) and [native SDK matrix](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/52005406126). Previous cancellations and timeouts were not counted.
+- [x] Published from clean verified main with authenticated Dart CLI after canonical lock enforcement, zero drift, and 108 KB / zero-warning dry run. Registry recorded `2026-12-27T04:22:41.569372Z`.
+- [x] [Registry version 1.1.0](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0) verified. Fresh hosted consumer resolved exact 1.1.0; lock checksum matched. All 106 archive files matched the tagged commit byte-for-byte. [Official archive](https://pub.dev/api/archives/secure_scramble_keypad-1.1.0.tar.gz) SHA-256: `2481d80a76097f3baee414755ba724ced54f93ebcf130d3419bc489c6d5e66e2`.
+- [x] [GitHub Release v1.1.0](https://github.com/PSCHKLLR/secure_scramble_keypad/releases/tag/v1.1.0) published with release notes, official registry archive link and checksum; tag verified at exact production commit.
+- [x] Recreated `trunk` at the exact published main commit after promotion removed the source branch; verified both refs identical before this archive-excluded documentation follow-up.
+- [ ] Update portfolio documentation and prepare an announcement separately; publication of an announcement requires maintainer direction.
 
 ---
 

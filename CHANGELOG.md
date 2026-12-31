@@ -1,3 +1,32 @@
+## Unreleased
+
+## 1.2.0
+
+### Added
+
+- Navigate enabled built-in keys with Tab and Shift+Tab. A visible outline marks focus. Enter and Space activate the focused key once per press ([#25](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/25)).
+- Localize the spoken label for built-in and custom delete buttons with `backspaceSemanticsLabel`. The default remains `Backspace` ([#27](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/27)).
+- Turn on **Announce digits** before either demo to let screen readers identify shuffled keys. Labels stay masked by default, and progress announces only the digit count ([#16](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/16)).
+
+### Fixed
+
+- On Android, coordinate window protection across plugin instances so the remaining owner keeps the window protected, with the original host flag restored after the final release ([#55](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/55)).
+- Let retry messages wrap above the keypad at large text sizes in both demos. The next digit clears the message and restores the original spacing ([#24](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/24)).
+- Preserve the mounted keypad's capture shield during controller changes and protection opt-out; retain independent input locks ([#56](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/56)).
+
+### Documentation
+
+- Record physical iPhone 11 release-mode app-switcher, recording, capture-shield and screenshot observations; retain explicit legacy iOS, mirroring and multi-scene verification limitations ([#11](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/11), [#13](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/13)).
+- Add a tested quick start, setup instructions and walkthroughs for both demos. Clarify platform requirements and distinguish simulator results from physical device checks ([#4](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/4)).
+- Record the verified publication of v1.1.0 ([PR #46](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/46)).
+
+### Maintenance
+
+- Add a release workflow that validates the package, publishes approved tags to pub.dev and verifies the archive and checksum before publishing a GitHub Release ([#6](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/6)).
+- Require a changelog update in every pull request and document how to prepare release notes in `AGENTS.md`.
+
+**Compatibility and verification:** Flutter 3.27 / Dart 3.6, Android API 24 and iOS 15 remain the declared floors. Existing PIN APIs and default digit masking are unchanged. Release-mode physical iPhone 11 (iOS 26.6) observations cover app-switcher blur, real recording detection, shield/input clearing and recovery, and the expected screenshot limitation. Physical mirroring, recorded-frame review, older iOS 15–16 capture and simultaneous-scene verification remain outstanding; previous Android hardware evidence applies only to the tested commits and devices. iOS screenshots cannot be blocked, capture detection is reactive, and stable versioning is not a security certification.
+
 ## 1.1.0
 
 - On Android, avoid recording callback registration without `DETECT_SCREEN_RECORDING` and tolerate permission denial during cleanup. Repeated capture queries safely fall back when optional recording detection is unavailable, without changing window protection ([#37](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/37)).

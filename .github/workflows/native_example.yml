@@ -1,6 +1,7 @@
 name: Native example builds
 
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [main]
@@ -11,6 +12,7 @@ on:
       - 'lib/**'
       - 'pubspec.yaml'
       - 'tool/test_iphone_simulator.sh'
+      - 'tool/android_physical_fixture/**'
       - '.github/workflows/native_example.yml'
   pull_request:
     paths:
@@ -20,13 +22,14 @@ on:
       - 'lib/**'
       - 'pubspec.yaml'
       - 'tool/test_iphone_simulator.sh'
+      - 'tool/android_physical_fixture/**'
       - '.github/workflows/native_example.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: native_example-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -188,6 +191,21 @@ jobs:
             sleep 2
           done
           adb -s "$device" shell input keyevent 82
+
+      - name: Run shared-window Android ownership fixture
+        if: matrix.platform == 'Android' && matrix.integration
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_SERIAL="${INTEGRATION_DEVICE:?Missing device ID}"
+          export FLUTTER_ROOT="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
+          if [[ ! -x "$ANDROID_HOME/build-tools/36.0.0/d8" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          fi
+          # Debug APK assembly need not create a runtime library jar on every AGP.
+          (cd example/android && ./gradlew :secure_scramble_keypad:bundleLibRuntimeToJarDebug)
+          SSK_SHARED_WINDOW_ONLY=1 bash tool/android_physical_fixture/run.sh 2>&1 | tee "$RUNNER_TEMP/native-example-shared-window.log"
 
       - name: Boot iPhone Simulator
         if: matrix.platform == 'iOS CocoaPods' && matrix.integration
