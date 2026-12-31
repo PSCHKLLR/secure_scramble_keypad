@@ -89,6 +89,25 @@ the package during recovery.
   maintainer. Never overwrite an asset. A bad published package requires a
   separately approved corrective version.
 
+# v1.2.0 release checklist — candidate preparation
+
+**Status:** preparation only. The maintainer requested on 2026-12-27 to hold publication for a few days after the v1.1.0 release. Do not create or push `v1.2.0`, publish to pub.dev, or create a GitHub Release until renewed explicit approval. Keep production on v1.1.0.
+
+- [x] Scope reviewed: #25, #27, #16, #24, #4 implemented and merged to trunk; #6 release workflow implemented in #47, but live OIDC setup and first publication/asset verification remain pending. #20 and #2 are separate follow-ups.
+- [x] Prepare 1.2.0 changelog, Dart/Android/iOS metadata, example dependency lock and CocoaPods checksum, README and public guides; preserve independent example version and platform floors.
+- [x] Local canonical Flutter 3.47.9 / Dart 3.13.7 checks on the earlier preparation tree: 236 package tests, 36 example tests and 9 release-helper tests passed; format, analysis and example lock enforcement passed. Revalidate the updated candidate.
+- [ ] Review candidate PR and validate exact candidate using both development SDKs, minimum SDK, native compatibility, native integrations, package quality and release preflight (manual validation only; no tag).
+- [x] Incorporate [PR #57](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/57) (merged on trunk at `bdf65254a1e52086d73c871ddfc68cea11812202`): [physical iPhone 11 evidence](verification/ios26_6_2026-12-29.md) at tested candidate `7d3ca57582cce0579f8320e2c4cb55b9d7bad048`. 53 successful assertions across two release-mode attempts; I01–I03/I05 observed single-scene recording scope passed, I04 recording shield/lock/clear/recovery passed, I06 screenshot limitation confirmed. Original timeout retained; focused retry completed. Evidence applies to that runtime tree, not a new frozen candidate.
+- [ ] Complete remaining iOS physical scope (#11/#13): mirroring and recorded-frame/transition review, I07 legacy iOS 15–16 and I08 simultaneous-scene/multi-engine iPad cases, or obtain a separately approved release-specific exception. Requalify affected paths if final runtime changes.
+- [ ] Record exact-candidate Android affected-path and accessibility verification; previous v1.1.0 results remain historical. Older Android physical scope also requires a release-specific decision; retain supported SDK floors.
+- [x] Incorporate privacy fixes [#58](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/58) (#56) and [#59](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/59) (#55) from trunk `b25db6b2ef0d930f72798d716e7e8e4ac27054b9`. Both exact PR heads passed all 25 applicable hosted jobs; #56 passed 25 focused/widget, 243 package and 36 example tests; #55 passed the 23-assertion A13 Android API 35 emulator fixture and four Flutter integrations. #56 is closed for automated acceptance; #55 remains open for physical acceptance.
+- [ ] Verify both fixes on the combined v1.2.0 candidate. Run Android A13 on the A16 (58 native assertions and 12 sampled screenshot checks in the expanded full fixture), affected recording/embedding and accessibility paths, and retest iOS controller/opt-out capture transitions. Keep prior iPhone evidence scoped to the old runtime.
+- [ ] Verify pending #6 one-time configuration: protected `pub.dev` environment, tag protection and authorized pub.dev OIDC setup. Do not change publication settings without maintainer direction.
+- [ ] Recheck the approved candidate, release timing, CI and hardware gates before promoting to main and obtaining separate release approval.
+- [ ] Only after approval: create new matching tag, verify tag workflow, pub.dev archive, fresh consumer and GitHub Release assets; reconcile trunk and record evidence, then update portfolio separately.
+
+---
+
 # v1.1.0 release checklist
 
 **Status (2026-12-27):** v1.1.0 was published at 12:22 MYT within maintainer-approved scope; [pub.dev](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0) and [GitHub release](https://github.com/PSCHKLLR/secure_scramble_keypad/releases/tag/v1.1.0) verified. Production commit/tag `adedae71aea33149650e5e2cb228f11ddad86fee`. This minor release includes additive native status/recovery APIs and key styling. Review the documented mobile missing-plugin behavior change against the supported API contract before release; do not silently backport this scope as a patch. No physical-device evidence establishes security certification.

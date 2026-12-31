@@ -5,7 +5,7 @@ description: Install the published plugin or use a local checkout and configure 
 
 ## Package and SDK requirements
 
-These requirements apply to [secure_scramble_keypad 1.1.0](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0). The example uses Flutter 3.47.9 for its committed lockfile.
+These requirements apply to secure_scramble_keypad 1.2.0. Check [pub.dev](https://pub.dev/packages/secure_scramble_keypad) for availability. The example uses Flutter 3.47.9 for its committed lockfile.
 
 | Component | Declared requirement |
 | --- | --- |
@@ -14,7 +14,7 @@ These requirements apply to [secure_scramble_keypad 1.1.0](https://pub.dev/packa
 | Android | API 24 or newer |
 | iOS | 15.0 or newer |
 
-Add `secure_scramble_keypad: ^1.1.0` to your app dependencies. Alternatively, place a local checkout beside your Flutter app and add this entry under your existing app dependencies:
+Once 1.2.0 is listed on pub.dev, add `secure_scramble_keypad: ^1.2.0` to your app dependencies. Alternatively, place a local checkout beside your Flutter app and add this entry under your existing app dependencies:
 
 ```yaml
 dependencies:

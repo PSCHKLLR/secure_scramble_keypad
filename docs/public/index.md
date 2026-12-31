@@ -5,7 +5,7 @@ description: PIN entry, randomized layout, and native privacy behavior.
 
 ## Scope
 
-These guides cover [secure_scramble_keypad 1.1.0](https://pub.dev/packages/secure_scramble_keypad/versions/1.1.0). Features marked unreleased require a checkout. Stable versioning does not certify the privacy controls.
+These guides cover secure_scramble_keypad 1.2.0. Use the [published package](https://pub.dev/packages/secure_scramble_keypad) once this version is listed, or a local checkout before publication. Stable versioning does not certify the privacy controls.
 
 Secure Scramble Keypad is a Flutter widget and controller for numeric PIN entry. It uses `Random.secure()` to shuffle digits initially and can reshuffle after each accepted digit. The widget is headless: it does not require Material or Cupertino and supports custom keys, backspace, an extra action and a capture shield.
 

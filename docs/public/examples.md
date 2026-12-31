@@ -5,7 +5,7 @@ description: Connect the keypad controller to a host application verification ca
 
 ## Basic usage
 
-**Version 1.1.0 documentation:** this example targets the 1.1.0 API.
+**Version 1.2.0 documentation:** this example targets the 1.2.0 API.
 
 Mount this widget inside a Flutter screen, supplying your own asynchronous PIN verification method as `onSubmit`. Keep the callback and controller stable across rebuilds to avoid clearing partial entries.
 
@@ -59,8 +59,7 @@ At width 320, allow about 430 logical pixels for the default grid. The wrapper a
 The sixth accepted digit completes entry. Returning the verification future keeps input locked until completion. A PIN is a string to preserve leading zeros, not an integer. The app must implement actual authentication and handle rejection; never log or retain real PINs in analytics or crash reports.
 
 The delete button is at the trailing edge of the bottom row. To localize its
-spoken label, pass your app's translation as `backspaceSemanticsLabel`
-(unreleased). The default is `Backspace`, including for a custom button.
+spoken label, pass your app's translation as `backspaceSemanticsLabel`. The default is `Backspace`, including for a custom button.
 
 ## Controller and display
 
@@ -70,7 +69,7 @@ If the mounted keypad has confirmed capture, it retains the shield during protec
 
 The keypad's capture shield does not cover your surrounding indicators, errors or account details. Hide sensitive surrounding UI separately when capture is reported.
 
-## Keyboard entry (unreleased)
+## Keyboard entry
 
 Tab and Shift+Tab traverse enabled built-in controls in reading order.
 Enter and Space activate the outlined key once per press. Backspace joins

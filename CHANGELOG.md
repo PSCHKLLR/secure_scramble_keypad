@@ -1,5 +1,7 @@
 ## Unreleased
 
+## 1.2.0
+
 ### Added
 
 - Navigate enabled built-in keys with Tab and Shift+Tab. A visible outline marks focus. Enter and Space activate the focused key once per press ([#25](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/25)).
@@ -22,6 +24,8 @@
 
 - Add a release workflow that validates the package, publishes approved tags to pub.dev and verifies the archive and checksum before publishing a GitHub Release ([#6](https://github.com/PSCHKLLR/secure_scramble_keypad/issues/6)).
 - Require a changelog update in every pull request and document how to prepare release notes in `AGENTS.md`.
+
+**Compatibility and verification:** Flutter 3.27 / Dart 3.6, Android API 24 and iOS 15 remain the declared floors. Existing PIN APIs and default digit masking are unchanged. Release-mode physical iPhone 11 (iOS 26.6) observations cover app-switcher blur, real recording detection, shield/input clearing and recovery, and the expected screenshot limitation. Physical mirroring, recorded-frame review, older iOS 15–16 capture and simultaneous-scene verification remain outstanding; previous Android hardware evidence applies only to the tested commits and devices. iOS screenshots cannot be blocked, capture detection is reactive, and stable versioning is not a security certification.
 
 ## 1.1.0
 
