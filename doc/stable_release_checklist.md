@@ -24,7 +24,9 @@ are historical records, including their manual publication order.
 - [ ] Choose a stable or prerelease version such as `1.2.0-rc.1`. Align
       pubspec, Android version, podspec, canonical example lockfile and CocoaPods
       checksum. Keep the example's own version. Add one nonempty changelog
-      section headed `## <version>` and review the upgrade notes.
+      section headed `## <version>` at the top, move all pending entries into it,
+      remove `## Unreleased` entirely (even when empty), and review the upgrade
+      notes. Restore the development heading only after publication.
 - [ ] Record physical verification and any explicit exceptions for this
       candidate. Earlier approvals do not transfer. Complete review and
       promote the approved tree from `trunk` to `main`.
@@ -43,7 +45,7 @@ and fails closed if the canonical output format changes.
 (cd example && flutter pub get --enforce-lockfile)
 flutter pub get
 python3 -B -m unittest discover -s .github/scripts -v
-python3 -B .github/scripts/release.py preflight
+GITHUB_EVENT_NAME=workflow_dispatch python3 -B .github/scripts/release.py preflight
 git status --short
 ```
 
@@ -52,6 +54,9 @@ git status --short
 Only after explicit release approval, set `VERSION` and `APPROVED_SHA` to the
 reviewed version and full production commit. The following push starts a live
 release. A tag must be new, match the version exactly and point into `main`.
+Before tagging, inspect `git show "$APPROVED_SHA:CHANGELOG.md"`: its first
+heading must be the exact release version and it must not contain an
+`## Unreleased` heading. The manual validation and tag preflight enforce this.
 
 ```sh
 git fetch origin main --tags
@@ -89,22 +94,20 @@ the package during recovery.
   maintainer. Never overwrite an asset. A bad published package requires a
   separately approved corrective version.
 
-# v1.2.0 release checklist — candidate preparation
+# v1.2.0 release checklist — published
 
-**Status:** preparation only. The maintainer requested on 2026-12-27 to hold publication for a few days after the v1.1.0 release. Do not create or push `v1.2.0`, publish to pub.dev, or create a GitHub Release until renewed explicit approval. Keep production on v1.1.0.
+**Status (2026-12-31):** v1.2.0 published to [pub.dev](https://pub.dev/packages/secure_scramble_keypad/versions/1.2.0) and [GitHub Releases](https://github.com/PSCHKLLR/secure_scramble_keypad/releases/tag/v1.2.0). The immutable annotated tag resolves to production commit `66d7395eee724102235c0abfb79e5c467b1dca3c`. The original approval and physical-test deferrals are recorded in [PR #53](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/53).
 
-- [x] Scope reviewed: #25, #27, #16, #24, #4 implemented and merged to trunk; #6 release workflow implemented in #47, but live OIDC setup and first publication/asset verification remain pending. #20 and #2 are separate follow-ups.
-- [x] Prepare 1.2.0 changelog, Dart/Android/iOS metadata, example dependency lock and CocoaPods checksum, README and public guides; preserve independent example version and platform floors.
-- [x] Local canonical Flutter 3.47.9 / Dart 3.13.7 checks on the earlier preparation tree: 236 package tests, 36 example tests and 9 release-helper tests passed; format, analysis and example lock enforcement passed. Revalidate the updated candidate.
-- [ ] Review candidate PR and validate exact candidate using both development SDKs, minimum SDK, native compatibility, native integrations, package quality and release preflight (manual validation only; no tag).
-- [x] Incorporate [PR #57](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/57) (merged on trunk at `bdf65254a1e52086d73c871ddfc68cea11812202`): [physical iPhone 11 evidence](verification/ios26_6_2026-12-29.md) at tested candidate `7d3ca57582cce0579f8320e2c4cb55b9d7bad048`. 53 successful assertions across two release-mode attempts; I01–I03/I05 observed single-scene recording scope passed, I04 recording shield/lock/clear/recovery passed, I06 screenshot limitation confirmed. Original timeout retained; focused retry completed. Evidence applies to that runtime tree, not a new frozen candidate.
-- [ ] Complete remaining iOS physical scope (#11/#13): mirroring and recorded-frame/transition review, I07 legacy iOS 15–16 and I08 simultaneous-scene/multi-engine iPad cases, or obtain a separately approved release-specific exception. Requalify affected paths if final runtime changes.
-- [ ] Record exact-candidate Android affected-path and accessibility verification; previous v1.1.0 results remain historical. Older Android physical scope also requires a release-specific decision; retain supported SDK floors.
-- [x] Incorporate privacy fixes [#58](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/58) (#56) and [#59](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/59) (#55) from trunk `b25db6b2ef0d930f72798d716e7e8e4ac27054b9`. Both exact PR heads passed all 25 applicable hosted jobs; #56 passed 25 focused/widget, 243 package and 36 example tests; #55 passed the 23-assertion A13 Android API 35 emulator fixture and four Flutter integrations. #56 is closed for automated acceptance; #55 remains open for physical acceptance.
-- [ ] Verify both fixes on the combined v1.2.0 candidate. Run Android A13 on the A16 (58 native assertions and 12 sampled screenshot checks in the expanded full fixture), affected recording/embedding and accessibility paths, and retest iOS controller/opt-out capture transitions. Keep prior iPhone evidence scoped to the old runtime.
-- [ ] Verify pending #6 one-time configuration: protected `pub.dev` environment, tag protection and authorized pub.dev OIDC setup. Do not change publication settings without maintainer direction.
-- [ ] Recheck the approved candidate, release timing, CI and hardware gates before promoting to main and obtaining separate release approval.
-- [ ] Only after approval: create new matching tag, verify tag workflow, pub.dev archive, fresh consumer and GitHub Release assets; reconcile trunk and record evidence, then update portfolio separately.
+- [x] Scope #25, #27, #16, #24, #4, #55, #56 and #6 incorporated; metadata and canonical lock aligned. Exact candidate `514893584e9e0dea064acd4cdd0afda8ae0d5408` (tree `1450c6fd46c3b81b2bb00ee889db47b6feaf7f40`) passed all 14 applicable CI jobs.
+- [x] Android A16 API 37 exact-candidate native fixture: 58 native assertions, 12 screenshot samples, all 23 shared-window assertions (#55) passed. #55 and #56 closed for their scoped acceptance; #56 live capture/controller-swap not completed because the app was unavailable in the app-only sharing picker.
+- [x] Prior physical iPhone 11 iOS 26.6 evidence [PR #57](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/57): 53 assertions at `7d3ca57582cce0579f8320e2c4cb55b9d7bad048`, predating the combined fixes. Evidence does not qualify the newer runtime.
+- [x] **Maintainer-approved v1.2.0-only deferral:** remaining #56 live Android capture/controller swap, affected recording/embedding, older Android API 24–34, manual TalkBack/VoiceOver, legacy iOS 15–16, mirroring/recorded-frame/transition and simultaneous iPad scenes. Not tested or passed by this approval; #11/#13 remain open for unresolved hardware scope; declared SDK floors unchanged.
+- [x] Protected `pub.dev` environment, maintainer-only tag creation, immutable tags, main PR-only promotion and environment-bound pub.dev OIDC configured and verified.
+- [x] [Promotion PR #60](https://github.com/PSCHKLLR/secure_scramble_keypad/pull/60) passed all 14 checks; merged main tree matched the approved candidate. Production main push passed all 13 applicable jobs after the Android shared-window fixture duplicate-log retry.
+- [x] Owner created approved v1.2.0 tag. [Tagged workflow](https://github.com/PSCHKLLR/secure_scramble_keypad/actions/runs/52968240786) completed all 17 jobs, including protected publication, registry archive verification, fresh consumer and GitHub release.
+- [x] Verified both GitHub assets and registry archive byte-for-byte. SHA-256: `37b6733dc33cfff690128ed7dc0ece2c3157dd3fc606c8b36a54b1b384f95cdd`.
+- [x] Release notes included an empty `## Unreleased` heading in the shipped changelog. Do not rewrite the tag or republish the version; corrected instructions and release guard prevent recurrence.
+- [ ] Portfolio synchronization is separate from package publication.
 
 ---
 

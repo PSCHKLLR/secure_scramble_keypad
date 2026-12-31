@@ -62,8 +62,15 @@ def metadata():
     for path, pattern in [('android/build.gradle.kts', r'^version = "([^"]+)"'),
                           (f'ios/{PACKAGE}.podspec', r"^ +s\.version += '([^']+)'")]:
         check(re.findall(pattern, Path(path).read_text(), re.M) == [version], path)
-    body = notes(Path('CHANGELOG.md').read_text(), version)
+    changes = Path('CHANGELOG.md').read_text()
+    body = notes(changes, version)
     ref = os.environ.get('GITHUB_REF', '')
+    if ref.startswith('refs/tags/') or os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
+        headings = re.findall(r'^## +([^\n]+)$', changes, re.M)
+        check(not any(h.strip().casefold() == 'unreleased' for h in headings),
+              'Remove the Unreleased heading before tagging a release')
+        check(changes.lstrip().startswith(f'## {version}\n'),
+              'Release changelog must start with the package version')
     if ref.startswith('refs/tags/'):
         validate_tag(ref.removeprefix('refs/tags/'), version)
         run('git', 'merge-base', '--is-ancestor', 'HEAD', 'origin/main')

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Remove the `Unreleased` heading from release candidates and reject it during release validation; keep it for development changes.
+
 ## 1.2.0
 
 ### Added
