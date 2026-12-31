@@ -17,6 +17,37 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 r.validate_tag(tag, '1.2.3')
 
+    def test_release_dispatch_requires_version_first_and_no_unreleased(self):
+        version = '1.2.3'
+        good = '## 1.2.3\n- feature\n## 1.2.2\nold'
+        for bad in ['## Unreleased\n\n' + good, '## Unreleased\nnext\n' + good,
+                    good + '\n## Unreleased\n', '## 1.2.2\nold\n## 1.2.3\n- feature']:
+            with self.subTest(changes=bad), self.assertRaisesRegex(ValueError, 'Unreleased|must start'):
+                self.release_metadata(bad, 'workflow_dispatch')
+            with self.subTest(changes=bad), self.assertRaisesRegex(ValueError, 'Unreleased|must start'):
+                self.release_metadata(bad, 'push', 'refs/tags/v1.2.3')
+        self.assertEqual(self.release_metadata(good, 'workflow_dispatch'), (version, '- feature'))
+        self.assertEqual(self.release_metadata('## Unreleased\nnext\n' + good, 'pull_request'),
+                         (version, '- feature'))
+
+    def release_metadata(self, changes, event, ref='refs/heads/trunk'):
+        files = {'pubspec.yaml': f'name: {r.PACKAGE}\nversion: 1.2.3\n',
+                 'android/build.gradle.kts': 'version = "1.2.3"\n',
+                 f'ios/{r.PACKAGE}.podspec': "  s.version = '1.2.3'\n",
+                 'CHANGELOG.md': changes}
+        with tempfile.TemporaryDirectory() as tmp:
+            previous = Path.cwd()
+            try:
+                r.os.chdir(tmp)
+                for path, content in files.items():
+                    p = Path(path)
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_text(content)
+                with patch.dict(r.os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF=ref):
+                    return r.metadata()
+            finally:
+                r.os.chdir(previous)
+
     def test_manual_and_pr_cannot_write(self):
         for event in ['pull_request', 'workflow_dispatch']:
             with patch.dict(r.os.environ, GITHUB_EVENT_NAME=event, GITHUB_REPOSITORY=r.REPO,

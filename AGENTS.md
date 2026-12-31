@@ -15,5 +15,5 @@ The goal is to ship a production-ready Flutter package while the maintainer pers
 
 - Update `CHANGELOG.md` in every pull request, including changes to examples, documentation, tests, tooling, CI and contributor instructions. Include the entry in the same commit as the change it describes.
 - Add a concise entry under the single `## Unreleased` heading at the top of the file. Create it if missing. Group related changes under `###` headings, link the issue or PR when available, and explain the impact and any migration steps. Keep private findings and sensitive details out of public notes.
-- When preparing a release, move the accumulated entries into one nonempty `## <version>` section and leave a fresh `## Unreleased` heading above it. Preserve previous release notes.
+- When preparing a release, move every accumulated entry into one nonempty `## <version>` section at the top of the file and remove the `## Unreleased` heading entirely, even if empty. Preserve previous release notes. Verify the exact candidate changelog before creating the release tag. Restore `## Unreleased` only on the development branch after publication, when preparing the next change.
 - Before opening a PR, check the diff against the target branch and confirm the changelog covers the PR's changes.
